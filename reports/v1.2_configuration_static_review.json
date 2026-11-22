@@ -1,0 +1,34 @@
+{
+  "status": "STATIC_ONLY",
+  "date": "2026-11-19",
+  "python_syntax": "parsed_without_importing_project",
+  "files_sha256": {
+    "src/y1/config.py": "57d81fbd4ba7769f89634328968350ecc84322da5d58b0b13e9025c308b6e038",
+    "src/y1/cli.py": "7d54ed4e54181a1f3749ed07d98d945a15fb1f1c318c7c50f23d15c9bdded32f",
+    "src/y1/collection.py": "057135e4d6e06429fa638b1d31afe19f56ba918b7466fef8bf8f0507da582d93",
+    "src/y1/handoff.py": "b19f7916c42147f3501db22bcff566306e6eecf604d07e9b5df4a5245d11408b",
+    "tests/test_run_config.py": "9999fadc3ca7f70b5117e09a3a2e0f5e64333f7e080f1356466f3d7f7c6f218f",
+    "tests/test_handoff.py": "bfe3e6a8fe709bc3ee7ed651a39e2e04b62de829b5f4be0bad32fe58d732f889"
+  },
+  "source_snapshot_audit": {
+    "PLAN.md": {
+      "local_matches": true,
+      "origin_matches": true
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "local_matches": true,
+      "origin_matches": true
+    },
+    "context/proposal.md": {
+      "local_matches": true,
+      "origin_matches": true
+    },
+    "AGENTS.md": {
+      "local_matches": true,
+      "origin_matches": true
+    }
+  },
+  "project_tests": "NOT_RUN_PENDING_EXECUTION_CLARIFICATION",
+  "study_execution": false,
+  "acceptance_claimed": false
+}

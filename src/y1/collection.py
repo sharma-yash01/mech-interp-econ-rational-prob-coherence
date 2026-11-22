@@ -1,0 +1,315 @@
+"""Eligible independent collection, explicit exploratory subsets and residuals.
+
+No generation, optimizers or mechanistic selection. Joint/component collectors
+remain explicit blockers until their separate implementations are accepted.
+"""
+from pathlib import Path
+import shutil
+import tempfile
+import time
+from contextlib import nullcontext
+
+from y1.config import load, ModelConfig, require_step, stage0_requirements
+from y1.guards import Blocked, eligible, frozen, verify_sources, no_go
+from y1.io import (RecordStore, canonical, digest, file_hash, git_revision, read_json,
+                   source_hash, write_json, write_parquet)
+from y1.models.adapters import load_model, load_tokenizer, tokenize, validate_labels
+from y1.readout.choice import batch_score
+from y1.readout.teacher_forced import encode_candidates, score
+from y1.runtime import inspect_runtime, synchronize, reset_peak, memory, require_headroom
+from y1.stimuli.subset import select_units
+
+
+def inputs(root, run):
+    root=Path(root)
+    no_go(root)
+    frozen(root)
+    verify_sources(root)
+    model=load(root/run.model_config_path,ModelConfig)
+    directory=(root/run.stimuli_path).resolve()
+    manifest=read_json(directory/"design_manifest.json")
+    permitted={"study"} if run.purpose=="study" else {"study","exploratory"}
+    if manifest["purpose"] not in permitted:
+        raise Blocked("Fixture/unaccepted design cannot enter this collection condition")
+    for name,h in manifest["files"].items():
+        path=(directory/name).resolve()
+        if not path.is_relative_to(directory) or file_hash(path)!=h:
+            raise Blocked("Stimulus integrity failure")
+    if manifest["purpose"]=="study":
+        if "construction_acceptance.json" not in manifest["files"] or read_json(directory/"construction_acceptance.json")["status"]!="PASS":
+            raise Blocked("Study construction acceptance is missing")
+    elif "exploratory_construction.json" not in manifest["files"]:
+        raise Blocked("Exploratory design requires its construction record")
+    if not set(manifest["prompt_files"])<=manifest["files"].keys():
+        raise Blocked("Unhashed prompt files")
+    records=[r for name in manifest["prompt_files"] for r in read_json(directory/name)]
+    # Check dependency units before phase filtering; a history/matched set may
+    # never conceal a cross-split dependency behind the selected phase.
+    select_units(records)
+    allowed={"pilot-inference":{"pilot"},"profile-inference":{"profile"},
+             "train-validation-inference":{"train","validation","unassigned"}}[run.phase]
+    selected=[r for r in records if r["split"] in allowed]
+    split_path=root/run.split_manifest if run.split_manifest else None
+    if run.phase=="train-validation-inference":
+        if split_path is None: raise Blocked("Step 1b manifest required")
+        split=read_json(split_path)
+        from y1.stimuli.splits import validate_manifest
+        import yaml
+        gates=yaml.safe_load((root/"config/gates.yaml").read_text())
+        validate_manifest(split,{r["problem_id"] for r in selected},gates["stimuli"]["splits"])
+        selected=[r for r in selected if split["assignments"][r["problem_id"]] in {"train","validation"}]
+    records=list(eligible(selected,run.phase,split_path))
+    records,selection=select_units(records,run.subset_count,run.subset_seed)
+    identity={"run":run.model_dump(exclude={"resume"}),"model":model.model_dump(),
+              "stimuli_manifest":digest(manifest),"selection":selection,
+              "source_sha256":source_hash(),"git_commit":git_revision(root),
+              "dependency_lock_sha256":file_hash(root/run.dependency_lock_path),
+              "gates_sha256":file_hash(root/"config/gates.yaml"),
+              "splits_sha256":file_hash(split_path) if split_path else None}
+    return model,records,identity
+
+
+def authorize(root, model, run):
+    no_go(root)
+    if run.purpose=="exploratory":
+        return {"mode":"raw_exploratory_collection","economic_scorers":"not_invoked",
+                "scientific_gate_evidence":False}
+    return stage0_requirements(root)
+
+
+def implementation_blockers(run):
+    blockers=[]
+    if run.context_mode!="independent":
+        blockers.append("Joint transcript collection is pending W4 implementation")
+    if run.capture=="components":
+        blockers.append("Full attention/MLP/expert component recording is not implemented")
+    if run.purpose=="study" and run.precision!="bfloat16":
+        blockers.append("Non-bf16 runs must be explicitly exploratory")
+    if run.minimum_free_memory_bytes is None:
+        blockers.append("Specify minimum_free_memory_bytes for runtime headroom")
+    if run.readout_atol is None or run.readout_rtol is None:
+        blockers.append("Specify readout_atol and readout_rtol for apparatus acceptance")
+    if run.capture!="off":
+        for field in ("metadata_bytes","temporary_bytes","io_bytes_per_second"):
+            if getattr(run.recording,field) is None:
+                blockers.append(f"Capture requires explicit recording.{field}")
+    return blockers
+
+
+def assert_readout_close(expected, actual, run):
+    import torch
+    keys=("label_logits","conditional_probabilities","valid_label_mass") if "label_logits" in expected else ("summed_log_probabilities","probabilities")
+    for key in keys:
+        torch.testing.assert_close(torch.tensor(expected[key],dtype=torch.float64),
+                                   torch.tensor(actual[key],dtype=torch.float64),
+                                   atol=run.readout_atol,rtol=run.readout_rtol)
+    probabilities="conditional_probabilities" if "label_logits" in expected else "probabilities"
+    a,b=expected[probabilities],actual[probabilities]
+    if a.index(max(a))!=b.index(max(b)):
+        raise ValueError("Apparatus comparison changed the selected response")
+
+
+def selected_response(result, record):
+    probabilities=result.get("conditional_probabilities",result.get("probabilities"))
+    values=result.get("label_logits",result.get("summed_log_probabilities"))
+    tied=[i for i,x in enumerate(values) if x==max(values)]
+    answers=record["labels"] or record["candidates"]
+    order=sorted(values,reverse=True)
+    return {"answer":answers[tied[0]],"index":tied[0],"tied_indices":tied,
+            "tie_rule":"first_in_declared_menu","score_gap":order[0]-order[1],
+            "answer_probability":probabilities[tied[0]],"unique_highest_score":len(tied)==1}
+
+
+def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
+    require_step(f"collect.{run.phase}")
+    root=Path(root).resolve()
+    blockers=implementation_blockers(run)
+    output=root/run.output_path
+    if not preflight and not dry_run and not run.resume and output.exists() and any(output.iterdir()):
+        raise Blocked("--no-resume requires an empty output directory")
+    if dry_run:
+        preview={"status":"DRY_RUN","resolved_config":run.model_dump(),
+                 "config_provenance":provenance,"blockers":blockers,
+                 "capture_estimate":None,"tokenized_context_lengths":None,
+                 "note":"Configuration/design preview only; model-aware capacity check is part of preflight"}
+        try:
+            config,records,identity=inputs(root,run)
+            preview.update(prompts=len(records),identity=digest(identity),
+                           eligible_units=len(identity["selection"]["units"]),
+                           selection=identity["selection"],
+                           candidate_trajectories=sum(len(r["candidates"]) for r in records),
+                           prompt_examples=[{key:r.get(key) for key in ("id","body","labels","candidates")} for r in records[:3]])
+        except (Blocked,ValueError,FileNotFoundError,KeyError) as exc:
+            blockers.append(str(exc))
+        return preview
+    if blockers: raise Blocked("; ".join(blockers))
+    config,records,identity=inputs(root,run)
+    identity["authorization"]=authorize(root,config,run)
+    identity["runtime"]=inspect_runtime(run.device,run.precision)
+    run_id=digest(identity)
+    report_path=root/"reports/preflight"/(run_id+".json")
+    if not preflight:
+        if not report_path.exists(): raise Blocked("Run --preflight for this exact model/config/runtime first")
+        prior=read_json(report_path)
+        if prior.get("status")!="PASS" or prior.get("identity")!=run_id:
+            raise Blocked("Preflight does not match this exact run identity")
+    else:
+        write_json(report_path,{"status":"RUNNING","identity":run_id})
+    # Check an existing run binding before loading model weights.
+    if not preflight and (output/"records/identity.json").exists():
+        previous=read_json(output/"records/identity.json")
+        if previous!={"hash":run_id,"inputs":identity}:
+            raise Blocked("Resume identity mismatch")
+    if not preflight and not (output/"records/identity.json").exists() and output.exists() and any(output.iterdir()):
+        raise Blocked("Unbound nonempty output directory; use a new run directory")
+    try:
+        tokenizer=load_tokenizer(config)
+        validate_labels(tokenizer,config)
+        encodings=[tokenize(tokenizer,r,config) for r in records]
+        candidates=[encode_candidates(tokenizer,e["text"],r["candidates"],config.leading_space) if r["candidates"] else []
+                    for r,e in zip(records,encodings)]
+        pad=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
+        if pad is None: raise Blocked("No valid padding token available")
+        require_headroom(run.device,run.minimum_free_memory_bytes)
+        model,tokenizer=load_model(config,run.device,run.precision,tokenizer=tokenizer)
+        require_headroom(run.device,run.minimum_free_memory_bytes)
+        for e,menus in zip(encodings,candidates):
+            if max([len(e["input_ids"])]+[len(t["input_ids"]) for t in menus])>model.config.max_position_embeddings:
+                raise Blocked("Prompt/candidate exceeds model context; truncation is forbidden")
+    except BaseException as exc:
+        if preflight:
+            write_json(report_path,{"status":"FAILED","identity":run_id,"reason":str(exc)})
+        raise
+    choices=[i for i,r in enumerate(records) if r["labels"]]
+    grids=[i for i,r in enumerate(records) if r["candidates"]]
+    indices=list(range(len(records)))
+    if preflight:
+        indices=sorted(choices,key=lambda i:len(encodings[i]["input_ids"]),reverse=True)[:run.batch_size]
+        if grids:
+            indices+=list(dict.fromkeys([max(grids,key=lambda i:len(candidates[i])),
+                                         max(grids,key=lambda i:max(len(t["input_ids"]) for t in candidates[i]))]))
+    if not indices: raise Blocked("No preflight/collection trajectories")
+    estimated_results=sum(len(canonical(e))+len(canonical(r))+len(canonical(menu))+1024
+                          for r,e,menu in zip(records,encodings,candidates))*3
+    # Preflight uses disposable archive data; only the apparatus report persists.
+    # Collection estimates cover the entire declared subset, including continuations.
+    temporary=tempfile.TemporaryDirectory(prefix="y1-preflight-") if preflight else nullcontext(str(output))
+    try:
+        with temporary as work:
+            work=Path(work)
+            work.mkdir(parents=True,exist_ok=True)
+            if shutil.disk_usage(work).free<estimated_results:
+                raise Blocked("Insufficient disk for behavioral records")
+            store=None if preflight else RecordStore(work/"records",identity)
+            if store:
+                (work/"complete.json").unlink(missing_ok=True)
+            session=None
+            if run.capture!="off":
+                from y1.recording import ResidualSession,prepare_trajectories
+                capture_indices=indices if preflight else list(range(len(records)))
+                meta,per_prompt=prepare_trajectories([records[i] for i in capture_indices],
+                    [encodings[i] for i in capture_indices],[candidates[i] for i in capture_indices],
+                    tokenizer,config,run,run_id)
+                session=ResidualSession(root,work/"residuals",model,config,run,identity,meta,per_prompt,
+                                        extra_output_bytes=estimated_results)
+            if store:
+                write_json(work/"resolved_config.json",run.model_dump(mode="json",exclude={"resume"}))
+                write_json(work/"exploratory_subset.json" if run.purpose=="exploratory" else work/"selection.json",identity["selection"])
+                invocation={"config_provenance":provenance,"identity":run_id,"invocation_config":run.model_dump(mode="json")}
+                write_json(work/"invocations"/(digest(invocation)+".json"),invocation)
+            reset_peak(run.device); synchronize(run.device)
+            started=time.monotonic(); results=[]; checks=[]; memory_samples=[]; reused_count=0
+            def progress(status="RUNNING",error=None):
+                if store:
+                    write_json(work/"progress.json",{"status":status,"identity":run_id,
+                        "requested":len(records),"completed":len(results),"remaining":len(records)-len(results),
+                        "error":error})
+            progress()
+            try:
+                for i in indices:
+                    r,e=records[i],encodings[i]
+                    key=("exploratory-" if run.purpose=="exploratory" and not r["id"].startswith("exploratory-") else "")+r["id"]
+                    existing=store.get(key) if store else None
+                    if existing is not None:
+                        if session: session.verify_references(r["id"],existing["archive_records"])
+                        reused_count+=1
+                        results.append(existing); progress(); continue
+                    require_headroom(run.device,run.minimum_free_memory_bytes)
+                    baseline=None
+                    if preflight:
+                        baseline=batch_score(model,[e],pad,run.device)[0] if r["labels"] else score(model,candidates[i],run.candidate_batch_size,pad,run.device)
+                    if r["labels"]:
+                        context=session.capture(r["id"]) if session else nullcontext()
+                        with context:
+                            result=batch_score(model,[e],pad,run.device)[0]
+                    else:
+                        if session:
+                            # The prompt state exists independently of numerical continuations.
+                            import torch
+                            with session.capture(r["id"]),torch.inference_mode():
+                                model(input_ids=torch.tensor([e["input_ids"]],device=run.device),
+                                      attention_mask=torch.ones((1,len(e["input_ids"])),dtype=torch.long,device=run.device),use_cache=False)
+                        callback=(lambda t:session.capture(r["id"],t["id"])) if session and run.recording.trajectories=="all_candidates" else None
+                        result=score(model,candidates[i],run.candidate_batch_size,pad,run.device,capture_context=callback)
+                    if preflight:
+                        assert_readout_close(baseline,result,run)
+                        if session and r["labels"]:
+                            replay=session.replay_labels(r["id"],e,run.precision,run.device)
+                            assert_readout_close(result,replay,run)
+                        checks.append({"prompt_id":r["id"],"capture_readout_match":session is not None,
+                                       "normalized_state_replay":bool(session and r["labels"])})
+                    row={"id":r["id"],"problem_id":r["problem_id"],"ledger_id":r["ledger_id"],
+                         "split":r["split"],"analysis":"exploratory" if run.purpose=="exploratory" else r["analysis"],
+                         "condition":run.context_mode,"model_revision":config.revision,"tokenizer_revision":config.tokenizer_revision,
+                         "prompt":r,"encoding":e,"readout":result,"selected_response":selected_response(result,r),
+                         "candidate_encodings":candidates[i],
+                         "archive_records":session.references(r["id"]) if session else []}
+                    if store: store.put(key,row)
+                    results.append(row); memory_samples.append(memory(run.device)); progress()
+                # Exercise configured choice batch size even when collection is serial.
+                if preflight and choices:
+                    selected=sorted(choices,key=lambda i:len(encodings[i]["input_ids"]),reverse=True)[:run.batch_size]
+                    batched=batch_score(model,[encodings[i] for i in selected],pad,run.device)
+                    for i,actual in zip(selected,batched):
+                        assert_readout_close(batch_score(model,[encodings[i]],pad,run.device)[0],actual,run)
+                synchronize(run.device)
+            except BaseException as exc:
+                progress("INTERRUPTED" if isinstance(exc,KeyboardInterrupt) else "FAILED",str(exc))
+                raise
+            elapsed=time.monotonic()-started
+            report={"status":"PASS" if preflight or run.purpose=="study" else "COMPLETE_EXPLORATORY",
+                    "identity":run_id,"runtime":identity["runtime"],"model":config.model_dump(),
+                    "purpose":run.purpose,"condition":run.context_mode,"prompt_count":len(results),
+                    "seconds":elapsed,"timed_phase":"scoring_recording_and_resume_verification",
+                    "newly_scored_prompts":len(results)-reused_count,"reused_prompts":reused_count,
+                    "prompts_per_second":(len(results)-reused_count)/elapsed,
+                    "tested_input_lengths":[len(encodings[i]["input_ids"]) for i in indices],
+                    "tested_candidate_counts":[len(candidates[i]) for i in indices],
+                    "batch_size":run.batch_size,"effective_choice_batch_size":1,
+                    "candidate_batch_size":run.candidate_batch_size,"memory_samples":memory_samples,
+                    "free_disk_bytes":shutil.disk_usage(work).free,"estimated_result_bytes":estimated_results,
+                    "capture":run.capture,"sequestered":run.capture!="off","training":False,
+                    "apparatus_checks":checks,"scientific_gate_evidence":False}
+            if session:
+                report["cache_estimate"]=session.archive.estimate
+                report["archive_identity"]=session.archive.store.identity
+            if preflight:
+                write_json(report_path,report)
+            else:
+                report["results_sha256"]={}
+                for suffix,exploratory in [("",False),("_exploratory",True)]:
+                    rows=[r for r in results if (r["analysis"]=="exploratory")==exploratory]
+                    if rows:
+                        name=f"scores{suffix}.parquet"
+                        report["results_sha256"][name]=write_parquet(work/name,rows)
+                if run.purpose=="exploratory":
+                    from y1.handoff import export_exploratory_run
+                    report["handoff"]=export_exploratory_run(work,run,config,identity,results,
+                                                           report["results_sha256"],session)
+                progress("COMPLETE")
+                write_json(work/"complete.json",report)
+            return report
+    except BaseException as exc:
+        if preflight:
+            write_json(report_path,{"status":"FAILED","identity":run_id,"reason":str(exc)})
+        raise

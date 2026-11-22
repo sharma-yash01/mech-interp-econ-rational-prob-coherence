@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "record_type": "user_reported_engineering_test_results",
+  "recorded_date": "2026-11-19",
+  "execution_timestamp": null,
+  "evidence_source": "User-pasted complete verbose unittest output in this conversation",
+  "executed_by": "user",
+  "agent_reran_tests": false,
+  "reported_environment_label": "mech-interp-venv",
+  "reported_host": "MacBookPro",
+  "python_version": null,
+  "dependency_lock_sha256": null,
+  "executed_source_revision": null,
+  "executed_source_hash_verified": false,
+  "status": "PASSED_AS_REPORTED",
+  "total_tests": 18,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "suites": [
+    {
+      "file": "tests/test_run_config.py",
+      "command": "PYTHONPATH=src python -m unittest discover -s tests -p 'test_run_config.py' -v",
+      "tests_run": 8,
+      "reported_seconds": 0.021,
+      "result": "OK",
+      "passed_tests": [
+        "test_dry_run_reports_blockers_without_writing",
+        "test_equivalent_config_resumes_but_changed_recording_does_not",
+        "test_invalid_overrides_never_coerce_or_introduce_gates",
+        "test_no_resume_refuses_before_loading_inputs",
+        "test_print_config_needs_no_study_inputs_or_model_loading",
+        "test_python_file_cli_equivalence_and_roundtrip",
+        "test_unspecified_flags_do_not_erase_file_or_nested_values",
+        "test_unsupported_collection_cannot_dispatch"
+      ]
+    },
+    {
+      "file": "tests/test_handoff.py",
+      "command": "PYTHONPATH=src python -m unittest discover -s tests -p 'test_handoff.py' -v",
+      "tests_run": 4,
+      "reported_seconds": 0.013,
+      "result": "OK",
+      "passed_tests": [
+        "test_completed_handoff_cannot_be_replaced",
+        "test_integrity_is_not_analysis_authorization_or_payload_acceptance",
+        "test_missing_partial_test_and_secondary_are_not_primary_completion",
+        "test_path_traversal_and_symlink_escape_are_rejected"
+      ]
+    },
+    {
+      "file": "tests/test_execution_config.py",
+      "command": "PYTHONPATH=src python -m unittest discover -s tests -p 'test_execution_config.py' -v",
+      "tests_run": 6,
+      "reported_seconds": 0.016,
+      "result": "OK",
+      "passed_tests": [
+        "test_disabled_action_stops_even_dry_run_before_reading_inputs",
+        "test_disabled_collection_does_not_read_inputs",
+        "test_disabled_setup_does_not_dispatch",
+        "test_model_selection_is_still_required",
+        "test_no_human0_file_needed_but_original_scorer_is_required",
+        "test_unknown_disabled_and_nonboolean_switches_fail"
+      ]
+    }
+  ],
+  "limitations": [
+    "Engineering regression evidence only; not a scientific gate report or HUMAN approval.",
+    "No actual model/tokenizer, MPS inference, residual collection, transcript replay or payload-level archive fidelity was exercised by these suites.",
+    "The original-scorer regression test reflects legacy code that still needs reconciliation with the v1.2 scorer amendment.",
+    "The pasted output does not establish exact installed dependencies or the executed source hash.",
+    "Broader suite, platform-specific lock and W0/W1/W4/W5 acceptance remain incomplete."
+  ]
+}

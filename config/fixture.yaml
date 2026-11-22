@@ -1,0 +1,48 @@
+# Synthetic engineering fixture only; not a scientific default or study stimulus.
+schema_version: 1
+purpose: fixture
+master_seed: 43
+templates:
+- id: canonical
+  prefix: Choose one of two gambles. Each is played once.
+  instruction: Answer with only the {label_kind} {labels}.
+  few_shot: ''
+frames:
+- canonical
+- units
+- fraction
+- labels
+orders:
+- forward
+- reverse
+families:
+- name: gain
+  set_id: fixture-gain
+  split: fixture
+  count: 2
+  strata:
+  - id: probability-sweep
+    quota: 2
+    levels:
+      a_p:
+      - 1/2
+      - 4/5
+    continuous: {}
+    fixed:
+      a_hi: 100
+      a_lo: 0
+      b_p: 1
+      b_hi: 40
+      b_lo: 40
+    varies:
+    - a_p
+    held_fixed:
+    - a_hi
+    - a_lo
+    - b_p
+    - b_hi
+    - b_lo
+    exclusions: []
+  selection: seeded_stratified_without_replacement
+  continuous_distribution: none
+  max_attempts_per_stratum: 4

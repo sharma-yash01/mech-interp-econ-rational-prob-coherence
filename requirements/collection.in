@@ -1,0 +1,11 @@
+# Direct pins inherited from requirements.in; no intervention/analysis packages.
+# Resolve a transitive platform lock in the user's isolated, verified environment.
+torch==2.10.0
+transformers==4.57.6
+huggingface-hub==0.36.0
+tokenizers==0.22.2
+safetensors==0.5.2
+pyarrow==23.0.1
+PyYAML==6.0.2
+pydantic==2.12.5
+psutil==7.0.0

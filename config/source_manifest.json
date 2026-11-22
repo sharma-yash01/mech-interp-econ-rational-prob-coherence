@@ -1,0 +1,22 @@
+{
+  "PLAN.md": {
+    "origin": "../plans/PLAN.md",
+    "origin_sha256": "410a93f6b747b3e3df5f04bb153243e15c4b252b626b309587e310f01bca5064",
+    "sha256": "410a93f6b747b3e3df5f04bb153243e15c4b252b626b309587e310f01bca5064"
+  },
+  "STAGE0_IMPLEMENTATION.md": {
+    "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+    "origin_sha256": "4884ebca758e48830d9c51b68c0d915c7fe5029f001e82f8b2318b88d7484b6f",
+    "sha256": "30ad085c068812e79676a8bbbba18f7200a443c7c01474f4a7c2d60a14e32479"
+  },
+  "../context/proposal.md": {
+    "origin": "../context/proposal.md",
+    "origin_sha256": "a159fa321201989febc0516ab0559e12d8bb1bbd51b828e9d4d888d1b5668d89",
+    "sha256": "a159fa321201989febc0516ab0559e12d8bb1bbd51b828e9d4d888d1b5668d89"
+  },
+  "AGENTS.md": {
+    "origin": "../AGENTS.md",
+    "origin_sha256": "0c86b56d97d90e612f5fe5db8a5b7535b7ebcc732e71a67458db2f360cd3ca4b",
+    "sha256": "8d46d0ab68388069bc0bcd77319b5601fd9f42177e2ad954e11fa8e6f2f532f1"
+  }
+}

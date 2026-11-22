@@ -1,0 +1,14 @@
+# Resolve scientific domains/quotas/templates in reports/stage0_spec_gaps.md.
+schema_version: 1
+purpose: study
+master_seed: null
+templates: []
+frames:
+- canonical
+- units
+- fraction
+- labels
+orders:
+- forward
+- reverse
+families: []

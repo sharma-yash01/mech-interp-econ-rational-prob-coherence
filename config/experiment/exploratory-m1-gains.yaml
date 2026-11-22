@@ -1,0 +1,36 @@
+# Development example, not a study default or scientific acceptance design.
+# Eight complete gain problems: 64 choice prompts plus 8 linked 21-candidate CE
+# prompts. Complete units retain the existing generator's numerical questions.
+schema_version: 1
+purpose: exploratory
+master_seed: 43
+templates:
+- id: canonical
+  prefix: Choose one of two gambles. Each is played once.
+  instruction: Answer with only the {label_kind} {labels}.
+  few_shot: ''
+frames: [canonical, units, fraction, labels]
+orders: [forward, reverse]
+families:
+- name: gain
+  set_id: exploratory-m1-gains
+  split: pilot
+  count: 8
+  selection: seeded_stratified_without_replacement
+  continuous_distribution: none
+  max_attempts_per_stratum: 8
+  strata:
+  - id: probability-and-sure-amount
+    quota: 8
+    levels:
+      a_p: ['1/5', '2/5', '3/5', '4/5']
+      b_hi: [30, 50]
+    continuous: {}
+    fixed:
+      a_hi: 100
+      a_lo: 0
+      b_p: 1
+      b_lo: 0
+    varies: [a_p, b_hi]
+    held_fixed: [a_hi, a_lo, b_p, b_lo]
+    exclusions: []

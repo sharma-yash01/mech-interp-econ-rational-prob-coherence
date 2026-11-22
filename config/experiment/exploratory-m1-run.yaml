@@ -1,0 +1,31 @@
+# Explicit engineering example; run preflight before collection. No scientific
+# thresholds, primary-study precision choice or full-family coverage are implied.
+schema_version: 1
+purpose: exploratory
+phase: pilot-inference
+model_config_path: config/models/exploratory-qwen2.5-1.5b-instruct.yaml
+stimuli_path: artifacts/exploratory-m1-gains
+output_path: artifacts/exploratory-m1-qwen1.5b
+batch_size: 1
+candidate_batch_size: 1
+device: mps
+precision: float32
+capture: residual
+split_manifest: null
+context_mode: independent
+sequence_manifest: null
+dependency_lock_path: requirements/macos-arm64.lock
+resume: true
+subset_count: 8
+subset_seed: 43
+minimum_free_memory_bytes: 2147483648
+readout_atol: 0.00001
+readout_rtol: 0.00001
+recording:
+  components: [residual]
+  trajectories: prompt
+  storage_dtype: float32
+  shard_bytes: 1048576
+  metadata_bytes: 16777216
+  temporary_bytes: 16777216
+  io_bytes_per_second: 100000000.0

@@ -1,0 +1,235 @@
+{
+  "version": "str",
+  "status": "str",
+  "primary_analysis": {
+    "position": "str",
+    "template": "str",
+    "frame": "str",
+    "pool_b_types": "bool",
+    "b_type_stratum": "bool"
+  },
+  "behavior": {
+    "valid_label_mass_min": "number",
+    "near_indifference_abs_gap_max": "number",
+    "utility_gate": {
+      "logloss_paired_ci_level": "number",
+      "rivals": "list",
+      "hit_rate_max_deficit_vs_best_heuristic_pts": "number",
+      "min_utility_ev_disagreement_dissociation": "number",
+      "ev_branch_if_cis_include": {
+        "alpha": "number",
+        "gamma": "number"
+      }
+    },
+    "family_selection": {
+      "weighting_requires_paired_ci_excluding_zero": "number"
+    },
+    "mixture_of_orderings": {
+      "K": "list",
+      "scope_if_paired_ci_excludes_zero": "number"
+    },
+    "certainty_effect": {
+      "risky_b_probability": "number",
+      "ci_level": "number"
+    },
+    "priority_heuristic": {
+      "gain_aspiration_fraction_of_max_gain": "number",
+      "probability_threshold": "number"
+    }
+  },
+  "stimuli": {
+    "confirmatory_problems": "number",
+    "pilot_problems": "number",
+    "mixed_loss_problems": "number",
+    "splits": {
+      "train": "number",
+      "validation": "number",
+      "test": "number"
+    },
+    "pairs_per_cell_test": "number",
+    "das_train_pairs": "number",
+    "heuristic_diagnostic_min": "number",
+    "ce_items": "number",
+    "dominance_pairs": "number",
+    "preference_reversal_pairs": "number",
+    "independence_quadruples": "number",
+    "transitivity_triples": "number",
+    "decoy_triples": "number",
+    "belief_batches": "number",
+    "confounds": {
+      "single_cue_auroc_max": "number",
+      "joint_nuisance_auroc_max": "number",
+      "corr_utility_ev_max": "number",
+      "corr_utility_maxpayoff_max": "number",
+      "donor_recipient_token_len_diff_max": "number"
+    }
+  },
+  "profile": {
+    "random_choosers": "number",
+    "sampled_datasets": "number",
+    "coherence_precondition": {
+      "ccei_min": "number",
+      "above_random_percentile": "number"
+    },
+    "garp_power_random_fail_min": "number",
+    "afriat": {
+      "budgets": "number",
+      "states": "number",
+      "state_probs": "list",
+      "price_decimals": "number"
+    },
+    "seu": {
+      "states": "number",
+      "budgets_per_dataset": "number",
+      "datasets": "number",
+      "price_range": "list",
+      "eu_agent_E": "number",
+      "non_seu_E_max": "number",
+      "non_seu_seed_share_min": "number",
+      "random_E_max": "number"
+    }
+  },
+  "cell2_filter": {
+    "p95_abs_pred_shift_max": "number",
+    "equivalence_bound": "number"
+  },
+  "power": {
+    "target": "number",
+    "true_shifts": "list",
+    "assumed_cluster_sd": "number",
+    "clusters": "number"
+  },
+  "localization": {
+    "npe_min": "number"
+  },
+  "routing": {
+    "knockout_cost_max": "number"
+  },
+  "probes": {
+    "utility_r2_min": "number",
+    "curvature_peak_minus_ev_r2_min": "number",
+    "weighting_peak_minus_gamma1_r2_min": "number",
+    "partial_r2_beyond_baselines_min": "number"
+  },
+  "das": {
+    "ranks": "list",
+    "n_sites": "number",
+    "targets": "list",
+    "common_seed_fits": "number",
+    "extra_seeds_best_config": "number",
+    "permuted_fits": "number",
+    "permuted_percentile": "number",
+    "random_subspaces_per_rank": "number",
+    "story_consistent_min_share": "number",
+    "finalist_paired_ci_level": "number"
+  },
+  "bottleneck": {
+    "full_site_floor": {
+      "pass_min": "number",
+      "bypass_below": "number"
+    },
+    "rank1": {
+      "ratio_to_full_site_min": "number",
+      "rank8_minus_rank1_max": "number",
+      "cue_rank4_minus_rank1_gt": "number"
+    },
+    "reverse_interchange": {
+      "qualifying_input_swap_min": "number",
+      "pass_mean_min": "number",
+      "pass_ci_lower_gt": "number",
+      "fail_max": "number"
+    },
+    "content_audit": {
+      "pass_partial_r2_max": "number",
+      "pass_upper_ci_max": "number",
+      "cue_min": "number"
+    },
+    "rank1_identity": {
+      "within_maxpayoff_strata_spearman_min": "number"
+    },
+    "input_swap_reference": {
+      "pass_min": "number",
+      "fail_below": "number"
+    }
+  },
+  "cells": {
+    "cell1": {
+      "min_change": "number",
+      "slope_ci_must_contain": "number",
+      "slope_ci_must_exclude": "number"
+    },
+    "cell2": {
+      "tost_ci_level": "number",
+      "bound": "number"
+    },
+    "cell3": {
+      "min_change": "number",
+      "ci_level": "number"
+    },
+    "cell4": {
+      "min_change": "number",
+      "ci_level": "number",
+      "contradiction_min": "number"
+    },
+    "ratio": {
+      "delta1_min": "number",
+      "value_like_max": "number",
+      "cue_like_min": "number"
+    }
+  },
+  "cue_tests": {
+    "cue_only_max_share_of_value_effect": "number"
+  },
+  "cross_frame": {
+    "behavioral_agreement_min": "number",
+    "unit_free_ratio_min": "number",
+    "unit_free_ci_lower_gt": "number",
+    "frame_bound_max": "number"
+  },
+  "necessity": {
+    "winner_removed_min": "number",
+    "random_removed_max": "number"
+  },
+  "degradation": {
+    "valid_label_mass_min": "number",
+    "ppl_rel_increase_max": "number",
+    "arc_easy_drop_max_pts": "number"
+  },
+  "bridge": {
+    "min_violations_before_search": "number",
+    "search_pool": "number",
+    "keep": "number"
+  },
+  "transfer": {
+    "ce_choice_order_agreement_min": "number",
+    "readout_ce_spearman_min": "number"
+  },
+  "circuit": {
+    "entry": {
+      "effect_share_min": "number",
+      "max_heads": "number"
+    },
+    "atp_verify_top": "number",
+    "atp_real_spearman_min": "number",
+    "ablation": {
+      "type": "str",
+      "level": "str",
+      "position_specific": "bool",
+      "sensitivity": "list"
+    },
+    "faithfulness_min": "number",
+    "completeness_min": "number",
+    "minimality_drop_min": "number",
+    "random_sets": "number",
+    "random_p95_faithfulness_max": "number"
+  },
+  "bootstrap": {
+    "gate_B": "number",
+    "descriptive_B": "number",
+    "cluster": "str"
+  },
+  "compute": {
+    "request_a100_hours": "number",
+    "das_fit_a100_hours_planning": "list"
+  }
+}

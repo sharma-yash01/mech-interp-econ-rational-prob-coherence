@@ -1,0 +1,89 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-19'
+source: explicit user messages and follow-up clarifications in this workspace on 2026-11-19
+checkpoint_approval: false
+status: instructions_received_design_details_under_discussion
+implementation_plan: ../plans/v1.2-plan.md
+instructions:
+  scorer_provenance:
+    available_template: ../plans/andrews_scorers.py
+    original_shared_repository_exists: false
+    independent_evaluation_scorer_implementation_authorized: true
+    supersedes: historical requirement to recover and vendor an unavailable original scorer commit
+    requirement: Cite the mathematical sources; version and test our implementations; do not claim the template is an authenticated original implementation.
+  mpi:
+    independent_implementation_authorized: true
+    adaptations_for_this_study_authorized: true
+    requirement: Preserve the published test where applicable; document adaptations, units, cycle scope and aggregation distinctly.
+  objective_eu:
+    source_based_implementation_authorized: true
+    initial_output: fixed_probability_feasibility_verdict
+    continuous_relaxation: not_requested
+  interpretability:
+    stack_fixed: false
+    requirement: Compare candidate stacks before selection; do not treat historical HF/pyvene prescriptions as a newly confirmed choice.
+    full_mechanistic_support_through_parameter_ceiling: true
+    eligible_early_behavioral_capture_required: true
+    early_capture_limit: Storage and apparatus validation only; fit behavior before internal analysis; preserve protected test split and later analysis gates.
+    later_stage_execution_authorized: false
+    circuit_location_methods_required: [path_patching, sparse_autoencoders]
+    sae_scope_amendment: Required complementary investigation after collection and applicable gates; supersedes the older optional descriptive-only replication SAE check.
+    sae_requirements: Verify exact checkpoint and hook compatibility; assess reconstruction and behavioral fidelity; test candidate features with live interventions and controls; preserve primary DAS and headline criteria.
+    sae_fallback: Plan auxiliary SAE fitting on eligible training residuals with the language model frozen when matched public assets are unavailable; corpus, hyperparameters, resources and execution remain to be resolved.
+    sae_training_is_llm_posttraining: false
+    analysis_package: separate_package_name_and_location_unset
+    analysis_implementation_timing: after_eligible_experimentation_and_collection_are_complete
+    current_package_scope: Experimentation, economic scoring, behavioral fits, internal recording and versioned artifact handoff; defer mechanistic analysis implementations to the separate package.
+    future_package_scope: Internal analyses, probes, DAS, path patching, SAEs, live interventions and circuit reports, subject to existing gates.
+    separation_preserves: Protected test restrictions and later live confirmation/intervention passes; complete initial collection does not mean early access to held-out data.
+  stimuli:
+    draft_manifest_requested: true
+    random_generation_authorized: true
+    requirement: Generate mathematically valid task inputs; do not repair model belief reports into coherence.
+    training_run_authorized: false
+  ties:
+    either_tied_response_acceptable: true
+    retain_intermediate_information: true
+    implementation_choice: first_in_frozen_grid_with_all_tied_indices_and_original_scores_retained
+    requirement: Never report the arbitrary representative as a strict preference; capture follows the eligible early-collection amendment and protected split rules.
+  models:
+    proposed_list_requested: true
+    requested_parameter_ceiling_billions: 120
+    local_literature_root: /Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/key-papers
+    large_model_mechanistic_scope: full_mechanistic_support_on_cloud_NVIDIA_GPUs
+    reasoning_protocol: direct_answers_no_reasoning_enabled_arm
+    additional_family_coverage: [Qwen3, newest_suitable_Qwen, DeepSeek]
+    exact_additional_checkpoints: unresolved
+  conditions:
+    independent: primary_existing_gates
+    joint: secondary_separately_reported_in_paper
+    joint_history: prior_questions_and_model_answers_then_only_next_question
+    outcome_or_reward_feedback: forbidden
+    task_payoffs_and_stated_probabilities: retained_as_question_inputs
+    history_answer_convention: highest_scoring_permitted_answer_with_frozen_grid_tie_rule
+    history_answer_convention_status: implementation_convention_no_stochastic_response_sampling
+    recomputation: full_transcript_KV_cache_disabled_for_recording
+  analysis:
+    record_full_label_probabilities: true
+    numerical_readout: complete_teacher_forced_multitoken_candidate_menus
+    uncertainty: existing_problem_dependency_cluster_bootstrap
+    transitivity: weak_stochastic_plus_per_triple_ordering_mixture_compatibility
+    grouping: per_triple_and_presentation_with_reordering
+    noise: both_existing_required_statistical_families_with_pilot_CV
+    behavioral_comparisons_required: true
+    free_item_score_unseen_lottery_resolution: still_open
+  configuration:
+    python_entrypoint: src/y1/config.py
+    CLI_overrides_required: true
+    precedence: Python_defaults_then_optional_experiment_file_then_explicit_CLI
+    resolved_config_and_resume_identity_required: true
+  execution_targets:
+    local: M1_Max_MPS_and_CPU
+    NVIDIA: [USC_CARC_Discovery_Slurm, AWS_EC2]
+    required: separate_locks_runtime_profiles_launch_templates_and_acceptance_runbooks
+unchanged:
+  - Existing scientific gates and protected test split
+  - Later HUMAN checkpoint approvals
+  - No actual model inference, activation collection, installation, or cloud provisioning is authorized merely by this planning record
+  - No follow-up training study is added to Y1

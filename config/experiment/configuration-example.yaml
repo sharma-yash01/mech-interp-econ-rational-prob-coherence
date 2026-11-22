@@ -1,0 +1,23 @@
+# Configuration-interface example only; not an approved study design or runtime.
+# Batch sizes illustrate syntax, not scientific or hardware defaults.
+# The referenced checkpoint/stimulus files still require resolution/acceptance.
+schema_version: 1
+phase: pilot-inference
+model_config_path: config/models/qwen2.5-1.5b-instruct.yaml
+stimuli_path: artifacts/stimuli
+output_path: artifacts/exploratory-config-example
+batch_size: 1
+candidate_batch_size: 1
+device: mps
+precision: float32
+capture: 'off'
+split_manifest: null
+context_mode: independent
+sequence_manifest: null
+dependency_lock_path: requirements.lock
+resume: true
+recording:
+  components: []
+  trajectories: prompt
+  storage_dtype: float32
+  shard_bytes: null

@@ -1,0 +1,56 @@
+# Unresolved fields intentionally block model loading. Resolve against pinned checkpoint.
+name: qwen2.5-7b-instruct
+hf_id: Qwen/Qwen2.5-7B-Instruct
+architecture: qwen2
+revision: null
+tokenizer_revision: null
+chat_template: instruct
+leading_space: null
+label_sets:
+  binary:
+  - A
+  - B
+  numeric:
+  - '1'
+  - '2'
+  ternary:
+  - A
+  - B
+  - C
+verified_label_ids: {}
+n_layers: 28
+d_model: 3584
+n_heads: 28
+head_dim: 128
+layer_module_path: model.layers
+attn_module_path: self_attn
+o_proj_path: self_attn.o_proj
+cache_layers:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mech-interp-econ-rational-prob-coherence"
+version = "0.1.0"
+description = "Y1 fixed-weight behavioral collection and residual archive infrastructure"
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6", "pydantic>=2,<3"]
+
+[project.optional-dependencies]
+collection = ["torch", "transformers<5", "safetensors", "pyarrow", "accelerate"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

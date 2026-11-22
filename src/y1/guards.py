@@ -1,0 +1,106 @@
+from pathlib import Path
+import yaml
+from y1.io import file_hash, read_json
+
+
+class Blocked(RuntimeError):
+    pass
+
+
+def no_go(root):
+    """Only a signed human RESUME in the stop record can reopen a branch."""
+    for path in (Path(root)/"decisions").glob("NOGO-*.yaml"):
+        record=yaml.safe_load(path.read_text()) or {}
+        if record.get("decision")!="RESUME" or not record.get("signed_by") or not record.get("signed_at"):
+            raise Blocked(f"Unresolved stop record: {path.name}")
+
+
+def verify_sources(root):
+    root=Path(root).resolve()
+    manifest=read_json(root/"config/source_manifest.json")
+    for local,entry in manifest.items():
+        if not (root/local).is_file():
+            raise Blocked(f"Required study source is unavailable: {local}; study documents are maintained outside the package")
+        if file_hash(root/local)!=entry["sha256"]:
+            raise Blocked(f"Source snapshot changed: {local}")
+        origin=root/entry["origin"]
+        if origin.is_file() and file_hash(origin)!=entry["origin_sha256"]:
+            raise Blocked(f"Authoritative source changed; reconcile snapshot: {origin}")
+
+
+def decision(root, gate):
+    if gate == "HUMAN-0":
+        raise Blocked("HUMAN-0.yaml is retired; use src/y1/config.py execution settings and stage0_requirements")
+    no_go(root)
+    path = Path(root)/"decisions"/(gate+".yaml")
+    if not path.exists():
+        raise Blocked(f"Missing signed {path}")
+    d = yaml.safe_load(path.read_text())
+    if not isinstance(d, dict) or d.get("gate_id") != gate or d.get("decision") != "APPROVE" or not d.get("signed_by") or not d.get("signed_at"):
+        raise Blocked(f"Unsigned or unapproved {gate}")
+    return d
+
+
+def frozen(root):
+    root = Path(root).resolve()
+    p = root/"prereg/frozen.json"
+    if not p.exists():
+        return False
+    entries = read_json(p).get("files", {})
+    if "config/gates.yaml" not in entries:
+        raise Blocked("Freeze manifest omits gates.yaml")
+    for name, expected in entries.items():
+        path = (root/name).resolve()
+        if not path.is_relative_to(root) or not path.is_file() or file_hash(path) != expected:
+            raise Blocked(f"Frozen input mismatch: {name}")
+    # External study documents are bound by the frozen source manifest, without
+    # copying their contents into the publication package or allowing arbitrary
+    # external paths in the frozen artifact list.
+    if "config/source_manifest.json" in entries:
+        verify_sources(root)
+    return True
+
+
+def eligible(records, phase, split_manifest=None):
+    allowed = {"pilot-inference": {"pilot"}, "profile-inference": {"profile"}, "train-validation-inference": {"train", "validation"}}[phase]
+    manifest = read_json(split_manifest) if split_manifest else None
+    if phase == "train-validation-inference" and not manifest:
+        raise Blocked("Train/validation collection requires a split manifest")
+    for r in records:
+        split = r["split"]
+        if manifest:
+            assigned = manifest["assignments"].get(r["problem_id"])
+            if assigned is None or (split != "unassigned" and split != assigned):
+                raise Blocked("Missing or inconsistent split assignment")
+            split = assigned
+        if split not in allowed:
+            raise Blocked(f"{phase} cannot evaluate {r['id']} in {split}")
+        yield {**r, "split": split}
+
+
+def archive_permission(root, records, fixture=False, *, collection_phase=None, sequestered=False):
+    if fixture:
+        if any(r["split"] != "fixture" for r in records):
+            raise Blocked("Fixture capture cannot include study records")
+        return
+    if collection_phase is not None:
+        # v1.2 explicitly permits eligible behavioral recording before freeze.
+        # This branch authorizes storage/apparatus validation, never selection
+        # of mechanistic sites or scientific internal analysis.
+        no_go(root)
+        frozen(root)
+        allowed={"pilot-inference":{"pilot"},"profile-inference":{"profile"},
+                 "train-validation-inference":{"train","validation"}}
+        if collection_phase not in allowed or sequestered is not True:
+            raise Blocked("Early archives require an eligible collection phase and sequestering")
+        if not records or any(r["split"] not in allowed[collection_phase] for r in records):
+            raise Blocked("Early archive contains an ineligible split")
+        return
+    # Later-stage entrypoints must implement their own one-time test claim protocol.
+    approval=decision(root, "HUMAN-2")
+    if not frozen(root):
+        raise Blocked("Study capture requires a verified freeze")
+    if approval.get("frozen_sha256")!=file_hash(Path(root)/"prereg/frozen.json"):
+        raise Blocked("HUMAN-2 does not reference the final freeze manifest")
+    if any(r["split"] not in {"train", "validation"} or r["family"] not in {"gain"} for r in records):
+        raise Blocked("Only eligible gain-domain train/validation records may be archived")

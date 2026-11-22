@@ -1,0 +1,96 @@
+version: y1-proposal-v3-2026-11-16
+status: provisional_until_step3_freeze
+primary_analysis: {position: first_listed, template: canonical, frame: canonical, pool_b_types: true, b_type_stratum: true}
+behavior:
+  valid_label_mass_min: 0.95
+  near_indifference_abs_gap_max: 1.5
+  utility_gate:
+    logloss_paired_ci_level: 0.95
+    rivals: [ev, probabilistic_priority_heuristic]
+    hit_rate_max_deficit_vs_best_heuristic_pts: 2.0
+    min_utility_ev_disagreement_dissociation: 0.20
+    ev_branch_if_cis_include: {alpha: 1.0, gamma: 1.0}
+  family_selection: {weighting_requires_paired_ci_excluding_zero: 0.95}
+  mixture_of_orderings: {K: [2, 3], scope_if_paired_ci_excludes_zero: 0.95}
+  certainty_effect: {risky_b_probability: 0.95, ci_level: 0.95}
+  priority_heuristic: {gain_aspiration_fraction_of_max_gain: 0.10, probability_threshold: 0.10}
+stimuli:
+  confirmatory_problems: 600
+  pilot_problems: 150
+  mixed_loss_problems: 150
+  splits: {train: 360, validation: 120, test: 120}
+  pairs_per_cell_test: 200
+  das_train_pairs: 5000
+  heuristic_diagnostic_min: 100
+  ce_items: 120
+  dominance_pairs: 100
+  preference_reversal_pairs: 60
+  independence_quadruples: 120
+  transitivity_triples: 100
+  decoy_triples: 100
+  belief_batches: 50
+  confounds:
+    single_cue_auroc_max: 0.65
+    joint_nuisance_auroc_max: 0.60
+    corr_utility_ev_max: 0.7
+    corr_utility_maxpayoff_max: 0.7
+    donor_recipient_token_len_diff_max: 1
+profile:
+  random_choosers: 10000
+  sampled_datasets: 200
+  coherence_precondition: {ccei_min: 0.95, above_random_percentile: 95}
+  garp_power_random_fail_min: 0.95
+  afriat: {budgets: 100, states: 2, state_probs: [0.5, 0.3333, 0.6667], price_decimals: 2}
+  seu: {states: 3, budgets_per_dataset: 40, datasets: 20, price_range: [0.3, 3.0],
+        eu_agent_E: 1.0, non_seu_E_max: 0.97, non_seu_seed_share_min: 0.80, random_E_max: 0.3}
+cell2_filter: {p95_abs_pred_shift_max: 0.10, equivalence_bound: 0.25}
+power: {target: 0.80, true_shifts: [0.0, 0.05, 0.10], assumed_cluster_sd: 1.0, clusters: 120}
+localization: {npe_min: 0.5}
+routing: {knockout_cost_max: 0.20}
+probes:
+  utility_r2_min: 0.5
+  curvature_peak_minus_ev_r2_min: 0.05
+  weighting_peak_minus_gamma1_r2_min: 0.05
+  partial_r2_beyond_baselines_min: 0.1
+das:
+  ranks: [1, 2, 4, 8]
+  n_sites: 3
+  targets: [utility, ev, max_payoff]
+  common_seed_fits: 36
+  extra_seeds_best_config: 2
+  permuted_fits: 10
+  permuted_percentile: 95
+  random_subspaces_per_rank: 50
+  story_consistent_min_share: 0.60
+  finalist_paired_ci_level: 0.95
+bottleneck:
+  full_site_floor: {pass_min: 0.70, bypass_below: 0.50}
+  rank1: {ratio_to_full_site_min: 0.80, rank8_minus_rank1_max: 0.05, cue_rank4_minus_rank1_gt: 0.10}
+  reverse_interchange: {qualifying_input_swap_min: 1.0, pass_mean_min: 0.70, pass_ci_lower_gt: 0.50, fail_max: 0.40}
+  content_audit: {pass_partial_r2_max: 0.10, pass_upper_ci_max: 0.15, cue_min: 0.25}
+  rank1_identity: {within_maxpayoff_strata_spearman_min: 0.6}
+  input_swap_reference: {pass_min: 0.6, fail_below: 0.3}
+cells:
+  cell1: {min_change: 0.6, slope_ci_must_contain: 1.0, slope_ci_must_exclude: 0.0}
+  cell2: {tost_ci_level: 0.90, bound: 0.25}
+  cell3: {min_change: 0.4, ci_level: 0.95}
+  cell4: {min_change: 0.4, ci_level: 0.95, contradiction_min: 0.4}
+  ratio: {delta1_min: 0.2, value_like_max: 0.3333, cue_like_min: 0.6667}
+cue_tests: {cue_only_max_share_of_value_effect: 0.50}
+cross_frame: {behavioral_agreement_min: 0.90, unit_free_ratio_min: 0.8, unit_free_ci_lower_gt: 0.6, frame_bound_max: 0.4}
+necessity: {winner_removed_min: 0.30, random_removed_max: 0.10}
+degradation: {valid_label_mass_min: 0.95, ppl_rel_increase_max: 0.10, arc_easy_drop_max_pts: 2.0}
+bridge: {min_violations_before_search: 5, search_pool: 5000, keep: 100}
+transfer: {ce_choice_order_agreement_min: 0.80, readout_ce_spearman_min: 0.6}
+circuit:
+  entry: {effect_share_min: 0.70, max_heads: 10}
+  atp_verify_top: 50
+  atp_real_spearman_min: 0.7
+  ablation: {type: resample, level: edge, position_specific: true, sensitivity: [node, mean]}
+  faithfulness_min: 0.8
+  completeness_min: 0.7
+  minimality_drop_min: 0.02
+  random_sets: 100
+  random_p95_faithfulness_max: 0.2
+bootstrap: {gate_B: 10000, descriptive_B: 2000, cluster: donor_recipient_component}
+compute: {request_a100_hours: 100, das_fit_a100_hours_planning: [0.3, 1.0]}
