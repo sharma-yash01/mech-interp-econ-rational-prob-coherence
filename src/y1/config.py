@@ -332,6 +332,16 @@ def add_collection_arguments(parser):
     mode.add_argument("--print-config", action="store_true")
     mode.add_argument("--preflight", action="store_true")
     mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--diagnose-next-token", action="store_true",
+                      help="Three prompt-only forwards bound to a completed exploratory pilot")
+    mode.add_argument("--audit-label-spacing", action="store_true",
+                      help="Tokenizer-only bare/leading-space audit; no model weights or inference")
+    parser.add_argument("--reference-run", type=Path,
+                        help="Completed pilot directory for either diagnostic mode")
+    parser.add_argument("--diagnostic-plan-only", action="store_true",
+                        help="Verify/select diagnostic inputs without tokenizer or model loading")
+    parser.add_argument("--top-k", type=int, default=None,
+                        help="Diagnostic vocabulary summary size (default: 10)")
     parser.add_argument("--set", dest="dotted", action="append", default=[])
     fields = {"phase": str, "model_config_path": str, "stimuli_path": str,
               "output_path": str, "batch_size": int, "candidate_batch_size": int,

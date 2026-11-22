@@ -67,6 +67,18 @@ def main(step):
             write_json(args.root/"reports/stimuli_coverage.json",read_json(args.output/"stimuli_coverage.json"))
             result={"problems":len(result["problems"]),"coverage":result["coverage"]}
         else:
+            if args.audit_label_spacing:
+                from y1.tokenizer_audit import from_arguments
+                result=from_arguments(args)
+                print(result)
+                return 0
+            if args.diagnose_next_token:
+                from y1.diagnostics import from_arguments
+                result=from_arguments(args)
+                print(result)
+                return 0
+            if args.reference_run is not None or args.diagnostic_plan_only or args.top_k is not None:
+                raise ValueError("Diagnostic arguments require --diagnose-next-token or --audit-label-spacing")
             run, provenance = run_from_arguments(args)
             require_step(f"collect.{run.phase}")
             if args.print_config:
@@ -81,6 +93,6 @@ def main(step):
         return 0
     except (Blocked,ValueError,FileNotFoundError) as exc:
         print(f"BLOCKED: {exc}",file=sys.stderr)
-        if step=="collect":
+        if step=="collect" and not (args.diagnose_next_token or args.audit_label_spacing):
             write_json(args.root/"reports/collection_failure.json",{"status":"BLOCKED","reason":str(exc)})
         return 2

@@ -1,0 +1,266 @@
+"""Iteration 1: a partial, capture-off view of an existing exploratory pilot.
+
+No collection completion, economic score, gate verdict or archive access is
+produced. Selection uses only source IDs and presentation metadata.
+"""
+import math
+from pathlib import Path
+import time
+
+from y1.collection import inputs, authorize, implementation_blockers
+from y1.config import RunConfig, require_step
+from y1.guards import Blocked
+from y1.io import digest, file_hash, read_json, write_json
+from y1.models.adapters import load_model, load_tokenizer, tokenize, validate_labels
+from y1.readout.choice import next_token_logits, vocabulary_diagnostic
+from y1.readout.teacher_forced import encode_candidates
+from y1.runtime import inspect_runtime, synchronize, reset_peak, memory, require_headroom
+
+
+SELECTION_RULE = ("lexicographically first existing dependency-unit ID; first canonical "
+                  "forward A/B prompt by (problem_id, template, id); matched numeric "
+                  "forward and linked CE with the same problem/template")
+
+
+def select_prompts(records, selection):
+    if not records or any(r["split"]!="pilot" for r in records):
+        raise Blocked("Next-token diagnostic admits only existing pilot prompts")
+    if not selection["units"]:
+        raise Blocked("Reference contains no complete pilot units")
+    unit_id=sorted(selection["units"])[0]
+    unit=selection["units"][unit_id]
+    rows=[r for r in records if r["id"] in unit["prompt_ids"]]
+    if sorted(r["id"] for r in rows)!=sorted(unit["prompt_ids"]):
+        raise Blocked("Diagnostic parent unit is incomplete")
+    canonical=sorted((r for r in rows if r["frame"]=="canonical" and
+                      r["order"]=="forward" and r["labels"]==["A","B"]),
+                     key=lambda r:(r["problem_id"],r["template"],r["id"]))
+    if not canonical:
+        raise Blocked("First pilot unit has no canonical forward A/B prompt")
+    choice=canonical[0]
+    linked=[r for r in rows if r["problem_id"]==choice["problem_id"] and r["template"]==choice["template"]]
+    numeric=[r for r in linked if r["frame"]=="labels" and r["order"]==choice["order"] and r["labels"]==["1","2"]]
+    ce=[r for r in linked if not r["labels"] and r["candidates"]]
+    if len(numeric)!=1 or len(ce)!=1:
+        raise Blocked("First pilot unit needs one matched numeric choice and one linked CE")
+    return [choice,numeric[0],ce[0]],{"rule":SELECTION_RULE,"parent_unit_id":unit_id,
+        "parent_unit":unit,"selected_prompt_ids":[choice["id"],numeric[0]["id"],ce[0]["id"]]}
+
+
+def _saved_record(reference, prompt_id):
+    key=prompt_id if prompt_id.startswith("exploratory-") else "exploratory-"+prompt_id
+    path=reference/"records"/("exploratory-"+digest(key)+".json")
+    obj=read_json(path)
+    if obj["id"]!=key or obj["sha256"]!=digest(obj["record"]):
+        raise Blocked("Corrupt reference behavioral record")
+    return obj["record"],file_hash(path)
+
+
+def prepare(root, reference, output, top_k):
+    """Check identities and choose inputs without importing Torch or loading assets."""
+    require_step("collect.pilot-inference")
+    root=Path(root).resolve(); reference=(root/reference).resolve(); output=(root/output).resolve()
+    if type(top_k) is not int or top_k<1:
+        raise ValueError("top-k must be a positive integer")
+    if (not output.name.startswith("exploratory") or output==reference or
+            output.is_relative_to(reference) or reference.is_relative_to(output)):
+        raise Blocked("Use a separate exploratory output directory outside the reference run")
+    if output.exists():
+        raise Blocked("Diagnostic output already exists; use a fresh directory (no overwrite/resume)")
+    original=RunConfig.model_validate(read_json(reference/"resolved_config.json"))
+    if (original.phase!="pilot-inference" or original.purpose!="exploratory" or
+            original.context_mode!="independent" or original.batch_size!=1):
+        raise Blocked("Reference must be an independent, batch-one exploratory pilot")
+    binding=read_json(reference/"records/identity.json")
+    prior=binding["inputs"]
+    complete=read_json(reference/"complete.json")
+    if (binding["hash"]!=digest(prior) or complete.get("identity")!=binding["hash"] or
+            complete.get("status")!="COMPLETE_EXPLORATORY" or
+            original.model_dump(exclude={"resume"})!=prior["run"]):
+        raise Blocked("Reference identity/configuration/completion mismatch")
+    values=original.model_dump()
+    values.update(output_path=str(output),capture="off",recording={},resume=False)
+    run=RunConfig.model_validate(values)
+    blockers=implementation_blockers(run)
+    if blockers:
+        raise Blocked("; ".join(blockers))
+    model,records,identity=inputs(root,run)
+    identity["authorization"]=authorize(root,model,run)
+    for key in ("model","stimuli_manifest","selection","dependency_lock_sha256","gates_sha256","splits_sha256"):
+        if identity[key]!=prior[key]:
+            raise Blocked(f"Reference changed: {key}; iteration 1 must preserve baseline inputs")
+    if complete["prompt_count"]!=len(records):
+        raise Blocked("Reference completion does not cover the full selected pilot")
+    selected,selection=select_prompts(records,identity["selection"])
+    saved=[]; hashes={}
+    for row in selected:
+        baseline,h=_saved_record(reference,row["id"])
+        if (baseline["prompt"]!=row or baseline["id"]!=row["id"] or baseline["split"]!="pilot" or
+                baseline["model_revision"]!=model.revision or baseline["tokenizer_revision"]!=model.tokenizer_revision):
+            raise Blocked("Saved prompt/model differs from eligible source")
+        saved.append(baseline); hashes[row["id"]]=h
+    manifest={"schema_version":1,"analysis":"exploratory","kind":"partial_next_token_diagnostic",
+              "scientific_gate_evidence":False,"analysis_authorized":False,"capture":"off",
+              "complete_collection":False,"ce_scoring":"first-token inspection only; no CE menu score",
+              "changed_factor":"observability only; residual capture disabled",
+              "reference_run":str(reference),"reference_identity":binding["hash"],
+              "reference_file_hashes":{name:file_hash(reference/name) for name in
+                                      ("resolved_config.json","complete.json","records/identity.json")},
+              "reference_record_hashes":hashes,"reference_runtime":prior["runtime"],
+              "resolved_config":run.model_dump(),"current_inputs":identity,
+              "selection":selection,"top_k":top_k,
+              "prompts":[{"prompt":r,"saved_encoding":b["encoding"],
+                          "saved_candidate_encodings":b["candidate_encodings"]} for r,b in zip(selected,saved)]}
+    manifest["identity"]=digest(manifest)
+    return run,model,selected,saved,manifest,output
+
+
+def compare_baseline(diagnostic, baseline, *, atol, rtol):
+    prior=baseline["readout"]
+    if diagnostic["production_readout"] is not None:
+        actual=diagnostic["production_readout"]
+        differences=[a-b for a,b in zip(actual["label_logits"],prior["label_logits"])]
+        old_mass=prior["valid_label_mass"]
+        old_log_mass=math.log(old_mass) if old_mass>0 else None
+        return {"prior_label_logits":prior["label_logits"],"label_logit_differences":differences,
+                "label_logits_agree":len(actual["label_logits"])==len(prior["label_logits"]) and all(
+                    math.isclose(a,b,abs_tol=atol,rel_tol=rtol) for a,b in zip(actual["label_logits"],prior["label_logits"])),
+                "logit_gap_difference":actual["logit_gap"]-prior["logit_gap"],
+                "prior_valid_label_mass":old_mass,"prior_log_valid_mass":old_log_mass,
+                "log_mass_difference":diagnostic["log_valid_mass"]-old_log_mass if old_log_mass is not None else None,
+                "log_mass_agrees":math.isclose(diagnostic["log_valid_mass"],old_log_mass,abs_tol=atol,rel_tol=rtol)
+                    if old_log_mass is not None else None,
+                "atol":atol,"rtol":rtol}
+    tokens={t["id"]:t for t in diagnostic["candidate_first_tokens"]}
+    if len(baseline["candidate_encodings"])!=len(prior["token_log_probabilities"]):
+        raise Blocked("Reference CE first-token records do not cover the full menu")
+    comparisons=[]
+    for trajectory,previous in zip(baseline["candidate_encodings"],prior["token_log_probabilities"]):
+        token_id=trajectory["input_ids"][trajectory["prefix_length"]]
+        current=tokens[token_id]["log_probability"]
+        comparisons.append({"candidate":trajectory["candidate"],"first_token_id":token_id,
+                            "prior_first_token_log_probability":previous[0],
+                            "log_probability_difference":current-previous[0],
+                            "agrees":math.isclose(current,previous[0],abs_tol=atol,rel_tol=rtol)})
+    return {"ce_first_token_comparisons":comparisons,"atol":atol,"rtol":rtol,
+            "note":"Original CE used candidate-length forwards; prompt-only forward may differ numerically"}
+
+
+def execute(root, reference, output, *, top_k=10, plan_only=False):
+    started=time.monotonic()
+    run,config,records,saved,manifest,output=prepare(root,reference,output,top_k)
+    selection=manifest["selection"]
+    print(f"Exploratory diagnostic: {selection['parent_unit_id']}\nRule: {SELECTION_RULE}",flush=True)
+    for row in records:
+        print(f"  {row['id']}  {row['frame']} / {row['order']} / {'choice' if row['labels'] else 'CE prefix'}",flush=True)
+    if plan_only:
+        return {"status":"DIAGNOSTIC_PLAN_ONLY","model":config.hf_id,"revision":config.revision,
+                "device":run.device,"precision":run.precision,"capture":"off","top_k":top_k,
+                "selection":selection,"output":str(output),"model_loaded":False,"files_written":False}
+    # Atomic directory claim: never overwrite a prior diagnostic or its reference.
+    output.mkdir(parents=True,exist_ok=False)
+    write_json(output/"exploratory-manifest.json",manifest)
+    write_json(output/"exploratory-status.json",{"status":"RUNNING","identity":manifest["identity"]})
+    timings={"input_verification_seconds":time.monotonic()-started}
+    results=[]
+    try:
+        runtime=inspect_runtime(run.device,run.precision)
+        if runtime!=manifest["reference_runtime"]:
+            changed=[key for key in set(runtime)|set(manifest["reference_runtime"])
+                     if runtime.get(key)!=manifest["reference_runtime"].get(key)]
+            raise Blocked(f"Runtime differs from reference ({', '.join(sorted(changed))}); preserve iteration-1 baseline")
+        clock=time.monotonic()
+        tokenizer=load_tokenizer(config)
+        validate_labels(tokenizer,config)
+        encodings=[]; menus=[]
+        for row,baseline in zip(records,saved):
+            encoding=tokenize(tokenizer,row,config)
+            candidates=encode_candidates(tokenizer,encoding["text"],row["candidates"],config.leading_space) if row["candidates"] else []
+            if encoding!=baseline["encoding"] or candidates!=baseline["candidate_encodings"]:
+                raise Blocked("Retokenized prompt/candidates differ from exact saved encodings")
+            # These equality checks ensure the forward below uses the original IDs.
+            encodings.append(baseline["encoding"]); menus.append(candidates)
+        timings["tokenizer_load_and_verification_seconds"]=time.monotonic()-clock
+        require_headroom(run.device,run.minimum_free_memory_bytes)
+        print(f"Loading {config.hf_id}@{config.revision} on {run.device}/{run.precision}; three forwards, capture off",flush=True)
+        clock=time.monotonic()
+        model,tokenizer=load_model(config,run.device,run.precision,tokenizer=tokenizer)
+        synchronize(run.device)
+        timings["model_load_seconds"]=time.monotonic()-clock
+        require_headroom(run.device,run.minimum_free_memory_bytes)
+        if any(len(e["input_ids"])>model.config.max_position_embeddings for e in encodings):
+            raise Blocked("Diagnostic prompt exceeds context; truncation is forbidden")
+        reset_peak(run.device)
+        memory_samples=[memory(run.device)]
+        for row,encoding,candidates,baseline in zip(records,encodings,menus,saved):
+            require_headroom(run.device,run.minimum_free_memory_bytes)
+            synchronize(run.device); clock=time.monotonic()
+            logits=next_token_logits(model,encoding,run.device)
+            synchronize(run.device); forward_seconds=time.monotonic()-clock
+            memory_samples.append(memory(run.device))
+            first_ids=sorted({t["input_ids"][t["prefix_length"]] for t in candidates})
+            clock=time.monotonic()
+            diagnostic=vocabulary_diagnostic(logits,tokenizer,encoding["label_ids"],first_ids,top_k,
+                                              atol=run.readout_atol,rtol=run.readout_rtol)
+            del logits
+            inspection_seconds=time.monotonic()-clock
+            record={"id":row["id"],"analysis":"exploratory","problem_id":row["problem_id"],
+                    "frame":row["frame"],"order":row["order"],"template":row["template"],
+                    "encoding":encoding,"prompt_sha256":digest(encoding["text"]),
+                    "prompt_suffix_escaped":ascii(encoding["text"][-160:]),
+                    "final_token_id":encoding["input_ids"][-1],
+                    "final_token_text_escaped":ascii(tokenizer.decode([encoding["input_ids"][-1]],clean_up_tokenization_spaces=False)),
+                    "final_token_offset":encoding["offsets"][-1],
+                    "candidate_first_token_mapping":[{"candidate":t["candidate"],
+                        "token_id":t["input_ids"][t["prefix_length"]]} for t in candidates],
+                    "diagnostic":diagnostic,"baseline_comparison":compare_baseline(diagnostic,baseline,atol=run.readout_atol,rtol=run.readout_rtol),
+                    "forward_seconds":forward_seconds,"inspection_seconds":inspection_seconds}
+            results.append(record)
+            write_json(output/("exploratory-"+digest(row["id"])+".json"),record)
+            print(f"\n{row['frame']} / {'choice' if row['labels'] else 'CE prefix'}: {row['id']}",flush=True)
+            print(f"  suffix={record['prompt_suffix_escaped']}")
+            print(f"  label mass={diagnostic['valid_label_mass']}  log mass={diagnostic['log_valid_mass']}  top-{top_k} mass={diagnostic['top_k_mass']:.8g}")
+            for token in diagnostic["top_tokens"]:
+                print(f"  {token['id']:>7} {token['text_escaped']:<22} logit={token['logit']:.7g} p={token['probability']:.7g} cumulative={token['cumulative_probability']:.7g}")
+            for token in diagnostic["labels"]+diagnostic["candidate_first_tokens"]:
+                print(f"  inspected {token['text_escaped']} id={token['id']} rank={token['rank']} p={token['probability']:.7g}")
+            print(f"  normalization audit={diagnostic['normalization_audit']}",flush=True)
+            comparison=record["baseline_comparison"]
+            if row["labels"]:
+                print(f"  baseline: label_logits_agree={comparison['label_logits_agree']} log_mass_agrees={comparison['log_mass_agrees']} log_mass_difference={comparison['log_mass_difference']}",flush=True)
+            else:
+                print(f"  baseline: all CE first-token comparisons agree={all(c['agrees'] for c in comparison['ce_first_token_comparisons'])}",flush=True)
+        timings.update(prompt_forward_seconds=sum(r["forward_seconds"] for r in results),
+                       vocabulary_inspection_seconds=sum(r["inspection_seconds"] for r in results),
+                       numerical_menu_scoring_seconds=0.0,capture_seconds=0.0,
+                       total_seconds=time.monotonic()-started)
+        report={"status":"EXPLORATORY_DIAGNOSTIC_COMPLETE","identity":manifest["identity"],
+                "analysis":"exploratory","complete_collection":False,"scientific_gate_evidence":False,
+                "conclusion":"unresolved","next_step":"Review token mass and baseline comparisons before choosing iteration 2 or 6",
+                "runtime":runtime,"model":config.model_dump(),"selection":selection,
+                "capture":"off","prompt_forward_count":len(results),"timings":timings,
+                "memory_samples":memory_samples,
+                "peak_sampled_host_rss_bytes":max(m["host_rss_bytes"] for m in memory_samples),
+                "peak_sampled_device_allocated_bytes":max((m["device_allocated_bytes"] or 0) for m in memory_samples),
+                "memory_note":"MPS/CPU have sampled memory only; samples do not measure transient peaks. CUDA peak is in memory_samples.",
+                "results":results}
+        report_path=output/"exploratory-report.json"
+        write_json(report_path,report)
+        status={"status":report["status"],"identity":manifest["identity"],"report":str(report_path),
+                "output_bytes_before_status":sum(p.stat().st_size for p in output.iterdir() if p.is_file())}
+        write_json(output/"exploratory-status.json",status)
+        return status
+    except BaseException as exc:
+        write_json(output/"exploratory-status.json",{"status":"INTERRUPTED" if isinstance(exc,KeyboardInterrupt) else "FAILED",
+                   "identity":manifest["identity"],"reason":str(exc),"completed_prompt_forwards":len(results)})
+        raise
+
+
+def from_arguments(args):
+    forbidden={key for key in vars(args) if key in RunConfig.model_fields and key!="output_path"}
+    if args.config is not None or args.dotted or forbidden:
+        raise ValueError("Diagnostic inherits reference settings; only --output-path and --top-k may change")
+    if args.reference_run is None or not getattr(args,"output_path",None):
+        raise ValueError("--diagnose-next-token requires --reference-run and --output-path")
+    return execute(args.root,args.reference_run,args.output_path,
+                   top_k=10 if args.top_k is None else args.top_k,plan_only=args.diagnostic_plan_only)
