@@ -342,6 +342,10 @@ def add_collection_arguments(parser):
                         help="Verify/select diagnostic inputs without tokenizer or model loading")
     parser.add_argument("--top-k", type=int, default=None,
                         help="Diagnostic vocabulary summary size (default: 10)")
+    parser.add_argument("--assistant-prefill", choices=["answer","empty"],default=None,
+                        help="Next-token diagnostic only: original Answer: or approved empty assistant boundary")
+    parser.add_argument("--all-pilot-choices",action="store_true",
+                        help="Extend the empty-assistant diagnostic to all choices in the authorized pilot reference")
     parser.add_argument("--set", dest="dotted", action="append", default=[])
     fields = {"phase": str, "model_config_path": str, "stimuli_path": str,
               "output_path": str, "batch_size": int, "candidate_batch_size": int,

@@ -25,14 +25,14 @@ from y1.stimuli.subset import select_units
 from y1.stimuli.templates import variants
 
 
-def fixture(root):
+def fixture(root, *, chat_template="base", tokenizer=None):
     cfg=fixture_config()
     cfg=cfg.model_copy(update={"purpose":"exploratory","families":[f.model_copy(update={"split":"pilot"}) for f in cfg.families]})
     records,selection=select_units([r for p in generate(cfg)["problems"] for r in variants(p,cfg)],2,43)
     reference=root/"exploratory-reference"
     original=RunConfig.model_validate({**run_settings(),"output_path":str(reference),"subset_count":2,"subset_seed":43})
     model_data={"hf_id":"synthetic","revision":"a"*40,"tokenizer_revision":"b"*40}
-    model_config=SimpleNamespace(**model_data,chat_template="base",leading_space=False,
+    model_config=SimpleNamespace(**model_data,chat_template=chat_template,leading_space=False,
                                 label_sets={"binary":["A","B"],"numeric":["1","2"]},
                                 verified_label_ids={"binary":[65,66],"numeric":[49,50]},
                                 model_dump=lambda:model_data)
@@ -44,7 +44,7 @@ def fixture(root):
     class FullByteTokenizer(ByteTokenizer):
         def decode(self,ids,**kwargs):
             return bytes(ids).decode("latin1")
-    tok=FullByteTokenizer(); model=TinyModel()
+    tok=tokenizer if tokenizer is not None else FullByteTokenizer(); model=TinyModel()
     model.config=SimpleNamespace(max_position_embeddings=4096)
     for row in records:
         e=tokenize(tok,row,model_config)

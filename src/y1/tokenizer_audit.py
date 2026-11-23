@@ -142,7 +142,7 @@ def execute(root, reference, output):
 
 def from_arguments(args):
     forbidden={key for key in vars(args) if key in RunConfig.model_fields and key!="output_path"}
-    if args.config is not None or args.dotted or forbidden or args.top_k is not None or args.diagnostic_plan_only:
+    if args.config is not None or args.dotted or forbidden or args.top_k is not None or args.diagnostic_plan_only or args.assistant_prefill is not None or args.all_pilot_choices:
         raise ValueError("Tokenizer audit inherits the reference; supply only --reference-run and --output-path")
     if args.reference_run is None or not getattr(args,"output_path",None):
         raise ValueError("--audit-label-spacing requires --reference-run and --output-path")

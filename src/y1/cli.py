@@ -77,7 +77,7 @@ def main(step):
                 result=from_arguments(args)
                 print(result)
                 return 0
-            if args.reference_run is not None or args.diagnostic_plan_only or args.top_k is not None:
+            if args.reference_run is not None or args.diagnostic_plan_only or args.top_k is not None or args.assistant_prefill is not None or args.all_pilot_choices:
                 raise ValueError("Diagnostic arguments require --diagnose-next-token or --audit-label-spacing")
             run, provenance = run_from_arguments(args)
             require_step(f"collect.{run.phase}")

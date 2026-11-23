@@ -1,0 +1,22 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-22'
+source: explicit user request in this workspace
+instruction: "So lets first run the extended choice validation. i assume we don't need to implement anything, we can simply execute code. OUTPUT THE CORRESPONDING COMMANDS"
+checkpoint_approval: false
+diagnostic_variant: empty_assistant_all_pilot_choices
+implementation_authorized: true
+user_run_authorized: true
+production_adoption_authorized: false
+scope:
+  reference_identity: bb7420b57ac79ab57d722bd4dbf24406d3c79714762e611537b1dd67400b1126
+  unit_count: 8
+  choice_count: 64
+  frames: [canonical, units, fraction, labels]
+  orders: [forward, reverse]
+  capture: 'off'
+  assistant_prefill: empty
+  free_generation: false
+  ce_scoring: excluded_from_partial_diagnostic
+  complete_collection: false
+  next_step: review all choice masses and normalization checks; CE remains a separate unresolved diagnostic
