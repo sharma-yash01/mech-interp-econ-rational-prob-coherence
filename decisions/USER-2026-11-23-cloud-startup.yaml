@@ -1,0 +1,25 @@
+schema_version: 1
+record_type: configuration_preparation
+recorded_date: '2026-11-23'
+source: explicit user request to provide master_seed and other cloud startup configurations
+checkpoint_approval: false
+master_seed: 20261119
+seed_basis: existing plans/v1.2-eval-manifest-draft.yaml proposal
+changes:
+  - Populate the study master seed; preserve unresolved template and coverage fields.
+  - Reuse the already verified Qwen2.5-7B checkpoint, tokenizer and label metadata.
+  - Resolve H100 runtime fields in the study pilot configuration.
+  - Prepare independent and joint capture-off rehearsals using the existing eight-problem design.
+  - Use separate artifact directories and preserve historical seed-43 runs.
+rehearsal_only:
+  sequence_grouping: problem_id
+  sequence_order: [item_index, template, frame, order, id]
+  maximum_turns: 9
+  maximum_context_tokens: 8192
+  analysis_grouping: exploratory-startup-by-problem
+unresolved:
+  - Full-study template wording, factor coverage, quotas and controlled sweeps.
+  - Additional behavioral-screen model selection and remaining checkpoint metadata.
+  - Full-study joint/adaptive designs and behavioral fitting specifications.
+  - Target GPU acceptance and all applicable scientific stage gates.
+operator_guide: ../plans/CLOUD_STARTUP.md

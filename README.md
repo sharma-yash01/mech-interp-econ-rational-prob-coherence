@@ -2,11 +2,12 @@
 Repo for running mech-interp workflows to interpret economic rationality &amp; probability coherence in LLMs
 
 Stage 0 foundation and collection infrastructure for Y1, **Utility or Comparison?**
-The latest independent CPU/MPS exploratory collector, residual recording and
-portable handoff are implemented **pending user-run validation**. Start with the
-external [M1 runbook](../plans/LOCAL_M1_MAX.md); it contains the current test and
-small-model pilot commands. Joint/component collection and full-study acceptance
-remain outstanding. Earlier implementation notes below describe the prior scope.
+The independent collector now supports the validated empty-assistant choice
+boundary and single-token CE amount codes through a versioned response protocol.
+Start with the external [main-path runbook](../plans/v1.3-main-path-runbook.md) for
+the next complete 72-prompt pilot and current readiness gaps. Historical artifacts
+retain their original protocol. Joint/component collection and full-study
+acceptance remain outstanding.
 
 Study authority is [PLAN.md](PLAN.md), [the proposal](../context/proposal.md), and
 [AGENTS.md](AGENTS.md). Implementation scope is P0–P4 of
@@ -14,7 +15,7 @@ Study authority is [PLAN.md](PLAN.md), [the proposal](../context/proposal.md), a
 
 The remaining Stage 0 analysis, profile adapters, pair/uncertainty checks, timing
 harness, power simulation and signed freeze workflow now have implementations.
-**These additions have not been executed or tested.** Start with
+Scientific execution remains pending; the full offline suite passes. Start with
 [TESTING.md](TESTING.md); the new action/configuration contracts are in
 [STAGE0_COMMANDS.md](../plans/STAGE0_COMMANDS.md). External scorer access and unresolved
 scientific choices remain blockers, not silent defaults.
@@ -29,7 +30,8 @@ There is no fine-tuning, generation, or automatic transition to the next stage.
 
 Local fixture tests cover generators, deterministic regeneration, golden arithmetic,
 token sites, readouts, split/freeze protections, resumable records and bf16 archives.
-Real checkpoint/tokenizer validation and H100 preflight have **not** run.
+Pinned-Qwen MPS choice/CE diagnostics completed; H100 preflight and the adopted
+protocol's complete main-path model run remain pending.
 The supplied study configs deliberately fail validation until unresolved settings
 are supplied; see [the gap register](reports/stage0_spec_gaps.md) and
 [implementation status](reports/implementation_status.md).
@@ -169,3 +171,21 @@ Synchronous writes provide backpressure without accumulating layers in GPU memor
 `cache.cache.read_slice()` lazily yields checksummed token/layer slices for offline
 tools. Record metadata joins back to prompt, formal problem, seed ledger and scores.
 No plots, projections, study activations or causal claims are produced in Stage 0.
+
+
+## v1.4 software additions (2026-11-23)
+
+See [local validation and the full cloud sweep](../plans/CLOUD_STARTUP.md).
+`python scripts/validate_local.py` exercises synthetic and tiny-HF collection,
+joint recovery, dense component capture, economic scorers, adaptive search and the
+separate sibling path-patching package. No runtime scorer imports `plans/`.
+`python scripts/release.py readiness` lists remaining full-study/cloud blockers;
+a passing local suite does not establish full-suite H100 readiness.
+
+Cloud launchers run `scripts/run_sweep.py collect --phase <eligible-phase>` using
+`config/experiment/full-sweep.yaml`: all six named proposal checkpoints, with
+independent and joint conditions. The 36-job collection matrix is phase-scoped;
+no automatic scientific-gate crossing or small-run fallback exists. Rehearsals
+use only `exploratory-local-*` configs locally. Run `run_sweep.py check` before
+upload to see unresolved metadata/design/history prerequisites. Collection
+orchestration is not completion of the later scientific analysis pipeline.

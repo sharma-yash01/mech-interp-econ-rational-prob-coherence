@@ -1,0 +1,27 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-22'
+source: explicit user request in this workspace
+instruction: "Incorporate the validated changes into the main experiment path and prepare the next full run."
+checkpoint_approval: false
+response_protocol: empty_assistant_ce_codes_v1
+main_collection_authorized: true
+changes:
+  choice: empty assistant generation boundary; original single-token labels and user wording
+  ce: empty assistant boundary; one-token A-U responses mapped to the complete original 21 dollar amounts
+  other_numerical_tasks: retain existing elicitation and complete candidate menus
+scope:
+  - Normal preflight, independent collection, resume, scoring and handoff for eligible phases.
+  - Preserve historical legacy runs and stimulus files; bind transformed prompts and protocol to new identities.
+  - Validate all response codes on every actual inference prefix before loading weights.
+  - No free generation, payoff rescaling, gate relaxation, protected test use or scientific checkpoint approval.
+evidence:
+  choices_identity: adea05cc658ad30587a055b2f0f512affe7e70f6255aa23c8decd7ad1958cc4a
+  choices_count: 64
+  choices_minimum_mass: 0.9999999957172271
+  ce_identity: 861df75530a4e37fdcf5f0f82537b69b2b75f46d201ea0638f1d84990af98d8e
+  ce_count: 8
+  ce_minimum_mass: 0.999684668770801
+  ce_maximum_mass: 0.999898357389769
+  ce_normalization_disagreements: 0
+next_execution: complete eight-unit pilot through main collection, capture off; review before residual recapture or broader scientific execution

@@ -21,3 +21,6 @@ recording:
   trajectories: prompt
   storage_dtype: float32
   shard_bytes: null
+
+# Adopted choice/CE format; legacy artifacts retain their original protocol.
+response_protocol: empty_assistant_ce_codes_v1

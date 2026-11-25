@@ -18,6 +18,7 @@ from y1.readout.choice import batch_score
 from y1.readout.teacher_forced import encode_candidates, score
 from y1.runtime import inspect_runtime, synchronize, reset_peak, memory, require_headroom
 from y1.stimuli.subset import select_units
+from y1.response_protocol import PROTOCOL, apply_protocol, validate_ce_tokens, annotate_ce_readout
 
 
 def inputs(root, run):
@@ -60,12 +61,15 @@ def inputs(root, run):
         selected=[r for r in selected if split["assignments"][r["problem_id"]] in {"train","validation"}]
     records=list(eligible(selected,run.phase,split_path))
     records,selection=select_units(records,run.subset_count,run.subset_seed)
+    records,selection,protocol=apply_protocol(root,run,model,records,selection)
     identity={"run":run.model_dump(exclude={"resume"}),"model":model.model_dump(),
               "stimuli_manifest":digest(manifest),"selection":selection,
               "source_sha256":source_hash(),"git_commit":git_revision(root),
               "dependency_lock_sha256":file_hash(root/run.dependency_lock_path),
               "gates_sha256":file_hash(root/"config/gates.yaml"),
               "splits_sha256":file_hash(split_path) if split_path else None}
+    if protocol is not None:
+        identity["response_protocol"]=protocol
     return model,records,identity
 
 
@@ -79,10 +83,10 @@ def authorize(root, model, run):
 
 def implementation_blockers(run):
     blockers=[]
-    if run.context_mode!="independent":
-        blockers.append("Joint transcript collection is pending W4 implementation")
-    if run.capture=="components":
-        blockers.append("Full attention/MLP/expert component recording is not implemented")
+    if run.context_mode=="joint" and not run.sequence_manifest:
+        blockers.append("Joint collection requires a sequence manifest")
+    if "experts" in run.recording.components:
+        blockers.append("Expert capture requires a registered MoE adapter")
     if run.purpose=="study" and run.precision!="bfloat16":
         blockers.append("Non-bf16 runs must be explicitly exploratory")
     if run.minimum_free_memory_bytes is None:
@@ -115,12 +119,20 @@ def selected_response(result, record):
     tied=[i for i,x in enumerate(values) if x==max(values)]
     answers=record["labels"] or record["candidates"]
     order=sorted(values,reverse=True)
-    return {"answer":answers[tied[0]],"index":tied[0],"tied_indices":tied,
+    response={"answer":answers[tied[0]],"index":tied[0],"tied_indices":tied,
             "tie_rule":"first_in_declared_menu","score_gap":order[0]-order[1],
             "answer_probability":probabilities[tied[0]],"unique_highest_score":len(tied)==1}
+    if record.get("ce_amount_mapping"):
+        response["amount_dollars"]=record["ce_amount_mapping"][tied[0]]["amount_dollars"]
+        response["tied_amounts_dollars"]=[record["ce_amount_mapping"][i]["amount_dollars"] for i in tied]
+    return response
 
 
 def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
+    require_step(f"collect.{run.phase}")
+    if run.context_mode == "joint":
+        from y1.joint import execute_joint
+        return execute_joint(root, run, preflight, dry_run, provenance=provenance)
     require_step(f"collect.{run.phase}")
     root=Path(root).resolve()
     blockers=implementation_blockers(run)
@@ -165,15 +177,25 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
     try:
         tokenizer=load_tokenizer(config)
         validate_labels(tokenizer,config)
-        encodings=[tokenize(tokenizer,r,config) for r in records]
+        encodings=[tokenize(tokenizer,r,config,assistant_prefill=None) if r.get("response_protocol")==PROTOCOL
+                   else tokenize(tokenizer,r,config) for r in records]
         candidates=[encode_candidates(tokenizer,e["text"],r["candidates"],config.leading_space) if r["candidates"] else []
                     for r,e in zip(records,encodings)]
+        recording_menus=[encode_candidates(tokenizer,e["text"],r["labels"],config.leading_space)
+                         if r["labels"] and run.capture!="off" and run.recording.trajectories=="all_candidates" else menus
+                         for r,e,menus in zip(records,encodings,candidates)]
+        for r,e,menus in zip(records,encodings,candidates):
+            validate_ce_tokens(tokenizer,r,e,menus)
+        if run.response_protocol==PROTOCOL:
+            print(f"Response protocol {PROTOCOL}: {sum(bool(r['labels']) for r in records)} choices, "
+                  f"{sum(r.get('response_format')=='single_token_amount_code' for r in records)} CE menus; "
+                  f"tokenizer verified; capture={run.capture}",flush=True)
         pad=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
         if pad is None: raise Blocked("No valid padding token available")
         require_headroom(run.device,run.minimum_free_memory_bytes)
         model,tokenizer=load_model(config,run.device,run.precision,tokenizer=tokenizer)
         require_headroom(run.device,run.minimum_free_memory_bytes)
-        for e,menus in zip(encodings,candidates):
+        for e,menus in zip(encodings,recording_menus):
             if max([len(e["input_ids"])]+[len(t["input_ids"]) for t in menus])>model.config.max_position_embeddings:
                 raise Blocked("Prompt/candidate exceeds model context; truncation is forbidden")
     except BaseException as exc:
@@ -208,9 +230,11 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                 from y1.recording import ResidualSession,prepare_trajectories
                 capture_indices=indices if preflight else list(range(len(records)))
                 meta,per_prompt=prepare_trajectories([records[i] for i in capture_indices],
-                    [encodings[i] for i in capture_indices],[candidates[i] for i in capture_indices],
+                    [encodings[i] for i in capture_indices],[recording_menus[i] for i in capture_indices],
                     tokenizer,config,run,run_id)
-                session=ResidualSession(root,work/"residuals",model,config,run,identity,meta,per_prompt,
+                from y1.components import ComponentSession
+                Session = ComponentSession if run.capture == "components" else ResidualSession
+                session=Session(root,work/"residuals",model,config,run,identity,meta,per_prompt,
                                         extra_output_bytes=estimated_results)
             if store:
                 write_json(work/"resolved_config.json",run.model_dump(mode="json",exclude={"resume"}))
@@ -224,6 +248,8 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                     write_json(work/"progress.json",{"status":status,"identity":run_id,
                         "requested":len(records),"completed":len(results),"remaining":len(records)-len(results),
                         "error":error})
+                    if run.response_protocol==PROTOCOL:
+                        print(f"Collection {status}: {len(results)}/{len(records)} prompts complete",flush=True)
             progress()
             try:
                 for i in indices:
@@ -242,6 +268,9 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                         context=session.capture(r["id"]) if session else nullcontext()
                         with context:
                             result=batch_score(model,[e],pad,run.device)[0]
+                        if session and run.recording.trajectories=="all_candidates":
+                            from y1.recording import capture_answer_candidates
+                            capture_answer_candidates(model,session,r["id"],recording_menus[i],run.device)
                     else:
                         if session:
                             # The prompt state exists independently of numerical continuations.
@@ -251,19 +280,23 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                                       attention_mask=torch.ones((1,len(e["input_ids"])),dtype=torch.long,device=run.device),use_cache=False)
                         callback=(lambda t:session.capture(r["id"],t["id"])) if session and run.recording.trajectories=="all_candidates" else None
                         result=score(model,candidates[i],run.candidate_batch_size,pad,run.device,capture_context=callback)
+                        result=annotate_ce_readout(result,r)
                     if preflight:
                         assert_readout_close(baseline,result,run)
-                        if session and r["labels"]:
+                        if session and r["labels"] and set(run.recording.components)&{"residual","normalization"}:
                             replay=session.replay_labels(r["id"],e,run.precision,run.device)
                             assert_readout_close(result,replay,run)
                         checks.append({"prompt_id":r["id"],"capture_readout_match":session is not None,
-                                       "normalized_state_replay":bool(session and r["labels"])})
+                                       "normalized_state_replay":bool(session and r["labels"] and set(run.recording.components)&{"residual","normalization"})})
                     row={"id":r["id"],"problem_id":r["problem_id"],"ledger_id":r["ledger_id"],
                          "split":r["split"],"analysis":"exploratory" if run.purpose=="exploratory" else r["analysis"],
                          "condition":run.context_mode,"model_revision":config.revision,"tokenizer_revision":config.tokenizer_revision,
                          "prompt":r,"encoding":e,"readout":result,"selected_response":selected_response(result,r),
                          "candidate_encodings":candidates[i],
                          "archive_records":session.references(r["id"]) if session else []}
+                    if session and run.recording.trajectories=="all_candidates":
+                        selected_candidate=recording_menus[i][row["selected_response"]["index"]]["id"]
+                        row["selected_answer_trajectory"]=session.per_prompt[r["id"]][selected_candidate]
                     if store: store.put(key,row)
                     results.append(row); memory_samples.append(memory(run.device)); progress()
                 # Exercise configured choice batch size even when collection is serial.
@@ -293,9 +326,16 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
             if session:
                 report["cache_estimate"]=session.archive.estimate
                 report["archive_identity"]=session.archive.store.identity
+            if run.response_protocol==PROTOCOL:
+                from y1.response_protocol import collection_summary
+                report["response_format_summary"]=collection_summary(results)
             if preflight:
                 write_json(report_path,report)
             else:
+                if run.response_protocol==PROTOCOL:
+                    summary_name=("exploratory-" if run.purpose=="exploratory" else "")+"response-format-summary.json"
+                    write_json(work/summary_name,report["response_format_summary"])
+                    report["response_format_summary_file"]={"path":summary_name,"sha256":file_hash(work/summary_name)}
                 report["results_sha256"]={}
                 for suffix,exploratory in [("",False),("_exploratory",True)]:
                     rows=[r for r in results if (r["analysis"]=="exploratory")==exploratory]

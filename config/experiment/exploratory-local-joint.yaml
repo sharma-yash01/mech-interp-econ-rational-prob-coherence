@@ -1,0 +1,21 @@
+# Local rehearsal only. Cloud launches use full-sweep.yaml.
+schema_version: 1
+phase: pilot-inference
+model_config_path: config/models/qwen2.5-7b-instruct.yaml
+stimuli_path: artifacts/exploratory-local-validation-stimuli
+output_path: artifacts/exploratory-local-joint
+batch_size: 1
+candidate_batch_size: 1
+device: mps
+capture: 'off'
+split_manifest: null
+response_protocol: empty_assistant_ce_codes_v1
+precision: float32
+minimum_free_memory_bytes: 2147483648
+readout_atol: 1.0e-05
+readout_rtol: 1.0e-05
+dependency_lock_path: requirements/macos-arm64.lock
+purpose: exploratory
+context_mode: joint
+sequence_manifest: artifacts/exploratory-local-sequences.json
+resume: true

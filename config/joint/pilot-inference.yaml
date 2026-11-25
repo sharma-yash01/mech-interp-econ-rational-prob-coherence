@@ -1,0 +1,9 @@
+# Secondary pilot history design, AI-resolved at the user's explicit request.
+# Reset for each formal problem AND traversal; no model feedback or shared answers.
+schema_version: 1
+group_by: problem_id
+sort_by: [item_index, template, frame, order]
+sequence_orders: [forward, reverse]
+maximum_turns: 25
+maximum_context_tokens: 8192
+analysis_grouping: pilot-secondary-problem-clusters-by-traversal-and-presentation

@@ -1,0 +1,19 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-23'
+source: explicit user correction in this workspace
+instruction: All rehearsals occur locally; cloud execution is the full experiment and model sweep.
+checkpoint_approval: false
+supersedes: USER-2026-11-23-cloud-startup.yaml cloud-rehearsal configuration and runbook
+production_manifest: config/experiment/full-sweep.yaml
+implementation:
+  - Include all six distinct checkpoints explicitly named in proposal section 4.
+  - Count Qwen14B in the behavioral screen and scale sweep without duplicate collection.
+  - Use independent and joint collection for each model and eligible phase.
+  - Move eight-problem rehearsal configurations to local CPU/MPS use only.
+  - Resolve model metadata and scientific input prerequisites before upload.
+  - Preserve production runtime checks, resume, phase guards and scientific gates.
+limitations:
+  - This record does not choose missing study templates, quotas or joint-history design.
+  - Collection orchestration does not complete unimplemented later analysis.
+  - Local tests do not constitute NVIDIA acceptance.

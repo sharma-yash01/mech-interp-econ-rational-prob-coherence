@@ -1,0 +1,26 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-22'
+source: explicit user request in this workspace
+instruction: "Make CE prompt steering changes; require one output token and verify that inference answers fit this constraint."
+implementation_choice: "A-U codes preserve all 21 existing dollar amounts. Qwen splits multi-digit numerals, so dollar strings cannot satisfy the requested one-token format. Codes are an implementation choice, not a user-selected scientific grid."
+checkpoint_approval: false
+diagnostic_variant: ce_amount_codes
+implementation_authorized: true
+user_run_authorized: true
+production_adoption_authorized: false
+scope:
+  reference_identity: bb7420b57ac79ab57d722bd4dbf24406d3c79714762e611537b1dd67400b1126
+  unit_count: 8
+  ce_count: 8
+  assistant_prefill: empty
+  capture: 'off'
+  free_generation: false
+  complete_collection: false
+  amount_grid: ['$0', '$5', '$10', '$15', '$20', '$25', '$30', '$35', '$40', '$45', '$50', '$55', '$60', '$65', '$70', '$75', '$80', '$85', '$90', '$95', '$100']
+  response_codes: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U]
+limits:
+  - Preserve the complete reference CE grid and lottery payoffs; do not shrink, clip at expected value, or rescale.
+  - Verify every code on every inference prefix before loading weights; reject multi-token, duplicate, or special codes.
+  - Report full-vocabulary allowed mass separately from the conditional distribution and its dollar mean.
+  - This exploratory response-format exception does not change frozen sources, production collection, or numerical profile tasks.

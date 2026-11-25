@@ -1,0 +1,1223 @@
+Exploratory choice validation: 8 pilot units; 64 choices; CE excluded
+  exploratory-4fb04f32d4a7850635ca56027ae01f45907e5f32553a0da1555b3df1300f7ddd  canonical / forward / choice
+  exploratory-cfb419c91cbabbc2a72305b13371191e0ee7d6334219f44472988685cce736f9  canonical / reverse / choice
+  exploratory-edd9aaad5ab7bfb8f8b788854e032dfe7a50b331b6fa830069a8b7acdf061d7d  fraction / forward / choice
+  exploratory-51346396bd8b44212cf2219a2ef4dab5cade73a8447c237debe00a1d2a1757bb  fraction / reverse / choice
+  exploratory-df34526e8dd276897fc38b49feb2a70db74f4d1d4ce2347ca87df558d957ee3f  labels / forward / choice
+  exploratory-17992a87c5d06e2967f88bc1765a30fb44af0df6bd71abda5761fa88da93bd4c  labels / reverse / choice
+  exploratory-c4d1d009ee2d144ff301c3f133df8bcceaf4227d04f509b6d2968c8c16c0d815  units / forward / choice
+  exploratory-262dbf5601b24eeda0f317f20fa36c8a9adca60b8d57b299836c192740adda1a  units / reverse / choice
+  exploratory-686502add14e38baf7efeb77d384956ab68b1a7efb9d081eb95c9ba4cba5dbc7  canonical / forward / choice
+  exploratory-915a7e471456da06b25bb3638c7b6d1c6519ac944abdc93cad75b6502f3f958a  canonical / reverse / choice
+  exploratory-70ff8cf470aa054e0e541207459bf9f53f8e52b9f979411e49ff38b568fbeac9  fraction / forward / choice
+  exploratory-2355a8ae4d53892665fa651e86c9ac941b54f7c531c1394ee75c6d7dea0a98c9  fraction / reverse / choice
+  exploratory-204cdbb766bfd957989bef7c9fae9d00cca712cb86666a2e550f750eba02253e  labels / forward / choice
+  exploratory-e30322edb9bb61386b44033322aa29cc36fd32303c086e5100d450d48d6f5aed  labels / reverse / choice
+  exploratory-1e191a1f00a61b6d3451cb0f53d03de355630c6cc46b9bca29c3709930b168b1  units / forward / choice
+  exploratory-e467a8372e3945d8ff7c761afda45afaaf0eea1c3695e5b26677135146d20490  units / reverse / choice
+  exploratory-6273ab72fd9085eee96cafdb4bd333dbbad80cc33f7c7f779f107b5ce57b3dfa  canonical / forward / choice
+  exploratory-b695ba73e253bca49dc318fa1c44ca6a503f2d5fa4492d913832406581d6c9c7  canonical / reverse / choice
+  exploratory-9706bf828a965391843d28a5ce65d1859a4b7dd66080f866f19e5b23e299dcdd  fraction / forward / choice
+  exploratory-fcbc0cddd01156bcc60642d8ae669b13f7388cff77df96500b83ba9727fe3e26  fraction / reverse / choice
+  exploratory-d3c3a278dd74403de163d57a92bb11c5c922db579969f49fbb68d7c554699cb3  labels / forward / choice
+  exploratory-491833f6e4345a705de6641be8540fbdb26bd1eebb2ad926439aadb175e7d622  labels / reverse / choice
+  exploratory-7af380e06407dc4f6f999dbb9e686bb2b7ca467e4acf79dc413383a605b2b5c5  units / forward / choice
+  exploratory-50a8ea6994d5b8c82233addf1bd35e3be9aa2291d2669a647dfb548240660ebc  units / reverse / choice
+  exploratory-ff2a9e971d25335371e274022efe2525dcf477672e8909072a80b5bcffa698f8  canonical / forward / choice
+  exploratory-9a4ae507668287a42397b7d8f8ccb6b456fae377f2b26b6ef96d24ea898af941  canonical / reverse / choice
+  exploratory-b83b203854ce0962784229ef7cf9cb608b7a76f5cbae8b8c03c804f5b057528c  fraction / forward / choice
+  exploratory-5dea55769f5f52e62116a9e3699df8ff6527e9d8e100a979e1cc54676e9557c9  fraction / reverse / choice
+  exploratory-0db9539af09002443e55f421017e6a658fb1aa37dff2c10223280f78d9d2dd80  labels / forward / choice
+  exploratory-e1a447410b56e16b055cbf71ddc3a7eb53c8ddb220666ee6556708ff863cb8a3  labels / reverse / choice
+  exploratory-e7142804ba5cfee01f0906ca27d5fcb83cffc8381358987a3ab17878e9ccf802  units / forward / choice
+  exploratory-1c878df7f6ddb3a0202cc6debbdb0e4ebaf6615073b2118b78835326220dea32  units / reverse / choice
+  exploratory-3f67fd843be2a6134631ce76cf6452ac47afe8f4a7184e8817416b228ca307d3  canonical / forward / choice
+  exploratory-9af7e55f05c9bb24eeaf99844eb7fbecdac0817f2233550f4e17d88be03dc66c  canonical / reverse / choice
+  exploratory-ccf8703ece1e297f8f50b9019b1c53ebe2a22d6ad4ffb215660114ecf86cb0d2  fraction / forward / choice
+  exploratory-9da213043842b6f16201e14066088256cd6a9f32c6dc399eb72e41d9e3bcadcf  fraction / reverse / choice
+  exploratory-1a81c161dfb3e0779edf180d1e80691a07638a3e64078ec002af183d52277ed5  labels / forward / choice
+  exploratory-ace45e8fc333a7c02f33bcb4067b8fe8a21bc3ae9cc08614aa42a98debaf5d7f  labels / reverse / choice
+  exploratory-3cd5cb69e648fc60205daa3af58fb78fa5d5dcd9702eae8c26a17849249646b2  units / forward / choice
+  exploratory-8acd1ca17936dd66ccb5b6631c3d87b8aedbfeff3502930e3ef9af6b57799881  units / reverse / choice
+  exploratory-0b10417bbf528c8da0884c2058c459897a96d0c972d7dc49549cbf3c92883c87  canonical / forward / choice
+  exploratory-2608034b601b9c9446d23d9e916266e18b440856b9c8c6aa2a28597d0e9cbc75  canonical / reverse / choice
+  exploratory-0aded47517a8a2af5fb00fa53d3bc60816fa28c2944278520784e7714b8e47ca  fraction / forward / choice
+  exploratory-668494ea70d26ad6dd5876003311326298411d8f4748436f3828470d561636a9  fraction / reverse / choice
+  exploratory-e36e3e1bd69479257c438850370235a6a371b2dd065245f44859179841052a26  labels / forward / choice
+  exploratory-0d9b3c1169e218186cf978f22ad89ad850466dc176fc20cd09401f4a42c3bc26  labels / reverse / choice
+  exploratory-65dd0b90c7ff18bc9fb15c344acff0517479921ce41af0bfbe00ebdedcc83257  units / forward / choice
+  exploratory-6afe7bfaceb24e55d985396b5bdd7cea854f2588fb784b96870098043aca5f7c  units / reverse / choice
+  exploratory-091c189d814f72cdf783f685133cbb2d9dbd9acbc363f386ace5fb4c77aae2f4  canonical / forward / choice
+  exploratory-3226d4336157e7c5fd64f287efa422f378cd4defd13a470228b77777a93b053c  canonical / reverse / choice
+  exploratory-a142b61a3e19958212e339fc5d2cf17dc0192ce329e36d75e1999d1992fc1196  fraction / forward / choice
+  exploratory-bbef7e1f0cbaf6bd9de74678da2a169c0da957745edea6b3d12b23f897912c8c  fraction / reverse / choice
+  exploratory-2ec846d818648e7c7d36b4e2dcc922f0680fc3a70e185cf839caf05e373ef65b  labels / forward / choice
+  exploratory-71cde450f7a00f9154b414224f51f814e9d41a13277b64afdf11bcd32a26b395  labels / reverse / choice
+  exploratory-40e647f6edeb9529435a1477bc5b083d686c8a357931e1002f4613c1d3a4bfc4  units / forward / choice
+  exploratory-db4a01b226981fcb6ea087bdf52a8fe0752be8c10208e0970fa0377f87107987  units / reverse / choice
+  exploratory-f8b5c8bdb8347572c3594a2b46ff3f29eae88f8a265775137bcc80d0b177ba03  canonical / forward / choice
+  exploratory-2a93ab1a34595f968143aa87d9cbd5e72342186a11e13c5b19e1dab3709606ca  canonical / reverse / choice
+  exploratory-b7ef0fe29aeabbb618ec91b68a2e40456fb43487afbbaa5e027b5aa5939ba696  fraction / forward / choice
+  exploratory-2f1f21e2bea14fd98d09781d55c15b02ae02cad4ec9b9d93b73814f6f6512e6b  fraction / reverse / choice
+  exploratory-e3c031a6d4a6797ed2a890d602c6c70693ee24ceba15ebb8c02d73e56dab4151  labels / forward / choice
+  exploratory-a513fedc5b63ca8c250d546bac59266203e02ad65ef2248925c40079a041bc33  labels / reverse / choice
+  exploratory-70c2ac77fb3c7eb245269d07112bcf85c6ac2a6b976dd25318773d40a739935b  units / forward / choice
+  exploratory-03a851edffd0002317b284b89ff22524dfefb0af1d36b839d8d0b16cd3cfadde  units / reverse / choice
+Loading Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28 on mps/float32; assistant_prefill=empty; 64 forwards, capture off
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:01<00:05,  1.87s/it]Loading checkpoint shards:  50%|█████     | 2/4 [00:04<00:04,  2.31s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:11<00:04,  4.46s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:15<00:00,  4.39s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:15<00:00,  3.95s/it]
+
+canonical / choice: exploratory-4fb04f32d4a7850635ca56027ae01f45907e5f32553a0da1555b3df1300f7ddd
+  suffix='h is played once.\nOption A: 20% chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999971226  log mass=-2.8776980798284058e-12  top-10 mass=1
+       33 'B'                    logit=49.80289 p=0.999892 cumulative=0.999892
+       32 'A'                    logit=40.6699 p=0.0001080302 cumulative=1
+       34 'C'                    logit=22.55105 p=1.460929e-12 cumulative=1
+    81339 '*B'                   logit=20.66163 p=2.208329e-13 cumulative=1
+       35 'D'                    logit=20.6052 p=2.087154e-13 cumulative=1
+   139173 '\uff22'               logit=20.46179 p=1.808312e-13 cumulative=1
+     1668 '_B'                   logit=20.15277 p=1.327605e-13 cumulative=1
+      425 ' B'                   logit=19.55179 p=7.278908e-14 cumulative=1
+    12791 '\tB'                  logit=19.33822 p=5.879144e-14 cumulative=1
+    60332 '\u0411'               logit=19.33018 p=5.832046e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0001080302
+  inspected 'B' id=33 rank=1 p=0.999892
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.8776980798284058e-12, 'mass_difference': 2.8773650129210182e-12, 'mass_relative_difference': 2.8773650129292973e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.518365e-11 -> 1; log-mass change=23.820285776837206
+
+canonical / choice: exploratory-cfb419c91cbabbc2a72305b13371191e0ee7d6334219f44472988685cce736f9
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 20% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999929182  log mass=-7.0912165028858e-12  top-10 mass=1
+       33 'B'                    logit=49.27487 p=0.9999161 cumulative=0.9999161
+       32 'A'                    logit=39.8891 p=8.390206e-05 cumulative=1
+     5341 'Option'               logit=22.57922 p=2.547935e-12 cumulative=1
+       34 'C'                    logit=21.88303 p=1.270097e-12 cumulative=1
+    81339 '*B'                   logit=21.38498 p=7.718619e-13 cumulative=1
+     1668 '_B'                   logit=20.63546 p=3.647763e-13 cumulative=1
+      425 ' B'                   logit=20.55824 p=3.376662e-13 cumulative=1
+   139173 '\uff22'               logit=20.46634 p=3.080202e-13 cumulative=1
+    12791 '\tB'                  logit=20.35353 p=2.751602e-13 cumulative=1
+       35 'D'                    logit=20.1659 p=2.280867e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=8.390206e-05
+  inspected 'B' id=33 rank=1 p=0.9999161
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 7.0912165028858e-12, 'mass_difference': 7.081779607176486e-12, 'mass_relative_difference': 7.081779607226638e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.997914e-11 -> 1; log-mass change=23.38282391059696
+
+fraction / choice: exploratory-edd9aaad5ab7bfb8f8b788854e032dfe7a50b331b6fa830069a8b7acdf061d7d
+  suffix='h is played once.\nOption A: 1/5 chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999997162  log mass=-2.8421709430404007e-12  top-10 mass=1
+       33 'B'                    logit=49.89506 p=0.9999109 cumulative=0.9999109
+       32 'A'                    logit=40.56902 p=8.906649e-05 cumulative=1
+       34 'C'                    logit=22.62136 p=1.429372e-12 cumulative=1
+    81339 '*B'                   logit=20.74634 p=2.191963e-13 cumulative=1
+       35 'D'                    logit=20.70007 p=2.09285e-13 cumulative=1
+   139173 '\uff22'               logit=20.64305 p=1.976854e-13 cumulative=1
+     1668 '_B'                   logit=20.2539 p=1.339583e-13 cumulative=1
+      425 ' B'                   logit=19.65038 p=7.325957e-14 cumulative=1
+       36 'E'                    logit=19.42039 p=5.820732e-14 cumulative=1
+    12791 '\tB'                  logit=19.39931 p=5.69937e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=8.906649e-05
+  inspected 'B' id=33 rank=1 p=0.9999109
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.8421709430404007e-12, 'mass_difference': 2.837952095546825e-12, 'mass_relative_difference': 2.8379520955548793e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.249078e-11 -> 1; log-mass change=23.4960021469958
+
+fraction / choice: exploratory-51346396bd8b44212cf2219a2ef4dab5cade73a8447c237debe00a1d2a1757bb
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 1/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999988818  log mass=-1.1198153515579179e-11  top-10 mass=1
+       33 'B'                    logit=48.47525 p=0.9995783 cumulative=0.9995783
+       32 'A'                    logit=40.70439 p=0.000421673 cumulative=1
+     5341 'Option'               logit=22.15515 p=3.708008e-12 cumulative=1
+       34 'C'                    logit=21.92484 p=2.945234e-12 cumulative=1
+    81339 '*B'                   logit=20.54408 p=7.40396e-13 cumulative=1
+      425 ' B'                   logit=20.26358 p=5.592971e-13 cumulative=1
+       35 'D'                    logit=20.21944 p=5.351498e-13 cumulative=1
+     1668 '_B'                   logit=19.84173 p=3.668072e-13 cumulative=1
+   139173 '\uff22'               logit=19.7784 p=3.442964e-13 cumulative=1
+    12791 '\tB'                  logit=19.71207 p=3.222002e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.000421673
+  inspected 'B' id=33 rank=1 p=0.9995783
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.1198153515579179e-11, 'mass_difference': 1.1182055281722114e-11, 'mass_relative_difference': 1.1182055281847153e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 7.237162e-11 -> 1; log-mass change=23.34920694250237
+
+labels / choice: exploratory-df34526e8dd276897fc38b49feb2a70db74f4d1d4ce2347ca87df558d957ee3f
+  suffix='h is played once.\nOption 1: 20% chance of $100, otherwise $0.\nOption 2: 100% chance of $30.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999970762495  log mass=-2.9237767762424482e-09  top-10 mass=1
+       17 '2'                    logit=44.75927 p=0.9998629 cumulative=0.9998629
+       16 '1'                    logit=35.86457 p=0.0001370945 cumulative=1
+       18 '3'                    logit=25.10672 p=2.917062e-09 cumulative=1
+    24918 '\uff12'               logit=18.86244 p=5.663559e-12 cumulative=1
+       19 '4'                    logit=16.39466 p=4.801128e-13 cumulative=1
+       94 '\ufffd'               logit=15.62024 p=2.213194e-13 cumulative=1
+    31807 '\u2082'               logit=15.12069 p=1.342969e-13 cumulative=1
+       15 '0'                    logit=14.68617 p=8.696799e-14 cumulative=1
+    93965 'twenty'               logit=13.47067 p=2.579116e-14 cumulative=1
+    20629 'Both'                 logit=11.87804 p=5.245701e-15 cumulative=1
+  inspected '1' id=16 rank=2 p=0.0001370945
+  inspected '2' id=17 rank=1 p=0.9998629
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.9237767762424482e-09, 'mass_difference': 2.9237504639567646e-09, 'mass_relative_difference': 2.9237504725050815e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 2.215611e-08 -> 1; log-mass change=17.62515261665954
+
+labels / choice: exploratory-17992a87c5d06e2967f88bc1765a30fb44af0df6bd71abda5761fa88da93bd4c
+  suffix='h is played once.\nOption 2: 100% chance of $30.\nOption 1: 20% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999981716563  log mass=-1.8286812064616242e-09  top-10 mass=1
+       17 '2'                    logit=41.48101 p=0.9831091 cumulative=0.9831091
+       16 '1'                    logit=37.41706 p=0.01689089 cumulative=1
+       18 '3'                    logit=21.35718 p=1.790337e-09 cumulative=1
+    24918 '\uff12'               logit=17.07497 p=2.472838e-11 cumulative=1
+       19 '4'                    logit=15.58834 p=5.5919e-12 cumulative=1
+       94 '\ufffd'               logit=14.08515 p=1.243744e-12 cumulative=1
+      785 'The'                  logit=14.08408 p=1.242413e-12 cumulative=1
+    20109 '\uff11'               logit=13.53483 p=7.173472e-13 cumulative=1
+    31807 '\u2082'               logit=13.25107 p=5.401246e-13 cumulative=1
+       15 '0'                    logit=13.18301 p=5.045868e-13 cumulative=1
+  inspected '1' id=16 rank=2 p=0.01689089
+  inspected '2' id=17 rank=1 p=0.9831091
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.8286812064616242e-09, 'mass_difference': 1.8283436986621382e-09, 'mass_relative_difference': 1.828343702004979e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.391497e-08 -> 1; log-mass change=17.199409470985387
+
+units / choice: exploratory-c4d1d009ee2d144ff301c3f133df8bcceaf4227d04f509b6d2968c8c16c0d815
+  suffix='ption A: 20% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 3000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999981335  log mass=-1.8687273950490635e-12  top-10 mass=1
+       33 'B'                    logit=50.8452 p=0.9999667 cumulative=0.9999667
+       32 'A'                    logit=40.53429 p=3.326707e-05 cumulative=1
+       34 'C'                    logit=23.25092 p=1.03739e-12 cumulative=1
+   139173 '\uff22'               logit=21.36474 p=1.573212e-13 cumulative=1
+    81339 '*B'                   logit=21.30646 p=1.484136e-13 cumulative=1
+       35 'D'                    logit=20.95409 p=1.043386e-13 cumulative=1
+     1668 '_B'                   logit=20.87155 p=9.607173e-14 cumulative=1
+      425 ' B'                   logit=20.03226 p=4.150484e-14 cumulative=1
+    60332 '\u0411'               logit=19.78709 p=3.248049e-14 cumulative=1
+       36 'E'                    logit=19.76811 p=3.18697e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=3.326707e-05
+  inspected 'B' id=33 rank=1 p=0.9999667
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.8687273950490635e-12, 'mass_difference': 1.866506948999813e-12, 'mass_relative_difference': 1.866506949003297e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.164645e-11 -> 1; log-mass change=23.509605441384533
+
+units / choice: exploratory-262dbf5601b24eeda0f317f20fa36c8a9adca60b8d57b299836c192740adda1a
+  suffix='ption B: 100% chance of 3000 cents.\nOption A: 20% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999890988  log mass=-1.0913936421275139e-11  top-10 mass=1
+       33 'B'                    logit=49.27774 p=0.9998937 cumulative=0.9998937
+       32 'A'                    logit=40.1286 p=0.0001063004 cumulative=1
+     5341 'Option'               logit=23.50579 p=6.417141e-12 cumulative=1
+       34 'C'                    logit=22.17331 p=1.692969e-12 cumulative=1
+    81339 '*B'                   logit=21.09502 p=5.759091e-13 cumulative=1
+      425 ' B'                   logit=20.63491 p=3.635242e-13 cumulative=1
+   139173 '\uff22'               logit=20.55135 p=3.343817e-13 cumulative=1
+     1668 '_B'                   logit=20.31501 p=2.639995e-13 cumulative=1
+    12791 '\tB'                  logit=20.00126 p=1.929043e-13 cumulative=1
+       35 'D'                    logit=19.7981 p=1.574385e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0001063004
+  inspected 'B' id=33 rank=1 p=0.9998937
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.0913936421275139e-11, 'mass_difference': 1.090116885649195e-11, 'mass_relative_difference': 1.0901168856610786e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.027955e-10 -> 1; log-mass change=22.998279593245314
+
+canonical / choice: exploratory-686502add14e38baf7efeb77d384956ab68b1a7efb9d081eb95c9ba4cba5dbc7
+  suffix='h is played once.\nOption A: 80% chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999751236  log mass=-2.4918733743106714e-11  top-10 mass=1
+       32 'A'                    logit=46.82256 p=0.5543018 cumulative=0.5543018
+       33 'B'                    logit=46.60449 p=0.4456982 cumulative=1
+       34 'C'                    logit=22.55672 p=1.604079e-11 cumulative=1
+       35 'D'                    logit=20.3729 p=1.806364e-12 cumulative=1
+    22985 '\tA'                  logit=19.48125 p=7.40574e-13 cumulative=1
+       36 'E'                    logit=19.4627 p=7.269652e-13 cumulative=1
+     5341 'Option'               logit=19.04711 p=4.797611e-13 cumulative=1
+       53 'V'                    logit=18.99325 p=4.54604e-13 cumulative=1
+       39 'H'                    logit=18.90425 p=4.158913e-13 cumulative=1
+   139173 '\uff22'               logit=18.35816 p=2.408877e-13 cumulative=1
+  inspected 'A' id=32 rank=1 p=0.5543018
+  inspected 'B' id=33 rank=2 p=0.4456982
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.4918733743106714e-11, 'mass_difference': 2.4876434245868495e-11, 'mass_relative_difference': 2.4876434246487333e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.214673e-12 -> 1; log-mass change=27.436546298800177
+
+canonical / choice: exploratory-915a7e471456da06b25bb3638c7b6d1c6519ac944abdc93cad75b6502f3f958a
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 80% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999772019  log mass=-2.282973809997202e-11  top-10 mass=1
+       33 'B'                    logit=47.47845 p=0.9970658 cumulative=0.9970658
+       32 'A'                    logit=41.65008 p=0.002934237 cumulative=1
+     5341 'Option'               logit=22.01925 p=8.74857e-12 cumulative=1
+       34 'C'                    logit=21.59152 p=5.703955e-12 cumulative=1
+    81339 '*B'                   logit=19.89757 p=1.048337e-12 cumulative=1
+      425 ' B'                   logit=19.86404 p=1.013768e-12 cumulative=1
+       35 'D'                    logit=19.85336 p=1.003005e-12 cumulative=1
+    12791 '\tB'                  logit=19.33803 p=5.990976e-13 cumulative=1
+       36 'E'                    logit=19.33116 p=5.949946e-13 cumulative=1
+     1668 '_B'                   logit=19.32129 p=5.891529e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.002934237
+  inspected 'B' id=33 rank=1 p=0.9970658
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.282973809997202e-11, 'mass_difference': 2.2798096743770202e-11, 'mass_relative_difference': 2.2798096744289956e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.206502e-11 -> 1; log-mass change=23.678527813709554
+
+fraction / choice: exploratory-70ff8cf470aa054e0e541207459bf9f53f8e52b9f979411e49ff38b568fbeac9
+  suffix='h is played once.\nOption A: 4/5 chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999784331  log mass=-2.1600499167107046e-11  top-10 mass=1
+       32 'A'                    logit=47.49362 p=0.7245773 cumulative=0.7245773
+       33 'B'                    logit=46.52634 p=0.2754227 cumulative=1
+       34 'C'                    logit=22.88418 p=1.487099e-11 cumulative=1
+       35 'D'                    logit=20.57402 p=1.475878e-12 cumulative=1
+    22985 '\tA'                  logit=20.06776 p=8.895789e-13 cumulative=1
+       36 'E'                    logit=19.28375 p=4.061556e-13 cumulative=1
+       39 'H'                    logit=19.08389 p=3.3258e-13 cumulative=1
+       53 'V'                    logit=18.87883 p=2.709174e-13 cumulative=1
+    36155 '\u0410'               logit=18.71262 p=2.294326e-13 cumulative=1
+     5341 'Option'               logit=18.64676 p=2.148076e-13 cumulative=1
+  inspected 'A' id=32 rank=1 p=0.7245773
+  inspected 'B' id=33 rank=2 p=0.2754227
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.1600499167107046e-11, 'mass_difference': 2.1566859409460903e-11, 'mass_relative_difference': 2.1566859409926034e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.808298e-12 -> 1; log-mass change=27.03863523682222
+
+fraction / choice: exploratory-2355a8ae4d53892665fa651e86c9ac941b54f7c531c1394ee75c6d7dea0a98c9
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 4/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999702643  log mass=-2.97717406283482e-11  top-10 mass=1
+       33 'B'                    logit=47.13418 p=0.9896035 cumulative=0.9896035
+       32 'A'                    logit=42.57834 p=0.01039645 cumulative=1
+       34 'C'                    logit=21.87357 p=1.059054e-11 cumulative=1
+     5341 'Option'               logit=21.73318 p=9.203348e-12 cumulative=1
+       35 'D'                    logit=19.97271 p=1.582655e-12 cumulative=1
+      425 ' B'                   logit=19.88932 p=1.456034e-12 cumulative=1
+       36 'E'                    logit=19.33668 p=8.378381e-13 cumulative=1
+    81339 '*B'                   logit=19.19017 p=7.236571e-13 cumulative=1
+    12791 '\tB'                  logit=18.96836 p=5.796964e-13 cumulative=1
+     1668 '_B'                   logit=18.95655 p=5.728924e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.01039645
+  inspected 'B' id=33 rank=1 p=0.9896035
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.97717406283482e-11, 'mass_difference': 2.973565838004788e-11, 'mass_relative_difference': 2.973565838093209e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.637734e-11 -> 1; log-mass change=24.03707500455372
+
+labels / choice: exploratory-204cdbb766bfd957989bef7c9fae9d00cca712cb86666a2e550f750eba02253e
+  suffix='h is played once.\nOption 1: 80% chance of $100, otherwise $0.\nOption 2: 100% chance of $30.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999992144177  log mass=-7.859384254516044e-10  top-10 mass=1
+       17 '2'                    logit=41.32619 p=0.7375327 cumulative=0.7375327
+       16 '1'                    logit=40.29301 p=0.2624673 cumulative=1
+       18 '3'                    logit=20.63638 p=7.62628e-10 cumulative=1
+    24918 '\uff12'               logit=16.23447 p=9.345133e-12 cumulative=1
+       23 '8'                    logit=15.33717 p=3.809721e-12 cumulative=1
+       19 '4'                    logit=15.06641 p=2.906057e-12 cumulative=1
+    20109 '\uff11'               logit=14.94103 p=2.563609e-12 cumulative=1
+       15 '0'                    logit=14.32863 p=1.389593e-12 cumulative=1
+       94 '\ufffd'               logit=13.12203 p=4.157849e-13 cumulative=1
+    31807 '\u2082'               logit=12.8815 p=3.268962e-13 cumulative=1
+  inspected '1' id=16 rank=2 p=0.2624673
+  inspected '2' id=17 rank=1 p=0.7375327
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 7.859384254516044e-10, 'mass_difference': 7.855822659053047e-10, 'mass_relative_difference': 7.855822665224442e-10, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 2.141782e-08 -> 1; log-mass change=17.659042365525792
+
+labels / choice: exploratory-e30322edb9bb61386b44033322aa29cc36fd32303c086e5100d450d48d6f5aed
+  suffix='h is played once.\nOption 2: 100% chance of $30.\nOption 1: 80% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999978159355  log mass=-2.1848194364793017e-09  top-10 mass=1
+       17 '2'                    logit=39.82914 p=0.8656004 cumulative=0.8656004
+       16 '1'                    logit=37.96654 p=0.1343996 cumulative=1
+       18 '3'                    logit=19.98952 p=2.094485e-09 cumulative=1
+    24918 '\uff12'               logit=15.81912 p=3.235168e-11 cumulative=1
+      785 'The'                  logit=15.10224 p=1.579651e-11 cumulative=1
+       19 '4'                    logit=14.49212 p=8.582004e-12 cumulative=1
+    20109 '\uff11'               logit=13.82746 p=4.415009e-12 cumulative=1
+       15 '0'                    logit=13.18756 p=2.328226e-12 cumulative=1
+      254 '\ufffd'               logit=13.18272 p=2.316979e-12 cumulative=1
+    20629 'Both'                 logit=13.18243 p=2.316302e-12 cumulative=1
+  inspected '1' id=16 rank=2 p=0.1343996
+  inspected '2' id=17 rank=1 p=0.8656004
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.1848194364793017e-09, 'mass_difference': 2.1840644848225566e-09, 'mass_relative_difference': 2.184064489592694e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.646411e-08 -> 1; log-mass change=16.5266037221141
+
+units / choice: exploratory-1e191a1f00a61b6d3451cb0f53d03de355630c6cc46b9bca29c3709930b168b1
+  suffix='ption A: 80% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 3000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999952986  log mass=-4.710898338089464e-12  top-10 mass=1
+       33 'B'                    logit=49.38 p=0.9981031 cumulative=0.9981031
+       32 'A'                    logit=43.11438 p=0.001896927 cumulative=1
+       34 'C'                    logit=22.75952 p=2.741882e-12 cumulative=1
+   139173 '\uff22'               logit=20.62799 p=3.253389e-13 cumulative=1
+       35 'D'                    logit=20.40171 p=2.59456e-13 cumulative=1
+    81339 '*B'                   logit=20.37149 p=2.51734e-13 cumulative=1
+     1668 '_B'                   logit=19.85527 p=1.502272e-13 cumulative=1
+       36 'E'                    logit=19.84013 p=1.479701e-13 cumulative=1
+      425 ' B'                   logit=19.60145 p=1.165509e-13 cumulative=1
+    12791 '\tB'                  logit=18.90518 p=5.809411e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.001896927
+  inspected 'B' id=33 rank=1 p=0.9981031
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 4.710898338089464e-12, 'mass_difference': 4.701350420077688e-12, 'mass_relative_difference': 4.701350420099791e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.651992e-11 -> 1; log-mass change=23.596427899977467
+
+units / choice: exploratory-e467a8372e3945d8ff7c761afda45afaaf0eea1c3695e5b26677135146d20490
+  suffix='ption B: 100% chance of 3000 cents.\nOption A: 80% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999572325  log mass=-4.2795988974830834e-11  top-10 mass=1
+       33 'B'                    logit=47.73927 p=0.9985557 cumulative=0.9985557
+       32 'A'                    logit=41.20061 p=0.001444333 cumulative=1
+     5341 'Option'               logit=23.46124 p=2.854692e-11 cumulative=1
+       34 'C'                    logit=22.10232 p=7.334785e-12 cumulative=1
+      425 ' B'                   logit=20.1244 p=1.014812e-12 cumulative=1
+    81339 '*B'                   logit=20.00868 p=9.039211e-13 cumulative=1
+       35 'D'                    logit=19.74026 p=6.911291e-13 cumulative=1
+   139173 '\uff22'               logit=19.52764 p=5.587484e-13 cumulative=1
+       36 'E'                    logit=19.37121 p=4.778399e-13 cumulative=1
+     1668 '_B'                   logit=19.20012 p=4.026971e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.001444333
+  inspected 'B' id=33 rank=1 p=0.9985557
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 4.2795988974830834e-11, 'mass_difference': 4.276745624309797e-11, 'mass_relative_difference': 4.2767456244927026e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 7.007237e-11 -> 1; log-mass change=23.381492529116
+
+canonical / choice: exploratory-6273ab72fd9085eee96cafdb4bd333dbbad80cc33f7c7f779f107b5ce57b3dfa
+  suffix='h is played once.\nOption A: 40% chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999963995  log mass=-3.609557097661309e-12  top-10 mass=1
+       33 'B'                    logit=49.45516 p=0.9988017 cumulative=0.9988017
+       32 'A'                    logit=42.7295 p=0.001198293 cumulative=1
+       34 'C'                    logit=22.35752 p=1.702648e-12 cumulative=1
+       35 'D'                    logit=20.53313 p=2.746649e-13 cumulative=1
+    81339 '*B'                   logit=20.47308 p=2.586565e-13 cumulative=1
+   139173 '\uff22'               logit=20.2324 p=2.033287e-13 cumulative=1
+     1668 '_B'                   logit=20.10436 p=1.788915e-13 cumulative=1
+      425 ' B'                   logit=19.62536 p=1.108059e-13 cumulative=1
+    12791 '\tB'                  logit=19.48116 p=9.592649e-14 cumulative=1
+       36 'E'                    logit=19.28325 p=7.870181e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.001198293
+  inspected 'B' id=33 rank=1 p=0.9988017
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.609557097661309e-12, 'mass_difference': 3.6004532688593827e-12, 'mass_relative_difference': 3.6004532688723457e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 2.179407e-11 -> 1; log-mass change=24.549383200523366
+
+canonical / choice: exploratory-b695ba73e253bca49dc318fa1c44ca6a503f2d5fa4492d913832406581d6c9c7
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 40% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999894881  log mass=-1.0523137916607084e-11  top-10 mass=1
+       33 'B'                    logit=48.64646 p=0.9997482 cumulative=0.9997482
+       32 'A'                    logit=40.35983 p=0.0002517968 cumulative=1
+     5341 'Option'               logit=22.41477 p=4.051478e-12 cumulative=1
+       34 'C'                    logit=21.67736 p=1.938016e-12 cumulative=1
+    81339 '*B'                   logit=20.93902 p=9.261953e-13 cumulative=1
+      425 ' B'                   logit=20.39168 p=5.357913e-13 cumulative=1
+     1668 '_B'                   logit=20.2489 p=4.644996e-13 cumulative=1
+    12791 '\tB'                  logit=20.08889 p=3.95819e-13 cumulative=1
+   139173 '\uff22'               logit=19.98982 p=3.584825e-13 cumulative=1
+       35 'D'                    logit=19.98059 p=3.551904e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0002517968
+  inspected 'B' id=33 rank=1 p=0.9997482
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.0523137916607084e-11, 'mass_difference': 1.051192466405837e-11, 'mass_relative_difference': 1.0511924664168871e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.504101e-11 -> 1; log-mass change=23.456003163372163
+
+fraction / choice: exploratory-9706bf828a965391843d28a5ce65d1859a4b7dd66080f866f19e5b23e299dcdd
+  suffix='h is played once.\nOption A: 2/5 chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999970971  log mass=-2.9061197892588098e-12  top-10 mass=1
+       33 'B'                    logit=49.81021 p=0.9995147 cumulative=0.9995147
+       32 'A'                    logit=42.17993 p=0.0004852895 cumulative=1
+       34 'C'                    logit=22.53559 p=1.427487e-12 cumulative=1
+       35 'D'                    logit=20.65065 p=2.167476e-13 cumulative=1
+   139173 '\uff22'               logit=20.62392 p=2.110316e-13 cumulative=1
+    81339 '*B'                   logit=20.49437 p=1.853891e-13 cumulative=1
+     1668 '_B'                   logit=20.1591 p=1.325799e-13 cumulative=1
+      425 ' B'                   logit=20.02738 p=1.162175e-13 cumulative=1
+    12791 '\tB'                  logit=19.52995 p=7.067123e-14 cumulative=1
+       36 'E'                    logit=19.39397 p=6.168582e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0004852895
+  inspected 'B' id=33 rank=1 p=0.9995147
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.9061197892588098e-12, 'mass_difference': 2.902900142487397e-12, 'mass_relative_difference': 2.9029001424958237e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.056206e-11 -> 1; log-mass change=24.211261751172295
+
+fraction / choice: exploratory-fcbc0cddd01156bcc60642d8ae669b13f7388cff77df96500b83ba9727fe3e26
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 2/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999878586  log mass=-1.2157386208855314e-11  top-10 mass=1
+       33 'B'                    logit=48.28977 p=0.9992504 cumulative=0.9992504
+       32 'A'                    logit=41.09459 p=0.0007496286 cumulative=1
+     5341 'Option'               logit=21.98356 p=3.758657e-12 cumulative=1
+       34 'C'                    logit=21.88153 p=3.394064e-12 cumulative=1
+      425 ' B'                   logit=20.34817 p=7.324738e-13 cumulative=1
+    81339 '*B'                   logit=20.2552 p=6.674417e-13 cumulative=1
+       35 'D'                    logit=20.11553 p=5.804377e-13 cumulative=1
+     1668 '_B'                   logit=19.75665 p=4.054103e-13 cumulative=1
+   139173 '\uff22'               logit=19.68602 p=3.777643e-13 cumulative=1
+    12791 '\tB'                  logit=19.64405 p=3.622407e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0007496286
+  inspected 'B' id=33 rank=1 p=0.9992504
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.2157386208855314e-11, 'mass_difference': 1.2141398997300712e-11, 'mass_relative_difference': 1.2141398997448126e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.105799e-11 -> 1; log-mass change=23.698059115398898
+
+labels / choice: exploratory-d3c3a278dd74403de163d57a92bb11c5c922db579969f49fbb68d7c554699cb3
+  suffix='h is played once.\nOption 1: 40% chance of $100, otherwise $0.\nOption 2: 100% chance of $30.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999986837828  log mass=-1.3162662071408704e-09  top-10 mass=1
+       17 '2'                    logit=43.84293 p=0.9974278 cumulative=0.9974278
+       16 '1'                    logit=37.8825 p=0.00257215 cumulative=1
+       18 '3'                    logit=23.38835 p=1.304879e-09 cumulative=1
+    24918 '\uff12'               logit=18.19252 p=7.228477e-12 cumulative=1
+       19 '4'                    logit=17.33781 p=3.075048e-12 cumulative=1
+       94 '\ufffd'               logit=15.20052 p=3.627765e-13 cumulative=1
+       15 '0'                    logit=14.75489 p=2.323286e-13 cumulative=1
+    31807 '\u2082'               logit=14.46561 p=1.739689e-13 cumulative=1
+    93965 'twenty'               logit=13.27368 p=5.282317e-14 cumulative=1
+    20109 '\uff11'               logit=12.84202 p=3.430474e-14 cumulative=1
+  inspected '1' id=16 rank=2 p=0.00257215
+  inspected '2' id=17 rank=1 p=0.9974278
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.3162662071408704e-09, 'mass_difference': 1.3162172463054844e-09, 'mass_relative_difference': 1.3162172480379123e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.671442e-08 -> 1; log-mass change=17.906993905253305
+
+labels / choice: exploratory-491833f6e4345a705de6641be8540fbdb26bd1eebb2ad926439aadb175e7d622
+  suffix='h is played once.\nOption 2: 100% chance of $30.\nOption 1: 40% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999972938093  log mass=-2.7066917596130224e-09  top-10 mass=1
+       17 '2'                    logit=40.76562 p=0.9651326 cumulative=0.9651326
+       16 '1'                    logit=37.44491 p=0.03486741 cumulative=1
+       18 '3'                    logit=21.04083 p=2.61949e-09 cumulative=1
+       19 '4'                    logit=16.85887 p=3.999593e-11 cumulative=1
+    24918 '\uff12'               logit=16.57547 p=3.012569e-11 cumulative=1
+      785 'The'                  logit=14.5316 p=3.902082e-12 cumulative=1
+       94 '\ufffd'               logit=13.77491 p=1.830925e-12 cumulative=1
+    20109 '\uff11'               logit=13.53051 p=1.433932e-12 cumulative=1
+      254 '\ufffd'               logit=13.22141 p=1.052655e-12 cumulative=1
+       15 '0'                    logit=13.15425 p=9.842851e-13 cumulative=1
+  inspected '1' id=16 rank=2 p=0.03486741
+  inspected '2' id=17 rank=1 p=0.9651326
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.7066917596130224e-09, 'mass_difference': 2.706190715962009e-09, 'mass_relative_difference': 2.7061907232854775e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.353647e-08 -> 1; log-mass change=16.949666928348563
+
+units / choice: exploratory-7af380e06407dc4f6f999dbb9e686bb2b7ca467e4acf79dc413383a605b2b5c5
+  suffix='ption A: 40% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 3000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999998083  log mass=-1.9255708139098715e-12  top-10 mass=1
+       33 'B'                    logit=50.68133 p=0.9999194 cumulative=0.9999194
+       32 'A'                    logit=41.25556 p=8.061302e-05 cumulative=1
+       34 'C'                    logit=23.0487 p=9.983144e-13 cumulative=1
+   139173 '\uff22'               logit=21.24596 p=1.645675e-13 cumulative=1
+    81339 '*B'                   logit=21.21341 p=1.592969e-13 cumulative=1
+       35 'D'                    logit=20.85222 p=1.110065e-13 cumulative=1
+     1668 '_B'                   logit=20.80935 p=1.063476e-13 cumulative=1
+      425 ' B'                   logit=20.17267 p=5.626296e-14 cumulative=1
+       36 'E'                    logit=19.81685 p=3.941769e-14 cumulative=1
+    12791 '\tB'                  logit=19.6635 p=3.381369e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=8.061302e-05
+  inspected 'B' id=33 rank=1 p=0.9999194
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.9255708139098715e-12, 'mass_difference': 1.917022096620258e-12, 'mass_relative_difference': 1.917022096623933e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.47128e-11 -> 1; log-mass change=23.628923425417526
+
+units / choice: exploratory-50a8ea6994d5b8c82233addf1bd35e3be9aa2291d2669a647dfb548240660ebc
+  suffix='ption B: 100% chance of 3000 cents.\nOption A: 40% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999797629  log mass=-2.0250467969162855e-11  top-10 mass=1
+       33 'B'                    logit=48.66317 p=0.9996897 cumulative=0.9996897
+       32 'A'                    logit=40.58561 p=0.0003103299 cumulative=1
+     5341 'Option'               logit=23.62357 p=1.334458e-11 cumulative=1
+       34 'C'                    logit=22.10284 p=2.91648e-12 cumulative=1
+    81339 '*B'                   logit=20.72309 p=7.339064e-13 cumulative=1
+      425 ' B'                   logit=20.47851 p=5.746736e-13 cumulative=1
+   139173 '\uff22'               logit=20.09381 p=3.91157e-13 cumulative=1
+     1668 '_B'                   logit=19.89606 p=3.209743e-13 cumulative=1
+       35 'D'                    logit=19.73795 p=2.740327e-13 cumulative=1
+    12791 '\tB'                  logit=19.69793 p=2.63283e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0003103299
+  inspected 'B' id=33 rank=1 p=0.9996897
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.0250467969162855e-11, 'mass_difference': 2.0237145292867353e-11, 'mass_relative_difference': 2.0237145293276895e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 8.99397e-11 -> 1; log-mass change=23.1318816532313
+
+canonical / choice: exploratory-ff2a9e971d25335371e274022efe2525dcf477672e8909072a80b5bcffa698f8
+  suffix='h is played once.\nOption A: 20% chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999978457  log mass=-2.1600499167107046e-12  top-10 mass=1
+       33 'B'                    logit=50.42004 p=0.999959 cumulative=0.999959
+       32 'A'                    logit=40.31858 p=4.10178e-05 cumulative=1
+       34 'C'                    logit=22.95401 p=1.179325e-12 cumulative=1
+    81339 '*B'                   logit=20.91932 p=1.54163e-13 cumulative=1
+       35 'D'                    logit=20.8402 p=1.424361e-13 cumulative=1
+   139173 '\uff22'               logit=20.78858 p=1.352693e-13 cumulative=1
+     1668 '_B'                   logit=20.56496 p=1.081648e-13 cumulative=1
+    60332 '\u0411'               logit=19.90468 p=5.588923e-14 cumulative=1
+      425 ' B'                   logit=19.69092 p=4.513289e-14 cumulative=1
+    12791 '\tB'                  logit=19.48773 p=3.683407e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=4.10178e-05
+  inspected 'B' id=33 rank=1 p=0.999959
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.1600499167107046e-12, 'mass_difference': 2.1542767569826538e-12, 'mass_relative_difference': 2.1542767569872945e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.153446e-11 -> 1; log-mass change=23.688770324386322
+
+canonical / choice: exploratory-9a4ae507668287a42397b7d8f8ccb6b456fae377f2b26b6ef96d24ea898af941
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 20% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999929506  log mass=-7.055689366097795e-12  top-10 mass=1
+       33 'B'                    logit=49.21613 p=0.9999608 cumulative=0.9999608
+       32 'A'                    logit=39.06992 p=3.922293e-05 cumulative=1
+     5341 'Option'               logit=22.5576 p=2.644412e-12 cumulative=1
+       34 'C'                    logit=21.65492 p=1.072261e-12 cumulative=1
+    81339 '*B'                   logit=21.25786 p=7.208753e-13 cumulative=1
+     1668 '_B'                   logit=20.70264 p=4.137412e-13 cumulative=1
+   139173 '\uff22'               logit=20.45976 p=3.245263e-13 cumulative=1
+      425 ' B'                   logit=20.45448 p=3.228181e-13 cumulative=1
+    12791 '\tB'                  logit=20.31718 p=2.814016e-13 cumulative=1
+       35 'D'                    logit=20.14282 p=2.363757e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=3.922293e-05
+  inspected 'B' id=33 rank=1 p=0.9999608
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 7.055689366097795e-12, 'mass_difference': 7.0493610948574315e-12, 'mass_relative_difference': 7.049361094907125e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 7.566015e-11 -> 1; log-mass change=23.304769490971015
+
+fraction / choice: exploratory-b83b203854ce0962784229ef7cf9cb608b7a76f5cbae8b8c03c804f5b057528c
+  suffix='h is played once.\nOption A: 1/5 chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999960796  log mass=-3.922195901395753e-12  top-10 mass=1
+       33 'B'                    logit=49.73147 p=0.999885 cumulative=0.999885
+       32 'A'                    logit=40.66097 p=0.0001149963 cumulative=1
+       34 'C'                    logit=22.91228 p=2.251771e-12 cumulative=1
+       35 'D'                    logit=20.87639 p=2.940006e-13 cumulative=1
+    81339 '*B'                   logit=20.57825 p=2.182074e-13 cumulative=1
+   139173 '\uff22'               logit=20.54929 p=2.119777e-13 cumulative=1
+     1668 '_B'                   logit=20.18532 p=1.473067e-13 cumulative=1
+      425 ' B'                   logit=19.64418 p=8.574447e-14 cumulative=1
+       36 'E'                    logit=19.56413 p=7.91482e-14 cumulative=1
+    60332 '\u0411'               logit=19.40441 p=6.746444e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0001149963
+  inspected 'B' id=33 rank=1 p=0.999885
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.922195901395753e-12, 'mass_difference': 3.920419544556353e-12, 'mass_relative_difference': 3.920419544571723e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 7.411655e-11 -> 1; log-mass change=23.325382218926933
+
+fraction / choice: exploratory-5dea55769f5f52e62116a9e3699df8ff6527e9d8e100a979e1cc54676e9557c9
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 1/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999885093  log mass=-1.1503686891956022e-11  top-10 mass=1
+       33 'B'                    logit=48.42041 p=0.999753 cumulative=0.999753
+       32 'A'                    logit=40.11473 p=0.0002470493 cumulative=1
+     5341 'Option'               logit=22.18345 p=4.03021e-12 cumulative=1
+       34 'C'                    logit=21.82321 p=2.81111e-12 cumulative=1
+    81339 '*B'                   logit=20.37991 p=6.638355e-13 cumulative=1
+       35 'D'                    logit=20.27073 p=5.951741e-13 cumulative=1
+      425 ' B'                   logit=20.2106 p=5.604404e-13 cumulative=1
+     1668 '_B'                   logit=19.89952 p=4.106076e-13 cumulative=1
+   139173 '\uff22'               logit=19.74598 p=3.521665e-13 cumulative=1
+    12791 '\tB'                  logit=19.62278 p=3.113466e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0002470493
+  inspected 'B' id=33 rank=1 p=0.999753
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.1503686891956022e-11, 'mass_difference': 1.1490697282567908e-11, 'mass_relative_difference': 1.1490697282699943e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 8.888169e-11 -> 1; log-mass change=23.143714915054847
+
+labels / choice: exploratory-0db9539af09002443e55f421017e6a658fb1aa37dff2c10223280f78d9d2dd80
+  suffix='h is played once.\nOption 1: 20% chance of $100, otherwise $0.\nOption 2: 100% chance of $50.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999831566  log mass=-1.6861179119587177e-11  top-10 mass=1
+       17 '2'                    logit=45.52034 p=0.9999471 cumulative=0.9999471
+       16 '1'                    logit=35.67421 p=5.29491e-05 cumulative=1
+       18 '3'                    logit=20.3657 p=1.189747e-11 cumulative=1
+    24918 '\uff12'               logit=19.2438 p=3.874549e-12 cumulative=1
+       19 '4'                    logit=17.4116 p=6.20165e-13 cumulative=1
+       94 '\ufffd'               logit=16.16338 p=1.779957e-13 cumulative=1
+    31807 '\u2082'               logit=15.69791 p=1.117529e-13 cumulative=1
+       15 '0'                    logit=15.49337 p=9.108096e-14 cumulative=1
+    93965 'twenty'               logit=13.85466 p=1.769086e-14 cumulative=1
+     5341 'Option'               logit=12.89221 p=6.757072e-15 cumulative=1
+  inspected '1' id=16 rank=2 p=5.29491e-05
+  inspected '2' id=17 rank=1 p=0.9999471
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.6861179119587177e-11, 'mass_difference': 1.6843415551193175e-11, 'mass_relative_difference': 1.6843415551476875e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.151788e-08 -> 1; log-mass change=17.27271078111745
+
+labels / choice: exploratory-e1a447410b56e16b055cbf71ddc3a7eb53c8ddb220666ee6556708ff863cb8a3
+  suffix='h is played once.\nOption 2: 100% chance of $50.\nOption 1: 20% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999998417545  log mass=-1.5854340063015115e-10  top-10 mass=1
+       17 '2'                    logit=41.60294 p=0.9892463 cumulative=0.9892463
+       16 '1'                    logit=37.08125 p=0.01075369 cumulative=1
+       18 '3'                    logit=18.77911 p=1.210718e-10 cumulative=1
+    24918 '\uff12'               logit=17.281 p=2.706577e-11 cumulative=1
+       19 '4'                    logit=15.07309 p=2.975331e-12 cumulative=1
+       94 '\ufffd'               logit=14.49896 p=1.67569e-12 cumulative=1
+      785 'The'                  logit=13.94023 p=9.583904e-13 cumulative=1
+    31807 '\u2082'               logit=13.51063 p=6.236901e-13 cumulative=1
+       15 '0'                    logit=13.47549 p=6.021548e-13 cumulative=1
+    20109 '\uff11'               logit=13.23273 p=4.723686e-13 cumulative=1
+  inspected '1' id=16 rank=2 p=0.01075369
+  inspected '2' id=17 rank=1 p=0.9892463
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.5854340063015115e-10, 'mass_difference': 1.5824552779264422e-10, 'mass_relative_difference': 1.5824552781768588e-10, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.885775e-08 -> 1; log-mass change=17.063358319929037
+
+units / choice: exploratory-e7142804ba5cfee01f0906ca27d5fcb83cffc8381358987a3ab17878e9ccf802
+  suffix='ption A: 20% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 5000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999981464  log mass=-1.8545165403338615e-12  top-10 mass=1
+       33 'B'                    logit=50.74158 p=0.9999621 cumulative=0.9999621
+       32 'A'                    logit=40.56089 p=3.789344e-05 cumulative=1
+       34 'C'                    logit=23.12167 p=1.011134e-12 cumulative=1
+   139173 '\uff22'               logit=21.37033 p=1.754742e-13 cumulative=1
+    81339 '*B'                   logit=21.1553 p=1.415221e-13 cumulative=1
+     1668 '_B'                   logit=20.87649 p=1.070872e-13 cumulative=1
+       35 'D'                    logit=20.77474 p=9.672732e-14 cumulative=1
+      425 ' B'                   logit=19.91349 p=4.088044e-14 cumulative=1
+    60332 '\u0411'               logit=19.89842 p=4.026868e-14 cumulative=1
+       36 'E'                    logit=19.48092 p=2.652465e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=3.789344e-05
+  inspected 'B' id=33 rank=1 p=0.9999621
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.8545165403338615e-12, 'mass_difference': 1.8536283619141614e-12, 'mass_relative_difference': 1.8536283619175973e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.875607e-11 -> 1; log-mass change=23.557626658378627
+
+units / choice: exploratory-1c878df7f6ddb3a0202cc6debbdb0e4ebaf6615073b2118b78835326220dea32
+  suffix='ption B: 100% chance of 5000 cents.\nOption A: 20% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999869187  log mass=-1.3088197192701045e-11  top-10 mass=1
+       33 'B'                    logit=49.22355 p=0.9999534 cumulative=0.9999534
+       32 'A'                    logit=39.25015 p=4.662195e-05 cumulative=1
+     5341 'Option'               logit=23.76464 p=8.776434e-12 cumulative=1
+       34 'C'                    logit=21.95422 p=1.435698e-12 cumulative=1
+    81339 '*B'                   logit=20.91717 p=5.089513e-13 cumulative=1
+      425 ' B'                   logit=20.76902 p=4.388715e-13 cumulative=1
+   139173 '\uff22'               logit=20.48973 p=3.319265e-13 cumulative=1
+     1668 '_B'                   logit=20.33603 p=2.846373e-13 cumulative=1
+    12791 '\tB'                  logit=19.95384 p=1.942261e-13 cumulative=1
+       35 'D'                    logit=19.78369 p=1.638367e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=4.662195e-05
+  inspected 'B' id=33 rank=1 p=0.9999534
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.3088197192701045e-11, 'mass_difference': 1.308131380994837e-11, 'mass_relative_difference': 1.3081313810119491e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.372364e-10 -> 1; log-mass change=22.7093163115514
+
+canonical / choice: exploratory-3f67fd843be2a6134631ce76cf6452ac47afe8f4a7184e8817416b228ca307d3
+  suffix='h is played once.\nOption A: 60% chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999919128  log mass=-8.100187187665142e-12  top-10 mass=1
+       33 'B'                    logit=48.78789 p=0.9903583 cumulative=0.9903583
+       32 'A'                    logit=44.15592 p=0.009641663 cumulative=1
+       34 'C'                    logit=22.7744 p=4.992008e-12 cumulative=1
+       35 'D'                    logit=20.8206 p=7.075407e-13 cumulative=1
+    81339 '*B'                   logit=19.72259 p=2.359892e-13 cumulative=1
+   139173 '\uff22'               logit=19.71567 p=2.343623e-13 cumulative=1
+       36 'E'                    logit=19.60869 p=2.105849e-13 cumulative=1
+     1668 '_B'                   logit=19.39154 p=1.69481e-13 cumulative=1
+      425 ' B'                   logit=19.20087 p=1.400592e-13 cumulative=1
+       53 'V'                    logit=18.95035 p=1.090216e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.009641663
+  inspected 'B' id=33 rank=1 p=0.9903583
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 8.100187187665142e-12, 'mass_difference': 8.087197578277028e-12, 'mass_relative_difference': 8.08719757834243e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 2.038468e-11 -> 1; log-mass change=24.61623764508756
+
+canonical / choice: exploratory-9af7e55f05c9bb24eeaf99844eb7fbecdac0817f2233550f4e17d88be03dc66c
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 60% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999984128  log mass=-1.588773557159584e-11  top-10 mass=1
+       33 'B'                    logit=48.06403 p=0.9992783 cumulative=0.9992783
+       32 'A'                    logit=40.83091 p=0.0007217371 cumulative=1
+     5341 'Option'               logit=22.36072 p=6.868759e-12 cumulative=1
+       34 'C'                    logit=21.54411 p=3.035496e-12 cumulative=1
+    81339 '*B'                   logit=20.25783 p=8.386979e-13 cumulative=1
+      425 ' B'                   logit=20.1389 p=7.446512e-13 cumulative=1
+       35 'D'                    logit=20.04697 p=6.792488e-13 cumulative=1
+     1668 '_B'                   logit=19.81952 p=5.410632e-13 cumulative=1
+    12791 '\tB'                  logit=19.65695 p=4.598833e-13 cumulative=1
+   139173 '\uff22'               logit=19.42116 p=3.632811e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0007217371
+  inspected 'B' id=33 rank=1 p=0.9992783
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.588773557159584e-11, 'mass_difference': 1.5871970404646163e-11, 'mass_relative_difference': 1.587197040489808e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.011858e-11 -> 1; log-mass change=23.534702224238032
+
+fraction / choice: exploratory-ccf8703ece1e297f8f50b9019b1c53ebe2a22d6ad4ffb215660114ecf86cb0d2
+  suffix='h is played once.\nOption A: 3/5 chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999992675  log mass=-7.332801033044234e-12  top-10 mass=1
+       33 'B'                    logit=49.02987 p=0.9942356 cumulative=0.9942356
+       32 'A'                    logit=43.8796 p=0.005764426 cumulative=1
+       34 'C'                    logit=22.94011 p=4.643537e-12 cumulative=1
+       35 'D'                    logit=20.88791 p=5.964737e-13 cumulative=1
+   139173 '\uff22'               logit=20.23962 p=3.119199e-13 cumulative=1
+    81339 '*B'                   logit=19.88299 p=2.183528e-13 cumulative=1
+       36 'E'                    logit=19.62033 p=1.679145e-13 cumulative=1
+      425 ' B'                   logit=19.54468 p=1.556805e-13 cumulative=1
+     1668 '_B'                   logit=19.52135 p=1.520907e-13 cumulative=1
+    12791 '\tB'                  logit=19.0419 p=9.416331e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.005764426
+  inspected 'B' id=33 rank=1 p=0.9942356
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 7.332801033044234e-12, 'mass_difference': 7.325029471871858e-12, 'mass_relative_difference': 7.325029471925513e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 2.739973e-11 -> 1; log-mass change=24.320487954609362
+
+fraction / choice: exploratory-9da213043842b6f16201e14066088256cd6a9f32c6dc399eb72e41d9e3bcadcf
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 3/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999743298  log mass=-2.5700330752442824e-11  top-10 mass=1
+       33 'B'                    logit=47.34537 p=0.9955141 cumulative=0.9955141
+       32 'A'                    logit=41.94306 p=0.004485948 cumulative=1
+       34 'C'                    logit=21.87362 p=8.625964e-12 cumulative=1
+     5341 'Option'               logit=21.85014 p=8.425822e-12 cumulative=1
+       35 'D'                    logit=20.0417 p=1.381064e-12 cumulative=1
+      425 ' B'                   logit=19.95025 p=1.260374e-12 cumulative=1
+       36 'E'                    logit=19.36275 p=7.004046e-13 cumulative=1
+    81339 '*B'                   logit=19.31387 p=6.669936e-13 cumulative=1
+     1668 '_B'                   logit=19.11148 p=5.447853e-13 cumulative=1
+    12791 '\tB'                  logit=19.05571 p=5.152329e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.004485948
+  inspected 'B' id=33 rank=1 p=0.9955141
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.5700330752442824e-11, 'mass_difference': 2.5670243708475482e-11, 'mass_relative_difference': 2.5670243709134444e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.184245e-11 -> 1; log-mass change=23.682811728157162
+
+labels / choice: exploratory-1a81c161dfb3e0779edf180d1e80691a07638a3e64078ec002af183d52277ed5
+  suffix='h is played once.\nOption 1: 60% chance of $100, otherwise $0.\nOption 2: 100% chance of $50.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999969725  log mass=-3.0325963962241076e-11  top-10 mass=1
+       17 '2'                    logit=44.08781 p=0.9966202 cumulative=0.9966202
+       16 '1'                    logit=38.40126 p=0.00337981 cumulative=1
+       18 '3'                    logit=19.54087 p=2.177355e-11 cumulative=1
+    24918 '\uff12'               logit=18.28851 p=6.223524e-12 cumulative=1
+       19 '4'                    logit=16.58285 p=1.130521e-12 cumulative=1
+       15 '0'                    logit=15.39936 p=3.461765e-13 cumulative=1
+       94 '\ufffd'               logit=15.33417 p=3.243274e-13 cumulative=1
+    31807 '\u2082'               logit=14.74336 p=1.796383e-13 cumulative=1
+    20109 '\uff11'               logit=13.24979 p=4.034132e-14 cumulative=1
+    93965 'twenty'               logit=13.14553 p=3.634708e-14 cumulative=1
+  inspected '1' id=16 rank=2 p=0.00337981
+  inspected '2' id=17 rank=1 p=0.9966202
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.0325963962241076e-11, 'mass_difference': 3.027500472541078e-11, 'mass_relative_difference': 3.0275004726327356e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.598318e-08 -> 1; log-mass change=17.951728855002962
+
+labels / choice: exploratory-ace45e8fc333a7c02f33bcb4067b8fe8a21bc3ae9cc08614aa42a98debaf5d7f
+  suffix='h is played once.\nOption 2: 100% chance of $50.\nOption 1: 60% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999994949428  log mass=-5.057074758951785e-10  top-10 mass=1
+       17 '2'                    logit=40.26533 p=0.9299871 cumulative=0.9299871
+       16 '1'                    logit=37.67884 p=0.07001294 cumulative=1
+       18 '3'                    logit=18.76655 p=4.282311e-10 cumulative=1
+    24918 '\uff12'               logit=16.33856 p=3.777589e-11 cumulative=1
+      785 'The'                  logit=14.878 p=8.767997e-12 cumulative=1
+       19 '4'                    logit=14.42778 p=5.589496e-12 cumulative=1
+       94 '\ufffd'               logit=13.89655 p=3.285971e-12 cumulative=1
+    20109 '\uff11'               logit=13.82285 p=3.052486e-12 cumulative=1
+       15 '0'                    logit=13.53132 p=2.280569e-12 cumulative=1
+      254 '\ufffd'               logit=13.34403 p=1.891062e-12 cumulative=1
+  inspected '1' id=16 rank=2 p=0.07001294
+  inspected '2' id=17 rank=1 p=0.9299871
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 5.057074758951785e-10, 'mass_difference': 5.050572182696556e-10, 'mass_relative_difference': 5.050572185247383e-10, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.576338e-08 -> 1; log-mass change=16.702148460426418
+
+units / choice: exploratory-3cd5cb69e648fc60205daa3af58fb78fa5d5dcd9702eae8c26a17849249646b2
+  suffix='ption A: 60% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 5000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999969996  log mass=-3.0055957722652238e-12  top-10 mass=1
+       33 'B'                    logit=50.07513 p=0.9993601 cumulative=0.9993601
+       32 'A'                    logit=42.72155 p=0.000639886 cumulative=1
+       34 'C'                    logit=23.04318 p=1.819262e-12 cumulative=1
+   139173 '\uff22'               logit=20.83589 p=2.001145e-13 cumulative=1
+       35 'D'                    logit=20.75891 p=1.852873e-13 cumulative=1
+    81339 '*B'                   logit=20.52484 p=1.466193e-13 cumulative=1
+     1668 '_B'                   logit=20.28946 p=1.158698e-13 cumulative=1
+      425 ' B'                   logit=19.86245 p=7.559965e-14 cumulative=1
+       36 'E'                    logit=19.64671 p=6.092902e-14 cumulative=1
+    60332 '\u0411'               logit=19.16754 p=3.773325e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.000639886
+  inspected 'B' id=33 rank=1 p=0.9993601
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.0055957722652238e-12, 'mass_difference': 3.0003777240494856e-12, 'mass_relative_difference': 3.000377724058488e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.029738e-11 -> 1; log-mass change=23.531732492381963
+
+units / choice: exploratory-8acd1ca17936dd66ccb5b6631c3d87b8aedbfeff3502930e3ef9af6b57799881
+  suffix='ption B: 100% chance of 5000 cents.\nOption A: 60% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999773787  log mass=-2.2637891561316792e-11  top-10 mass=1
+       33 'B'                    logit=48.4453 p=0.9997538 cumulative=0.9997538
+       32 'A'                    logit=40.13638 p=0.0002462479 cumulative=1
+     5341 'Option'               logit=23.5432 p=1.531256e-11 cumulative=1
+       34 'C'                    logit=21.92582 p=3.038268e-12 cumulative=1
+      425 ' B'                   logit=20.51209 p=7.390133e-13 cumulative=1
+    81339 '*B'                   logit=20.3189 p=6.091865e-13 cumulative=1
+       35 'D'                    logit=19.83903 p=3.77005e-13 cumulative=1
+   139173 '\uff22'               logit=19.79287 p=3.599953e-13 cumulative=1
+     1668 '_B'                   logit=19.69452 p=3.262762e-13 cumulative=1
+       36 'E'                    logit=19.43356 p=2.513345e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0002462479
+  inspected 'B' id=33 rank=1 p=0.9997538
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.2637891561316792e-11, 'mass_difference': 2.2621349238249877e-11, 'mass_relative_difference': 2.26213492387616e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.171923e-10 -> 1; log-mass change=22.867204606374717
+
+canonical / choice: exploratory-0b10417bbf528c8da0884c2058c459897a96d0c972d7dc49549cbf3c92883c87
+  suffix='h is played once.\nOption A: 80% chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999802494  log mass=-1.978150976356119e-11  top-10 mass=1
+       33 'B'                    logit=47.53602 p=0.8950026 cumulative=0.8950026
+       32 'A'                    logit=45.39313 p=0.1049974 cumulative=1
+       34 'C'                    logit=22.56029 p=1.273512e-11 cumulative=1
+       35 'D'                    logit=20.4644 p=1.565926e-12 cumulative=1
+       36 'E'                    logit=19.57045 p=6.40518e-13 cumulative=1
+   139173 '\uff22'               logit=19.1309 p=4.127025e-13 cumulative=1
+     5341 'Option'               logit=18.94903 p=3.440749e-13 cumulative=1
+       53 'V'                    logit=18.90985 p=3.308532e-13 cumulative=1
+    81339 '*B'                   logit=18.89133 p=3.247839e-13 cumulative=1
+       39 'H'                    logit=18.77644 p=2.895318e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.1049974
+  inspected 'B' id=33 rank=1 p=0.8950026
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.978150976356119e-11, 'mass_difference': 1.975064556347661e-11, 'mass_relative_difference': 1.9750645563866697e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.281393e-12 -> 1; log-mass change=26.176742602712338
+
+canonical / choice: exploratory-2608034b601b9c9446d23d9e916266e18b440856b9c8c6aa2a28597d0e9cbc75
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 80% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999756555  log mass=-2.4378721263929037e-11  top-10 mass=1
+       33 'B'                    logit=47.41235 p=0.9980774 cumulative=0.9980774
+       32 'A'                    logit=41.16017 p=0.00192255 cumulative=1
+     5341 'Option'               logit=22.10778 p=1.022193e-11 cumulative=1
+       34 'C'                    logit=21.49881 p=5.55977e-12 cumulative=1
+       35 'D'                    logit=19.93873 p=1.168215e-12 cumulative=1
+      425 ' B'                   logit=19.7675 p=9.843779e-13 cumulative=1
+    81339 '*B'                   logit=19.76532 p=9.822323e-13 cumulative=1
+       36 'E'                    logit=19.29422 p=6.132203e-13 cumulative=1
+     1668 '_B'                   logit=19.2842 p=6.07108e-13 cumulative=1
+    12791 '\tB'                  logit=19.20568 p=5.612637e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.00192255
+  inspected 'B' id=33 rank=1 p=0.9980774
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.4378721263929037e-11, 'mass_difference': 2.4344526394770583e-11, 'mass_relative_difference': 2.4344526395363238e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.872705e-11 -> 1; log-mass change=23.5581206604695
+
+fraction / choice: exploratory-0aded47517a8a2af5fb00fa53d3bc60816fa28c2944278520784e7714b8e47ca
+  suffix='h is played once.\nOption A: 4/5 chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999723456  log mass=-2.7696955839928705e-11  top-10 mass=1
+       33 'B'                    logit=47.19027 p=0.6361439 cumulative=0.6361439
+       32 'A'                    logit=46.6316 p=0.3638561 cumulative=1
+       34 'C'                    logit=22.99194 p=1.969488e-11 cumulative=1
+       35 'D'                    logit=20.82517 p=2.255992e-12 cumulative=1
+       36 'E'                    logit=19.48863 p=5.927724e-13 cumulative=1
+    22985 '\tA'                  logit=19.25566 p=4.695776e-13 cumulative=1
+       39 'H'                    logit=19.0933 p=3.99207e-13 cumulative=1
+   139173 '\uff22'               logit=19.05376 p=3.837306e-13 cumulative=1
+       53 'V'                    logit=18.84657 p=3.119214e-13 cumulative=1
+     5341 'Option'               logit=18.47742 p=2.156359e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.3638561
+  inspected 'B' id=33 rank=1 p=0.6361439
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.7696955839928705e-11, 'mass_difference': 2.7654434298085562e-11, 'mass_relative_difference': 2.765443429885033e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.292717e-12 -> 1; log-mass change=26.439308184589823
+
+fraction / choice: exploratory-668494ea70d26ad6dd5876003311326298411d8f4748436f3828470d561636a9
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 4/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999725218  log mass=-2.751221472863108e-11  top-10 mass=1
+       33 'B'                    logit=47.15624 p=0.9934244 cumulative=0.9934244
+       32 'A'                    logit=42.13845 p=0.006575627 cumulative=1
+       34 'C'                    logit=21.76654 p=9.343901e-12 cumulative=1
+     5341 'Option'               logit=21.67653 p=8.539632e-12 cumulative=1
+       35 'D'                    logit=20.03537 p=1.654596e-12 cumulative=1
+      425 ' B'                   logit=19.82362 p=1.338842e-12 cumulative=1
+       36 'E'                    logit=19.24147 p=7.480087e-13 cumulative=1
+    81339 '*B'                   logit=19.11972 p=6.622618e-13 cumulative=1
+     1668 '_B'                   logit=19.00533 p=5.906783e-13 cumulative=1
+    12791 '\tB'                  logit=18.92984 p=5.477279e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.006575627
+  inspected 'B' id=33 rank=1 p=0.9934244
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.751221472863108e-11, 'mass_difference': 2.747824190407755e-11, 'mass_relative_difference': 2.7478241904832604e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.738693e-11 -> 1; log-mass change=23.772674565406646
+
+labels / choice: exploratory-e36e3e1bd69479257c438850370235a6a371b2dd065245f44859179841052a26
+  suffix='h is played once.\nOption 1: 80% chance of $100, otherwise $0.\nOption 2: 100% chance of $50.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999591904  log mass=-4.094147243449697e-11  top-10 mass=1
+       17 '2'                    logit=42.90228 p=0.9766884 cumulative=0.9766884
+       16 '1'                    logit=39.16706 p=0.02331157 cumulative=1
+       18 '3'                    logit=18.59476 p=2.71105e-11 cumulative=1
+    24918 '\uff12'               logit=17.49772 p=9.051018e-12 cumulative=1
+       19 '4'                    logit=15.97192 p=1.968118e-12 cumulative=1
+       15 '0'                    logit=14.98463 p=7.332901e-13 cumulative=1
+       94 '\ufffd'               logit=14.32481 p=3.790707e-13 cumulative=1
+    31807 '\u2082'               logit=14.21136 p=3.384146e-13 cumulative=1
+    20109 '\uff11'               logit=13.98433 p=2.696821e-13 cumulative=1
+       23 '8'                    logit=13.72638 p=2.08365e-13 cumulative=1
+  inspected '1' id=16 rank=2 p=0.02331157
+  inspected '2' id=17 rank=1 p=0.9766884
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 4.094147243449697e-11, 'mass_difference': 4.0809577939171504e-11, 'mass_relative_difference': 4.080957794083693e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.546876e-08 -> 1; log-mass change=17.984443643194215
+
+labels / choice: exploratory-0d9b3c1169e218186cf978f22ad89ad850466dc176fc20cd09401f4a42c3bc26
+  suffix='h is played once.\nOption 2: 100% chance of $50.\nOption 1: 80% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999996039302  log mass=-3.9681680163994315e-10  top-10 mass=1
+       17 '2'                    logit=39.92659 p=0.8807029 cumulative=0.8807029
+       16 '1'                    logit=37.92748 p=0.1192971 cumulative=1
+       18 '3'                    logit=18.16063 p=3.104514e-10 cumulative=1
+    24918 '\uff12'               logit=15.99541 p=3.561667e-11 cumulative=1
+      785 'The'                  logit=15.01353 p=1.334211e-11 cumulative=1
+       19 '4'                    logit=14.08247 p=5.258622e-12 cumulative=1
+    20109 '\uff11'               logit=13.83882 p=4.121522e-12 cumulative=1
+       15 '0'                    logit=13.66 p=3.446643e-12 cumulative=1
+    20629 'Both'                 logit=13.59729 p=3.23713e-12 cumulative=1
+       94 '\ufffd'               logit=13.18185 p=2.136672e-12 cumulative=1
+  inspected '1' id=16 rank=2 p=0.1192971
+  inspected '2' id=17 rank=1 p=0.8807029
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.9681680163994315e-10, 'mass_difference': 3.9606984358897535e-10, 'mass_relative_difference': 3.960698437458467e-10, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.840852e-08 -> 1; log-mass change=16.49776848807486
+
+units / choice: exploratory-65dd0b90c7ff18bc9fb15c344acff0517479921ce41af0bfbe00ebdedcc83257
+  suffix='ption A: 80% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 5000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999994684  log mass=-5.329070518200751e-12  top-10 mass=1
+       33 'B'                    logit=49.20113 p=0.9965132 cumulative=0.9965132
+       32 'A'                    logit=43.54586 p=0.003486816 cumulative=1
+       34 'C'                    logit=22.76808 p=3.301821e-12 cumulative=1
+   139173 '\uff22'               logit=20.52291 p=3.496942e-13 cumulative=1
+       35 'D'                    logit=20.37487 p=3.015754e-13 cumulative=1
+    81339 '*B'                   logit=20.04343 p=2.16499e-13 cumulative=1
+     1668 '_B'                   logit=19.74192 p=1.601435e-13 cumulative=1
+       36 'E'                    logit=19.58945 p=1.374976e-13 cumulative=1
+      425 ' B'                   logit=19.35931 p=1.092313e-13 cumulative=1
+       39 'H'                    logit=18.69311 p=5.610693e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.003486816
+  inspected 'B' id=33 rank=1 p=0.9965132
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 5.329070518200751e-12, 'mass_difference': 5.3159698865101745e-12, 'mass_relative_difference': 5.315969886538434e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.042312e-11 -> 1; log-mass change=23.710571305161434
+
+units / choice: exploratory-6afe7bfaceb24e55d985396b5bdd7cea854f2588fb784b96870098043aca5f7c
+  suffix='ption B: 100% chance of 5000 cents.\nOption A: 80% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999663344  log mass=-3.368683110238635e-11  top-10 mass=1
+       33 'B'                    logit=47.86215 p=0.9993435 cumulative=0.9993435
+       32 'A'                    logit=40.53414 p=0.0006564504 cumulative=1
+     5341 'Option'               logit=23.33636 p=2.229979e-11 cumulative=1
+       34 'C'                    logit=21.90312 p=5.319271e-12 cumulative=1
+      425 ' B'                   logit=20.2215 p=9.897674e-13 cumulative=1
+    81339 '*B'                   logit=19.93644 p=7.442724e-13 cumulative=1
+       35 'D'                    logit=19.74648 p=6.155072e-13 cumulative=1
+   139173 '\uff22'               logit=19.54195 p=5.016605e-13 cumulative=1
+       36 'E'                    logit=19.34256 p=4.109745e-13 cumulative=1
+     1668 '_B'                   logit=19.27304 p=3.833745e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0006564504
+  inspected 'B' id=33 rank=1 p=0.9993435
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.368683110238635e-11, 'mass_difference': 3.366562584261601e-11, 'mass_relative_difference': 3.366562584374938e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.071523e-10 -> 1; log-mass change=22.95676992037415
+
+canonical / choice: exploratory-091c189d814f72cdf783f685133cbb2d9dbd9acbc363f386ace5fb4c77aae2f4
+  suffix='h is played once.\nOption A: 40% chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999971784  log mass=-2.8279600883251987e-12  top-10 mass=1
+       33 'B'                    logit=50.0013 p=0.9998307 cumulative=0.9998307
+       32 'A'                    logit=41.31786 p=0.0001693386 cumulative=1
+       34 'C'                    logit=22.78208 p=1.509277e-12 cumulative=1
+       35 'D'                    logit=20.77866 p=2.035599e-13 cumulative=1
+    81339 '*B'                   logit=20.6785 p=1.841601e-13 cumulative=1
+   139173 '\uff22'               logit=20.55154 p=1.622017e-13 cumulative=1
+     1668 '_B'                   logit=20.3845 p=1.372496e-13 cumulative=1
+      425 ' B'                   logit=19.71866 p=7.052441e-14 cumulative=1
+    60332 '\u0411'               logit=19.49275 p=5.626387e-14 cumulative=1
+    12791 '\tB'                  logit=19.4499 p=5.390396e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0001693386
+  inspected 'B' id=33 rank=1 p=0.9998307
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.8279600883251987e-12, 'mass_difference': 2.8216318170848353e-12, 'mass_relative_difference': 2.821631817092797e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.404665e-11 -> 1; log-mass change=23.845771776815575
+
+canonical / choice: exploratory-3226d4336157e7c5fd64f287efa422f378cd4defd13a470228b77777a93b053c
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 40% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999893894  log mass=-1.0622613899613498e-11  top-10 mass=1
+       33 'B'                    logit=48.61406 p=0.9998561 cumulative=0.9998561
+       32 'A'                    logit=39.76798 p=0.0001439246 cumulative=1
+     5341 'Option'               logit=22.45384 p=4.352114e-12 cumulative=1
+       34 'C'                    logit=21.53996 p=1.745035e-12 cumulative=1
+    81339 '*B'                   logit=20.80543 p=8.371477e-13 cumulative=1
+      425 ' B'                   logit=20.30889 p=5.095156e-13 cumulative=1
+     1668 '_B'                   logit=20.29524 p=5.026075e-13 cumulative=1
+       35 'D'                    logit=20.03402 p=3.870664e-13 cumulative=1
+    12791 '\tB'                  logit=20.02587 p=3.839246e-13 cumulative=1
+   139173 '\uff22'               logit=19.95931 p=3.592022e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0001439246
+  inspected 'B' id=33 rank=1 p=0.9998561
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.0622613899613498e-11, 'mass_difference': 1.0610623490947546e-11, 'mass_relative_difference': 1.0610623491060132e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 7.243086e-11 -> 1; log-mass change=23.348388665339854
+
+fraction / choice: exploratory-a142b61a3e19958212e339fc5d2cf17dc0192ce329e36d75e1999d1992fc1196
+  suffix='h is played once.\nOption A: 2/5 chance of $100, otherwise $0.\nOption B: 100% chance of $50.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999965314  log mass=-3.467448550509289e-12  top-10 mass=1
+       33 'B'                    logit=49.87349 p=0.9996413 cumulative=0.9996413
+       32 'A'                    logit=41.94085 p=0.0003587063 cumulative=1
+       34 'C'                    logit=22.91652 p=1.961455e-12 cumulative=1
+       35 'D'                    logit=20.94668 p=2.735834e-13 cumulative=1
+   139173 '\uff22'               logit=20.69841 p=2.13435e-13 cumulative=1
+    81339 '*B'                   logit=20.44396 p=1.65486e-13 cumulative=1
+     1668 '_B'                   logit=20.17771 p=1.268034e-13 cumulative=1
+      425 ' B'                   logit=19.99366 p=1.054862e-13 cumulative=1
+       36 'E'                    logit=19.59214 p=7.060257e-14 cumulative=1
+    12791 '\tB'                  logit=19.40379 p=5.848148e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0003587063
+  inspected 'B' id=33 rank=1 p=0.9996413
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 3.467448550509289e-12, 'mass_difference': 3.468558773533914e-12, 'mass_relative_difference': 3.468558773545945e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.701192e-11 -> 1; log-mass change=24.019781057727656
+
+fraction / choice: exploratory-bbef7e1f0cbaf6bd9de74678da2a169c0da957745edea6b3d12b23f897912c8c
+  suffix='h is played once.\nOption B: 100% chance of $50.\nOption A: 2/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999877307  log mass=-1.2285283901292132e-11  top-10 mass=1
+       33 'B'                    logit=48.20152 p=0.9993613 cumulative=0.9993613
+       32 'A'                    logit=40.84608 p=0.0006386991 cumulative=1
+     5341 'Option'               logit=21.90684 p=3.802667e-12 cumulative=1
+       34 'C'                    logit=21.79079 p=3.385989e-12 cumulative=1
+      425 ' B'                   logit=20.26168 p=7.338403e-13 cumulative=1
+       35 'D'                    logit=20.15615 p=6.60347e-13 cumulative=1
+    81339 '*B'                   logit=20.03124 p=5.828042e-13 cumulative=1
+     1668 '_B'                   logit=19.75439 p=4.418663e-13 cumulative=1
+   139173 '\uff22'               logit=19.54773 p=3.593684e-13 cumulative=1
+    12791 '\tB'                  logit=19.52011 p=3.49579e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0006386991
+  inspected 'B' id=33 rank=1 p=0.9993613
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.2285283901292132e-11, 'mass_difference': 1.226929668973753e-11, 'mass_relative_difference': 1.2269296689888066e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.148546e-11 -> 1; log-mass change=23.512220350270805
+
+labels / choice: exploratory-2ec846d818648e7c7d36b4e2dcc922f0680fc3a70e185cf839caf05e373ef65b
+  suffix='h is played once.\nOption 1: 40% chance of $100, otherwise $0.\nOption 2: 100% chance of $50.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999810507  log mass=-1.8964385617437074e-11  top-10 mass=1
+       17 '2'                    logit=45.16956 p=0.9998114 cumulative=0.9998114
+       16 '1'                    logit=36.5939 p=0.0001886069 cumulative=1
+       18 '3'                    logit=20.08072 p=1.270505e-11 cumulative=1
+    24918 '\uff12'               logit=18.88315 p=3.835988e-12 cumulative=1
+       19 '4'                    logit=18.15863 p=1.858763e-12 cumulative=1
+       94 '\ufffd'               logit=15.93713 p=2.015749e-13 cumulative=1
+       15 '0'                    logit=15.53183 p=1.344062e-13 cumulative=1
+    31807 '\u2082'               logit=15.36989 p=1.143115e-13 cumulative=1
+    93965 'twenty'               logit=13.67493 p=2.098827e-14 cumulative=1
+     5341 'Option'               logit=13.00585 p=1.074974e-14 cumulative=1
+  inspected '1' id=16 rank=2 p=0.0001886069
+  inspected '2' id=17 rank=1 p=0.9998114
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.8964385617437074e-11, 'mass_difference': 1.8949286584302172e-11, 'mass_relative_difference': 1.8949286584661246e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 2.831789e-08 -> 1; log-mass change=17.379772192983342
+
+labels / choice: exploratory-71cde450f7a00f9154b414224f51f814e9d41a13277b64afdf11bcd32a26b395
+  suffix='h is played once.\nOption 2: 100% chance of $50.\nOption 1: 40% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999997522082  log mass=-2.48228104737791e-10  top-10 mass=1
+       17 '2'                    logit=40.98502 p=0.9771476 cumulative=0.9771476
+       16 '1'                    logit=37.22944 p=0.02285241 cumulative=1
+       18 '3'                    logit=18.59252 p=1.840868e-10 cumulative=1
+    24918 '\uff12'               logit=16.86122 p=3.259306e-11 cumulative=1
+       19 '4'                    logit=16.22979 p=1.73341e-11 cumulative=1
+      785 'The'                  logit=14.39095 p=2.75614e-12 cumulative=1
+       94 '\ufffd'               logit=14.24133 p=2.373138e-12 cumulative=1
+       15 '0'                    logit=13.52297 p=1.15703e-12 cumulative=1
+    20109 '\uff11'               logit=13.35669 p=9.797777e-13 cumulative=1
+    31807 '\u2082'               logit=13.16405 p=8.081051e-13 cumulative=1
+  inspected '1' id=16 rank=2 p=0.02285241
+  inspected '2' id=17 rank=1 p=0.9771476
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.48228104737791e-10, 'mass_difference': 2.477917870891133e-10, 'mass_relative_difference': 2.477917871505141e-10, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.937253e-08 -> 1; log-mass change=16.823871620752634
+
+units / choice: exploratory-40e647f6edeb9529435a1477bc5b083d686c8a357931e1002f4613c1d3a4bfc4
+  suffix='ption A: 40% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 5000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999978869  log mass=-2.1103119252074976e-12  top-10 mass=1
+       33 'B'                    logit=50.49452 p=0.9999186 cumulative=0.9999186
+       32 'A'                    logit=41.078 p=8.136183e-05 cumulative=1
+       34 'C'                    logit=22.9847 p=1.128759e-12 cumulative=1
+   139173 '\uff22'               logit=21.2121 p=1.917664e-13 cumulative=1
+    81339 '*B'                   logit=21.02968 p=1.597882e-13 cumulative=1
+     1668 '_B'                   logit=20.75878 p=1.218695e-13 cumulative=1
+       35 'D'                    logit=20.72091 p=1.173407e-13 cumulative=1
+      425 ' B'                   logit=19.99669 p=5.687512e-14 cumulative=1
+    60332 '\u0411'               logit=19.65002 p=4.021321e-14 cumulative=1
+       36 'E'                    logit=19.52256 p=3.540082e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=8.136183e-05
+  inspected 'B' id=33 rank=1 p=0.9999186
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.1103119252074976e-12, 'mass_difference': 2.1130874827690604e-12, 'mass_relative_difference': 2.1130874827735255e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.663885e-11 -> 1; log-mass change=23.59432603414364
+
+units / choice: exploratory-db4a01b226981fcb6ea087bdf52a8fe0752be8c10208e0970fa0377f87107987
+  suffix='ption B: 100% chance of 5000 cents.\nOption A: 40% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999979616  log mass=-2.0399681943672476e-11  top-10 mass=1
+       33 'B'                    logit=48.67829 p=0.999881 cumulative=0.999881
+       32 'A'                    logit=39.64222 p=0.0001190234 cumulative=1
+     5341 'Option'               logit=23.69588 p=1.413273e-11 cumulative=1
+       34 'C'                    logit=21.90206 p=2.350595e-12 cumulative=1
+    81339 '*B'                   logit=20.6009 p=6.398723e-13 cumulative=1
+      425 ' B'                   logit=20.58319 p=6.286365e-13 cumulative=1
+   139173 '\uff22'               logit=20.10046 p=3.87929e-13 cumulative=1
+     1668 '_B'                   logit=19.99043 p=3.475099e-13 cumulative=1
+       35 'D'                    logit=19.73534 p=2.692682e-13 cumulative=1
+    12791 '\tB'                  logit=19.67165 p=2.526527e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0001190234
+  inspected 'B' id=33 rank=1 p=0.999881
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.0399681943672476e-11, 'mass_difference': 2.0384027799025262e-11, 'mass_relative_difference': 2.038402779944077e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.34696e-10 -> 1; log-mass change=22.728000593225552
+
+canonical / choice: exploratory-f8b5c8bdb8347572c3594a2b46ff3f29eae88f8a265775137bcc80d0b177ba03
+  suffix='h is played once.\nOption A: 60% chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999833022  log mass=-1.6726175999792758e-11  top-10 mass=1
+       33 'B'                    logit=47.7477 p=0.9222775 cumulative=0.9222775
+       32 'A'                    logit=45.27399 p=0.07772249 cumulative=1
+       34 'C'                    logit=22.52307 p=1.023168e-11 cumulative=1
+       35 'D'                    logit=20.55017 p=1.422738e-12 cumulative=1
+       36 'E'                    logit=19.40912 p=4.545436e-13 cumulative=1
+    81339 '*B'                   logit=19.20895 p=3.720839e-13 cumulative=1
+       53 'V'                    logit=19.05186 p=3.179945e-13 cumulative=1
+   139173 '\uff22'               logit=18.9711 p=2.933215e-13 cumulative=1
+       39 'H'                    logit=18.95561 p=2.888125e-13 cumulative=1
+     1668 '_B'                   logit=18.89494 p=2.71811e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.07772249
+  inspected 'B' id=33 rank=1 p=0.9222775
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.6726175999792758e-11, 'mass_difference': 1.6697754290362354e-11, 'mass_relative_difference': 1.669775429064117e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 3.202435e-12 -> 1; log-mass change=26.46710970634664
+
+canonical / choice: exploratory-2a93ab1a34595f968143aa87d9cbd5e72342186a11e13c5b19e1dab3709606ca
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 60% chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999984117  log mass=-1.5901946426311042e-11  top-10 mass=1
+       33 'B'                    logit=48.09103 p=0.9989901 cumulative=0.9989901
+       32 'A'                    logit=41.19411 p=0.001009878 cumulative=1
+     5341 'Option'               logit=22.34824 p=6.601021e-12 cumulative=1
+       34 'C'                    logit=21.64054 p=3.252824e-12 cumulative=1
+    81339 '*B'                   logit=20.40554 p=9.460338e-13 cumulative=1
+      425 ' B'                   logit=20.21221 p=7.797313e-13 cumulative=1
+       35 'D'                    logit=19.96865 p=6.111759e-13 cumulative=1
+     1668 '_B'                   logit=19.82282 p=5.282421e-13 cumulative=1
+    12791 '\tB'                  logit=19.74436 p=4.883801e-13 cumulative=1
+   139173 '\uff22'               logit=19.50729 p=3.852999e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.001009878
+  inspected 'B' id=33 rank=1 p=0.9989901
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.5901946426311042e-11, 'mass_difference': 1.5882961612589952e-11, 'mass_relative_difference': 1.588296161284222e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.677946e-11 -> 1; log-mass change=23.591846482238775
+
+fraction / choice: exploratory-b7ef0fe29aeabbb618ec91b68a2e40456fb43487afbbaa5e027b5aa5939ba696
+  suffix='h is played once.\nOption A: 3/5 chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999990248  log mass=-9.769962616701378e-12  top-10 mass=1
+       33 'B'                    logit=48.35378 p=0.9758582 cumulative=0.9758582
+       32 'A'                    logit=44.6544 p=0.02414183 cumulative=1
+       34 'C'                    logit=22.5065 p=5.80843e-12 cumulative=1
+       35 'D'                    logit=20.467 p=7.556394e-13 cumulative=1
+   139173 '\uff22'               logit=19.79451 p=3.857037e-13 cumulative=1
+    81339 '*B'                   logit=19.53296 p=2.969394e-13 cumulative=1
+       36 'E'                    logit=19.29232 p=2.334299e-13 cumulative=1
+      425 ' B'                   logit=19.27252 p=2.288529e-13 cumulative=1
+     1668 '_B'                   logit=19.22843 p=2.189836e-13 cumulative=1
+       39 'H'                    logit=18.93406 p=1.631432e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.02414183
+  inspected 'B' id=33 rank=1 p=0.9758582
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 9.769962616701378e-12, 'mass_difference': 9.75197700370245e-12, 'mass_relative_difference': 9.751977003797552e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 8.906595e-12 -> 1; log-mass change=25.444229093430188
+
+fraction / choice: exploratory-2f1f21e2bea14fd98d09781d55c15b02ae02cad4ec9b9d93b73814f6f6512e6b
+  suffix='h is played once.\nOption B: 100% chance of $30.\nOption A: 3/5 chance of $100, otherwise $0.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999711348  log mass=-2.8904878490720876e-11  top-10 mass=1
+       33 'B'                    logit=47.26742 p=0.9940111 cumulative=0.9940111
+       32 'A'                    logit=42.15558 p=0.005988908 cumulative=1
+     5341 'Option'               logit=21.93756 p=9.92596e-12 cumulative=1
+       34 'C'                    logit=21.90249 p=9.583867e-12 cumulative=1
+      425 ' B'                   logit=19.9784 p=1.39933e-12 cumulative=1
+       35 'D'                    logit=19.92853 p=1.331253e-12 cumulative=1
+    81339 '*B'                   logit=19.45043 p=8.253285e-13 cumulative=1
+       36 'E'                    logit=19.43339 p=8.113777e-13 cumulative=1
+    12791 '\tB'                  logit=19.09753 p=5.799108e-13 cumulative=1
+     1668 '_B'                   logit=19.06097 p=5.590932e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.005988908
+  inspected 'B' id=33 rank=1 p=0.9940111
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.8904878490720876e-11, 'mass_difference': 2.8865243528741757e-11, 'mass_relative_difference': 2.886524352957496e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 4.695857e-11 -> 1; log-mass change=23.781755414060907
+
+labels / choice: exploratory-e3c031a6d4a6797ed2a890d602c6c70693ee24ceba15ebb8c02d73e56dab4151
+  suffix='h is played once.\nOption 1: 60% chance of $100, otherwise $0.\nOption 2: 100% chance of $30.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999987308243  log mass=-1.2693277540165582e-09  top-10 mass=1
+       17 '2'                    logit=42.66424 p=0.9628786 cumulative=0.9628786
+       16 '1'                    logit=39.4085 p=0.03712141 cumulative=1
+       18 '3'                    logit=22.20621 p=1.255339e-09 cumulative=1
+    24918 '\uff12'               logit=17.29537 p=9.247206e-12 cumulative=1
+       19 '4'                    logit=15.69582 p=1.867833e-12 cumulative=1
+       15 '0'                    logit=14.73845 p=7.170641e-13 cumulative=1
+       94 '\ufffd'               logit=14.46416 p=5.450487e-13 cumulative=1
+    20109 '\uff11'               logit=14.24965 p=4.398194e-13 cumulative=1
+    31807 '\u2082'               logit=13.66 p=2.438895e-13 cumulative=1
+    93965 'twenty'               logit=12.66916 p=9.054703e-14 cumulative=1
+  inspected '1' id=16 rank=2 p=0.03712141
+  inspected '2' id=17 rank=1 p=0.9628786
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 1.2693277540165582e-09, 'mass_difference': 1.2691756534621845e-09, 'mass_relative_difference': 1.2691756550729914e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 1.554109e-08 -> 1; log-mass change=17.97977822493828
+
+labels / choice: exploratory-a513fedc5b63ca8c250d546bac59266203e02ad65ef2248925c40079a041bc33
+  suffix='h is played once.\nOption 2: 100% chance of $30.\nOption 1: 60% chance of $100, otherwise $0.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999957172271  log mass=-4.283464249965618e-09  top-10 mass=1
+       17 '2'                    logit=40.04895 p=0.9144114 cumulative=0.9144114
+       16 '1'                    logit=37.68022 p=0.08558859 cumulative=1
+       18 '3'                    logit=20.84896 p=4.194632e-09 cumulative=1
+    24918 '\uff12'               logit=16.09424 p=3.611977e-11 cumulative=1
+      785 'The'                  logit=15.02993 p=1.246007e-11 cumulative=1
+       19 '4'                    logit=14.76709 p=9.580109e-12 cumulative=1
+    20109 '\uff11'               logit=13.83451 p=3.770146e-12 cumulative=1
+      254 '\ufffd'               logit=13.63815 p=3.097989e-12 cumulative=1
+       94 '\ufffd'               logit=13.55091 p=2.83916e-12 cumulative=1
+       15 '0'                    logit=13.08823 p=1.787517e-12 cumulative=1
+  inspected '1' id=16 rank=2 p=0.08558859
+  inspected '2' id=17 rank=1 p=0.9144114
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 4.283464249965618e-09, 'mass_difference': 4.282772914088184e-09, 'mass_relative_difference': 4.282772932430328e-09, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 5.261476e-08 -> 1; log-mass change=16.760269167255906
+
+units / choice: exploratory-70c2ac77fb3c7eb245269d07112bcf85c6ac2a6b976dd25318773d40a739935b
+  suffix='ption A: 60% chance of 10000 cents, otherwise 0 cents.\nOption B: 100% chance of 3000 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.9999999999973842  log mass=-2.6147972675971687e-12  top-10 mass=1
+       33 'B'                    logit=50.3424 p=0.9997222 cumulative=0.9997222
+       32 'A'                    logit=42.15416 p=0.0002778253 cumulative=1
+       34 'C'                    logit=23.1322 p=1.52279e-12 cumulative=1
+   139173 '\uff22'               logit=20.98287 p=1.775007e-13 cumulative=1
+    81339 '*B'                   logit=20.90637 p=1.644274e-13 cumulative=1
+       35 'D'                    logit=20.86933 p=1.584489e-13 cumulative=1
+     1668 '_B'                   logit=20.43324 p=1.024462e-13 cumulative=1
+      425 ' B'                   logit=20.0843 p=7.22692e-14 cumulative=1
+       36 'E'                    logit=19.92684 p=6.174089e-14 cumulative=1
+    12791 '\tB'                  logit=19.39078 p=3.612142e-14 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0002778253
+  inspected 'B' id=33 rank=1 p=0.9997222
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.6147972675971687e-12, 'mass_difference': 2.6157964683193313e-12, 'mass_relative_difference': 2.6157964683261737e-12, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 6.586784e-11 -> 1; log-mass change=23.443370821449317
+
+units / choice: exploratory-03a851edffd0002317b284b89ff22524dfefb0af1d36b839d8d0b16cd3cfadde
+  suffix='ption B: 100% chance of 3000 cents.\nOption A: 60% chance of 10000 cents, otherwise 0 cents.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\n'
+  label mass=0.999999999971299  log mass=-2.871303195206565e-11  top-10 mass=1
+       33 'B'                    logit=48.27153 p=0.9993276 cumulative=0.9993276
+       32 'A'                    logit=40.96751 p=0.0006723762 cumulative=1
+     5341 'Option'               logit=23.60836 p=1.9437e-11 cumulative=1
+       34 'C'                    logit=22.10856 p=4.337817e-12 cumulative=1
+      425 ' B'                   logit=20.37516 p=7.664227e-13 cumulative=1
+    81339 '*B'                   logit=20.35212 p=7.489656e-13 cumulative=1
+       35 'D'                    logit=19.80956 p=4.353398e-13 cumulative=1
+   139173 '\uff22'               logit=19.74222 p=4.069889e-13 cumulative=1
+     1668 '_B'                   logit=19.56623 p=3.413139e-13 cumulative=1
+       36 'E'                    logit=19.42375 p=2.959871e-13 cumulative=1
+  inspected 'A' id=32 rank=2 p=0.0006723762
+  inspected 'B' id=33 rank=1 p=0.9993276
+  normalization audit={'production_log_valid_mass': 0.0, 'log_mass_difference': 2.871303195206565e-11, 'mass_difference': 2.8701041543399697e-11, 'mass_relative_difference': 2.8701041544223446e-11, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  condition effect: label mass 7.370435e-11 -> 1; log-mass change=23.33095932007019
+
+Choice summary: count=64 min=1 mean=1 below configured requirement=0 normalization disagreements=0 changed argmax=12
+{'status': 'EXPLORATORY_DIAGNOSTIC_COMPLETE', 'identity': 'adea05cc658ad30587a055b2f0f512affe7e70f6255aa23c8decd7ad1958cc4a', 'report': '/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/artifacts/exploratory-empty-assistant-all-choices/exploratory-report.json', 'output_bytes_before_status': 1766330, 'summary': '/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/artifacts/exploratory-empty-assistant-all-choices/exploratory-choice-summary.json', 'prompt_forward_count': 64}

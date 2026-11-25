@@ -56,7 +56,7 @@ def _saved_record(reference, prompt_id):
     return obj["record"],file_hash(path)
 
 
-def prepare(root, reference, output, top_k, *, all_pilot_choices=False):
+def prepare(root, reference, output, top_k, *, all_pilot_choices=False, all_pilot_ce=False):
     """Check identities and choose inputs without importing Torch or loading assets."""
     require_step("collect.pilot-inference")
     root=Path(root).resolve(); reference=(root/reference).resolve(); output=(root/output).resolve()
@@ -91,7 +91,12 @@ def prepare(root, reference, output, top_k, *, all_pilot_choices=False):
             raise Blocked(f"Reference changed: {key}; iteration 1 must preserve baseline inputs")
     if complete["prompt_count"]!=len(records):
         raise Blocked("Reference completion does not cover the full selected pilot")
-    if all_pilot_choices:
+    if all_pilot_choices and all_pilot_ce:
+        raise ValueError("Choose one diagnostic scope")
+    if all_pilot_ce:
+        from y1.ce_diagnostic import select_all_ce
+        selected,selection=select_all_ce(records,identity["selection"])
+    elif all_pilot_choices:
         from y1.choice_validation import select_all_choices
         selected,selection=select_all_choices(records,identity["selection"])
     else:

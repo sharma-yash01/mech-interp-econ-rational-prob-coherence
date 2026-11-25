@@ -43,9 +43,11 @@ def validate_pair_sites(recipient, donor, max_length_difference, cross_frame=Fal
                 raise ValueError("Same-format donor exceeds token-length constraint")
 
 
-def wrap(tokenizer, prompt, mode, *, assistant_prefill="Answer:"):
+def wrap(tokenizer, prompt, mode, *, assistant_prefill="Answer:", history=None):
     if assistant_prefill not in ("Answer:",None):
         raise ValueError("Supported assistant prefixes are Answer: or an empty generation boundary")
+    if history and mode != "instruct":
+        raise ValueError("Joint histories require an instruct chat template")
     body=prompt["body"]
     if not body.endswith("\nAnswer:"):
         raise ValueError("Prompt must end immediately after Answer:")
@@ -57,16 +59,16 @@ def wrap(tokenizer, prompt, mode, *, assistant_prefill="Answer:"):
         return text,len(prefix)
     user=body[:-len("\nAnswer:")]
     if assistant_prefill is None:
-        messages=[{"role":"user","content":user}]
+        messages=list(history or [])+[{"role":"user","content":user}]
         text=tokenizer.apply_chat_template(messages,tokenize=False,add_generation_prompt=True)
         closed_user=tokenizer.apply_chat_template(messages,tokenize=False,add_generation_prompt=False)
-        if text.count(user)!=1 or not text.startswith(closed_user) or len(text)<=len(closed_user):
+        if not text.startswith(closed_user) or len(text)<=len(closed_user):
             raise ValueError("Chat template must append an explicit assistant-generation boundary")
-        return text,text.index(user)
-    text=tokenizer.apply_chat_template([{"role":"user","content":user},{"role":"assistant","content":"Answer:"}],tokenize=False,continue_final_message=True)
-    if text.count(user)!=1 or not text.endswith("Answer:"):
+        return text,text.rindex(user)
+    text=tokenizer.apply_chat_template(list(history or [])+[{"role":"user","content":user},{"role":"assistant","content":"Answer:"}],tokenize=False,continue_final_message=True)
+    if user not in text or not text.endswith("Answer:"):
         raise ValueError("Chat template cannot preserve exact body/prefill offsets")
-    return text,text.index(user)
+    return text,text.rindex(user)
 
 
 def label_ids(tokenizer, labels, leading_space, text=None):
@@ -100,8 +102,8 @@ def label_ids(tokenizer, labels, leading_space, text=None):
     return ids
 
 
-def tokenize(tokenizer, prompt, config, *, assistant_prefill="Answer:"):
-    text,start=wrap(tokenizer,prompt,config.chat_template,assistant_prefill=assistant_prefill)
+def tokenize(tokenizer, prompt, config, *, assistant_prefill="Answer:", history=None):
+    text,start=wrap(tokenizer,prompt,config.chat_template,assistant_prefill=assistant_prefill,history=history)
     encoded=tokenizer(text,add_special_tokens=False,return_offsets_mapping=True)
     offsets=[list(x) for x in encoded["offset_mapping"]]
     ids=encoded["input_ids"]
@@ -118,7 +120,7 @@ def tokenize(tokenizer, prompt, config, *, assistant_prefill="Answer:"):
     labels=label_ids(tokenizer,prompt["labels"],config.leading_space,text) if prompt["labels"] else []
     messages=None
     if config.chat_template=="instruct":
-        messages=[{"role":"user","content":prompt["body"][:-len("\nAnswer:")]}]
+        messages=list(history or [])+[{"role":"user","content":prompt["body"][:-len("\nAnswer:")]}]
         if assistant_prefill is not None:
             messages.append({"role":"assistant","content":assistant_prefill})
     result={"text":text,"messages":messages,"input_ids":ids,"attention_mask":[1]*len(ids),"offsets":offsets,"sites":sites,"answer_position":len(ids)-1,"body_start":start,"prefill_start":text.rfind("Answer:") if assistant_prefill is not None else None,"label_ids":labels}

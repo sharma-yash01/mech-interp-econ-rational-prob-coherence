@@ -1,0 +1,85 @@
+"""Shell launch contracts, without installs, CUDA, or study inference."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class LaunchScripts(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix='y1 launch test ')
+        self.addCleanup(self.tmp.cleanup)
+        path = Path(self.tmp.name)
+        self.log = path/'calls.jsonl'
+        self.fake = path/'python stub'
+        # bash stub records argv exactly (including paths with spaces), then
+        # consumes environment-validation stdin without executing its Python.
+        self.fake.write_text('''#!/usr/bin/env bash
+set -eu
+/usr/bin/env python3 -c 'import json,os,sys; open(os.environ["Y1_TEST_LOG"],"a").write(json.dumps(sys.argv[1:])+"\\n")' "$@"
+if [[ "${1:-}" == - ]]; then cat >/dev/null; fi
+if [[ "${1:-}" == scripts/run_sweep.py && "${2:-}" == check ]]; then
+    exit "${Y1_TEST_CHECK_EXIT:-0}"
+fi
+''')
+        self.fake.chmod(0o755)
+        self.env = {**os.environ, 'Y1_ROOT': str(ROOT), 'Y1_PYTHON': str(self.fake),
+                    'Y1_TEST_LOG': str(self.log), 'Y1_SWEEP_CONFIG': 'config/path with spaces.yaml'}
+
+    def run_script(self, name, *args):
+        return subprocess.run(['bash', str(ROOT/'scripts'/name), *args],
+                              env=self.env, cwd=self.tmp.name, capture_output=True, text=True)
+
+    def calls(self):
+        return [json.loads(line) for line in self.log.read_text().splitlines()] if self.log.exists() else []
+
+    def test_each_launcher_selects_only_its_own_phase(self):
+        for script, phase in [('run_behavioral_pilot.sh', 'pilot-inference'),
+                              ('run_rationality_profile.sh', 'profile-inference'),
+                              ('run_behavioral_train_validation.sh', 'train-validation-inference')]:
+            with self.subTest(script=script):
+                self.log.unlink(missing_ok=True)
+                result = self.run_script(script)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                commands = self.calls()
+                self.assertEqual(len(commands), 3)  # pip check, env audit, one phase
+                self.assertEqual(commands[-1][:5], ['-u', 'scripts/run_interruptible.py',
+                                 'scripts/run_sweep.py', 'collect', '--config'])
+                self.assertIn('config/path with spaces.yaml', commands[-1])
+                self.assertEqual(commands[-1][commands[-1].index('--phase')+1], phase)
+
+    def test_inputs_only_never_queries_models(self):
+        result = self.run_script('preflight_h100.sh', 'pilot-inference', '--inputs-only')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(self.calls()), 1)
+        self.assertEqual(self.calls()[0][:2], ['scripts/run_sweep.py', 'check'])
+
+    def test_failed_input_check_never_starts_model_preflight(self):
+        self.env['Y1_TEST_CHECK_EXIT'] = '2'
+        result = self.run_script('preflight_h100.sh', 'pilot-inference')
+        self.assertEqual(result.returncode, 2)
+        self.assertFalse(any('scripts/run_interruptible.py' in call for call in self.calls()))
+
+    def test_preflight_dispatches_no_collection(self):
+        result = self.run_script('preflight_h100.sh', 'pilot-inference')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('preflight', self.calls()[-1])
+        self.assertFalse(any('collect' in call for call in self.calls()))
+
+    def test_protected_or_unknown_phases_are_rejected_before_python(self):
+        for script in ('run_experiment.sh', 'preflight_h100.sh'):
+            for phase in ('test-inference', 'localization', 'all'):
+                self.assertEqual(self.run_script(script, phase).returncode, 2)
+        self.assertEqual(self.run_script('run_behavioral_pilot.sh', 'test-inference').returncode, 2)
+        self.assertEqual(self.calls(), [])
+
+    def test_help_does_not_install_or_query(self):
+        for script in ('bootstrap_h100.sh', 'preflight_h100.sh', 'run_experiment.sh',
+                       'run_behavioral_pilot.sh', 'run_rationality_profile.sh',
+                       'run_behavioral_train_validation.sh'):
+            self.assertEqual(self.run_script(script, '--help').returncode, 0)
+        self.assertEqual(self.calls(), [])

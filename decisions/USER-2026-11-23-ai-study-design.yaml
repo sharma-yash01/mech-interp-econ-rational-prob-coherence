@@ -1,0 +1,26 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-23'
+source: explicit user message in this workspace
+instruction: "Do steps 1 & 2, i don't think i need to do this myself, it can be AI-generated. adhere to context/proposal.md and other context where possible"
+checkpoint_approval: false
+configuration_authorization: true
+scope:
+  - Resolve and populate config/stimuli.yaml using proposal/PLAN requirements and explicit AI-selected coverage choices.
+  - Resolve config/joint/pilot-inference.yaml for the secondary pilot conversation arm.
+  - Perform local construction, coverage and tokenizer checks without model inference.
+resolved_design: ../plans/STUDY_DESIGN.md
+master_seed: 20261119
+pilot_policy:
+  group_by: problem_id
+  sequence_orders: [forward, reverse]
+  maximum_turns: 25
+  maximum_context_tokens: 8192
+preserved:
+  - All prescribed family totals, original answer grids, primary-analysis designation and scientific thresholds.
+  - Protected test inference restrictions, pilot-fit-dependent later construction and HUMAN checkpoints.
+  - Model-specific independent baselines and secondary history-condition reporting.
+not_claimed:
+  - HUMAN-2 freeze or any scientific gate approval.
+  - Budget instrument power, actual model-format acceptance or GPU acceptance.
+  - Completion of profile/train-validation history policies or later analysis pipelines.

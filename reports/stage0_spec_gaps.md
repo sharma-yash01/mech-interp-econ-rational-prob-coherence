@@ -1,3 +1,28 @@
+> 2026-11-23 AI-design resolution: full Step 1a templates/families/coverage and
+> the pilot joint policy are populated under the user's explicit authorization.
+> See `../plans/STUDY_DESIGN.md` and current `reports/readiness/sweep-local.json`.
+> Historical empty-design/pilot-policy blockers below are superseded. Scientific
+> power, fitting, later history policies and analysis acceptance are separate.
+>
+> 2026-11-23 superseding update: Qwen14B is configured as the additional screen
+> entry; all six named proposal checkpoints are mandatory in `full-sweep.yaml`.
+> Cloud rehearsal configs were replaced with local-only configs. Missing model
+> assets, study design, scientific history policies and later analysis remain
+> blockers. See `reports/readiness/sweep-local.json` and `../plans/CLOUD_STARTUP.md`.
+>
+> 2026-11-23 cloud configuration update: master_seed=20261119, the primary Qwen7B
+> revision/tokenizer, and study-pilot H100 runtime fields are populated. Templates,
+> family coverage and additional screen-model selection remain unresolved.
+> `../plans/CLOUD_STARTUP.md` provides the separate eight-problem independent/joint
+> rehearsal. Its checks do not establish full-study readiness.
+>
+> 2026-11-23 update: the original-scorer-repository requirement below is historical
+> and superseded by the November 19 amendment. Study-owned scorers, joint collection,
+> dense component recording and exploratory search now exist. Current implementation
+> scope and outstanding acceptance are in `../plans/V14_LOCAL_AND_H100.md` and
+> `reports/readiness/full-suite.json`. Historical evidence below retains its original
+> scope; it must not be read as acceptance of the new code.
+
 # Stage 0 unresolved settings
 
 Latest continuation: independent CPU/MPS exploratory collection, early residual

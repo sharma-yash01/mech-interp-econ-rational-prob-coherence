@@ -34,6 +34,8 @@ def prepare_trajectories(records, encodings, candidates, tokenizer, model_config
                 "answer_position":encoding["answer_position"],"body_start":encoding["body_start"],
                 "prefill_start":encoding["prefill_start"],"rendered_text":text,
                 "run_id":run_id,"candidate_id":candidate_id,"candidate_prefix_length":prefix_length,
+                "trajectory_kind":"prompt" if candidate_id is None else "answer_candidate",
+                "candidate_text":next((t["candidate"] for t in menus if t["id"]==candidate_id),None),
                 "continuation_tokenization":CONTINUATION_TOKENIZATION,
                 "intervention_id":None,"condition":run.context_mode,"sequestered":True}
     return metadata,per_prompt
@@ -113,3 +115,16 @@ class ResidualSession:
             if cap is not None:
                 logits=torch.tanh(logits/cap)*cap
         return summarize(logits,encoding["label_ids"])
+
+
+def capture_answer_candidates(model,session,prompt_id,menus,device):
+    """Record appended single-label candidates after scoring the prompt logits.
+
+    This does not generate or rescore the choice. Every permitted continuation
+    is retained so the selected and tied answers remain explicitly joinable.
+    """
+    import torch
+    for trajectory in menus:
+        with session.capture(prompt_id,trajectory['id']),torch.inference_mode():
+            ids=torch.tensor([trajectory['input_ids']],device=device)
+            model(input_ids=ids,attention_mask=torch.ones_like(ids),use_cache=False)

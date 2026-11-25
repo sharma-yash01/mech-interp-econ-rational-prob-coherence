@@ -1,0 +1,23 @@
+Exploratory diagnostic: 03bd1509cb94e51a5c86b6d369e094e4947f0186792fbdeaa0640f230087f4c7
+Rule: lexicographically first existing dependency-unit ID; first canonical forward A/B prompt by (problem_id, template, id); matched numeric forward and linked CE with the same problem/template
+  exploratory-4fb04f32d4a7850635ca56027ae01f45907e5f32553a0da1555b3df1300f7ddd  canonical / forward / choice
+  exploratory-df34526e8dd276897fc38b49feb2a70db74f4d1d4ce2347ca87df558d957ee3f  labels / forward / choice
+  exploratory-1f4c55e309522fdb26ade67d5fafd65946ad38cb7941a9d90f695e2054ee6f6f  canonical / forward / CE prefix
+Loading Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28 on mps/float32; three forwards, capture off
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:04<00:13,  4.56s/it]Loading checkpoint shards:  50%|█████     | 2/4 [00:09<00:09,  4.95s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:15<00:05,  5.29s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:22<00:00,  5.95s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:22<00:00,  5.61s/it]
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/scripts/step02_behavior.py", line 10, in <module>
+    raise SystemExit(main("collect"))
+                     ~~~~^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/y1/cli.py", line 72, in main
+    result=from_arguments(args)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/y1/diagnostics.py", line 265, in from_arguments
+    return execute(args.root,args.reference_run,args.output_path,
+                   top_k=10 if args.top_k is None else args.top_k,plan_only=args.diagnostic_plan_only)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/y1/diagnostics.py", line 203, in execute
+    diagnostic=vocabulary_diagnostic(logits,tokenizer,encoding["label_ids"],first_ids,top_k,
+                                      atol=run.readout_atol,rtol=run.readout_rtol)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/y1/readout/choice.py", line 54, in vocabulary_diagnostic
+    scores=logits.detach().to(device="cpu",dtype=torch.float64)
+TypeError: Cannot convert a float64 Tensor to MPS as the MPS framework doesn't support float64. Please use float32 instead.

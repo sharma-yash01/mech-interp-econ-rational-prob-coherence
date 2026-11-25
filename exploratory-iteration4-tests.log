@@ -1,0 +1,11 @@
+test_all_frames_offsets_and_label_ids_preserved (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_all_frames_offsets_and_label_ids_preserved) ... ok
+test_answer_text_inside_user_is_not_misreported_as_prefill (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_answer_text_inside_user_is_not_misreported_as_prefill) ... ok
+test_cli_condition_is_explicit_and_unavailable_to_spacing_audit (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_cli_condition_is_explicit_and_unavailable_to_spacing_audit) ... ok
+test_explicit_decision_and_bare_instruct_configuration_required (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_explicit_decision_and_bare_instruct_configuration_required) ... ok
+test_missing_boundary_base_mode_and_extra_context_change_fail (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_missing_boundary_base_mode_and_extra_context_change_fail) ... ok
+test_three_forwards_new_identity_and_condition_effect_report (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_three_forwards_new_identity_and_condition_effect_report) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.188s
+
+OK

@@ -1,11 +1,10 @@
-# Unresolved fields intentionally block model loading. Resolve against pinned checkpoint.
 name: llama-3.1-8b-instruct
 hf_id: meta-llama/Llama-3.1-8B-Instruct
+revision: 0e9e39f249a16976918f6564b8830bc894c89659
+tokenizer_revision: 0e9e39f249a16976918f6564b8830bc894c89659
 architecture: llama
-revision: null
-tokenizer_revision: null
 chat_template: instruct
-leading_space: null
+leading_space: false
 label_sets:
   binary:
   - A
@@ -17,7 +16,17 @@ label_sets:
   - A
   - B
   - C
-verified_label_ids: {}
+verified_label_ids:
+  binary:
+  - 32
+  - 33
+  numeric:
+  - 16
+  - 17
+  ternary:
+  - 32
+  - 33
+  - 34
 n_layers: 32
 d_model: 4096
 n_heads: 32

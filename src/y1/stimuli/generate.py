@@ -27,7 +27,7 @@ def generate(config):
             keys=sorted(stratum.levels)
             if math.prod(len(stratum.levels[k]) for k in keys)>1_000_000:
                 raise ValueError("Explicit candidate space exceeds engineering bound; partition into smaller strata")
-            candidates=list(itertools.product(*(stratum.levels[k] for k in keys)))
+            candidates=stratum.candidates.copy() if stratum.candidates else list(itertools.product(*(stratum.levels[k] for k in keys)))
             rng.shuffle(candidates)
             accepted=0
             for attempt in range(family.max_attempts_per_stratum):
@@ -35,11 +35,13 @@ def generate(config):
                 if attempt>=len(candidates) and not stratum.continuous: break
                 item_seed=derived_seed(seed,attempt)
                 irng=random.Random(item_seed)
-                params={**stratum.fixed,**dict(zip(keys,candidates[attempt%len(candidates)])),**{k:irng.uniform(*bounds) for k,bounds in sorted(stratum.continuous.items())}}
+                selected=candidates[attempt%len(candidates)]
+                params={**stratum.fixed,**(selected if stratum.candidates else dict(zip(keys,selected))),**{k:irng.uniform(*bounds) for k,bounds in sorted(stratum.continuous.items())}}
                 record={"invocation_id":invocation_id,"family":family.name,"set_id":family.set_id,"stratum":stratum.id,"family_seed":seed,"item_seed":item_seed,"attempt":attempt,"params":params}
                 record["id"]=digest(record)
                 try:
                     items,relations=construct(family.name,params)
+                    validate_constraints(stratum.constraints,items)
                     if config.purpose=="exploratory":
                         relations={**relations,"analysis":"exploratory"}
                     formal_hash=digest([family.name,items])
@@ -55,6 +57,28 @@ def generate(config):
                 ledger.append(record)
             coverage.append({"set_id":family.set_id,"stratum":stratum.id,"required":stratum.quota,"realized":accepted,"complete":accepted==stratum.quota})
     return {"invocation":invocation,"invocation_id":invocation_id,"ledger":ledger,"problems":problems,"coverage":coverage}
+
+
+def validate_constraints(constraints, items):
+    """Check declared strata on the actual rounded quantities shown to the model."""
+    from fractions import Fraction as F
+    if not constraints: return
+    item=items[0]
+    values=list(map(F,item['rounded']))
+    if 'return_ratio' in constraints:
+        lo,hi=map(lambda x:F(str(x)),constraints['return_ratio'])
+        ratio=values[0]/values[1]
+        if not lo <= ratio < hi and not (hi == 10 and ratio == hi):
+            raise ValueError('Rounded return ratio outside declared bin')
+    if 'price_order' in constraints:
+        order=constraints['price_order']
+        if sorted(order) != list(range(len(values))) or not all(values[a] < values[b] for a,b in zip(order,order[1:])):
+            raise ValueError('Rounded prices violate declared strict ordering')
+    if 'price_spread' in constraints:
+        lo,hi=map(lambda x:F(str(x)),constraints['price_spread'])
+        spread=max(values)/min(values)
+        if not lo <= spread < hi and not (hi == 10 and spread == hi):
+            raise ValueError('Rounded price spread outside declared bin')
 
 
 def build(config, output, gates=None):
@@ -76,7 +100,7 @@ def build(config, output, gates=None):
         if gates is None: raise ValueError("Study generation requires config/gates.yaml")
         from y1.stimuli.audit import audit
         try:
-            acceptance=audit(result["problems"],gates)
+            acceptance=audit(result["problems"],gates,config=config)
         except ValueError as exc:
             write_json(output/"construction_acceptance.json",{"status":"FAIL","reason":str(exc)})
             raise

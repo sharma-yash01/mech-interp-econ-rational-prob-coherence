@@ -3,7 +3,7 @@ from pathlib import Path
 from copy import deepcopy
 from typing import Literal
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serializer
 
 
 # Execution switches: edit here, then invoke the corresponding CLI command.
@@ -39,7 +39,7 @@ ENABLED_STEPS: dict[str, bool] = {
 # Resolve DEF-19 here with 1–3 distinct model YAML paths under config/models/.
 # Each selected checkpoint must be an additional open-weight 7B–20B instruct model.
 # No model choice or successful scorer verification is inferred from a switch.
-ADDITIONAL_MODEL_CONFIGS: tuple[str, ...] = ()
+ADDITIONAL_MODEL_CONFIGS: tuple[str, ...] = ("config/models/qwen2.5-14b-instruct.yaml",)
 
 
 def require_step(name):
@@ -97,10 +97,31 @@ class Stratum(Strict):
     varies: list[str]
     held_fixed: list[str]
     exclusions: list[str]
+    # Explicit correlated parameter rows preserve algebraic matches/sweeps.
+    candidates: list[dict] = Field(default_factory=list)
+    # Rounded continuous-budget acceptance, declared in the scientific config.
+    constraints: dict = Field(default_factory=dict)
+
+    @model_serializer(mode='wrap')
+    def preserve_old_design(self, handler):
+        value = handler(self)
+        for key in ('candidates', 'constraints'):
+            if not value[key]: value.pop(key)
+        return value
 
     @model_validator(mode="after")
     def validate_domains(self):
         keys = list(self.levels) + list(self.continuous) + list(self.fixed)
+        if self.candidates:
+            if self.levels or self.continuous:
+                raise ValueError('Correlated rows cannot mix with independent factor draws')
+            row_keys = set(self.candidates[0])
+            if any(set(row) != row_keys for row in self.candidates) or row_keys & set(self.fixed):
+                raise ValueError('Correlated rows must share disjoint parameter keys')
+            if len(self.candidates) < self.quota:
+                raise ValueError('Fewer declared candidate rows than the quota')
+        if not set(self.constraints) <= {'return_ratio', 'price_order', 'price_spread'}:
+            raise ValueError('Unknown construction constraint')
         if len(set(keys)) != len(keys):
             raise ValueError("Overlapping parameter domains")
         if any(not values for values in self.levels.values()):
@@ -141,6 +162,13 @@ class StimuliConfig(Strict):
     frames: list[Literal["canonical", "units", "fraction", "labels"]]
     orders: list[Literal["forward", "reverse"]]
     families: list[Family]
+    construction_checks: dict = Field(default_factory=dict)
+
+    @model_serializer(mode='wrap')
+    def preserve_old_checks(self,handler):
+        value=handler(self)
+        if not value['construction_checks']: value.pop('construction_checks')
+        return value
 
     @model_validator(mode="after")
     def complete(self):
@@ -150,6 +178,8 @@ class StimuliConfig(Strict):
             if len(set(vals)) != len(vals):
                 raise ValueError("Duplicate design identifiers")
         if self.purpose == "study":
+            if not self.construction_checks:
+                raise ValueError('Study requires explicit construction coverage checks')
             if len(self.templates) != 3 or set(self.frames) != {"canonical", "units", "fraction", "labels"} or len(self.orders) != 2:
                 raise ValueError("Study requires three resolved templates, four frames and both orders")
             if any(f.split == "fixture" for f in self.families):
@@ -220,6 +250,15 @@ class RunConfig(Strict):
     minimum_free_memory_bytes: int | None = Field(default=None, gt=0)
     readout_atol: float | None = Field(default=None, ge=0)
     readout_rtol: float | None = Field(default=None, ge=0)
+    response_protocol: Literal["legacy", "empty_assistant_ce_codes_v1"] = "legacy"
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_identity(self, handler):
+        value=handler(self)
+        # Old resolved configs/identities predate this field; retain exact replay.
+        if self.response_protocol=="legacy":
+            value.pop("response_protocol",None)
+        return value
 
     @model_validator(mode="after")
     def compatible(self):
@@ -283,7 +322,7 @@ def _yaml_value(text):
         raise ValueError(f"Invalid configuration YAML: {exc}") from exc
 
 
-def resolve_run(config_path=None, overrides=None, dotted=(), *, defaults=None):
+def resolve_run(config_path=None, overrides=None, dotted=(), *, defaults=None, runtime_profile=None):
     """Resolve without reading study inputs, importing models or creating outputs.
 
     Dotted overrides win over ordinary CLI flags; duplicate/overlapping dotted
@@ -300,6 +339,13 @@ def resolve_run(config_path=None, overrides=None, dotted=(), *, defaults=None):
             raise ValueError("Experiment configuration must be a mapping")
         value = _merge(value, document)
         provenance["file"] = {"path": str(path), "sha256": file_hash(path)}
+    if runtime_profile is not None:
+        profile = Path(runtime_profile)
+        document = _yaml_value(profile.read_text())
+        if not isinstance(document, dict): raise ValueError("Runtime profile must be a mapping")
+        value = _merge(value, document)
+        provenance["runtime_profile"] = {"path": str(profile), "sha256": file_hash(profile)}
+        provenance["precedence"] = ["python", "file", "runtime_profile", "cli", "dotted"]
     value = _merge(value, overrides or {})
     patch = {}
     paths = []
@@ -328,6 +374,8 @@ def resolve_run(config_path=None, overrides=None, dotted=(), *, defaults=None):
 def add_collection_arguments(parser):
     import argparse
     parser.add_argument("--config", type=Path)
+    parser.add_argument("--runtime-profile", type=Path)
+    parser.add_argument("--adaptive-config", type=Path, help="Exploratory finite-grid controller configuration")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--print-config", action="store_true")
     mode.add_argument("--preflight", action="store_true")
@@ -336,6 +384,8 @@ def add_collection_arguments(parser):
                       help="Three prompt-only forwards bound to a completed exploratory pilot")
     mode.add_argument("--audit-label-spacing", action="store_true",
                       help="Tokenizer-only bare/leading-space audit; no model weights or inference")
+    mode.add_argument("--diagnose-ce-single-token", action="store_true",
+                      help="All CE items in the authorized pilot, with one-token amount codes")
     parser.add_argument("--reference-run", type=Path,
                         help="Completed pilot directory for either diagnostic mode")
     parser.add_argument("--diagnostic-plan-only", action="store_true",
@@ -353,6 +403,7 @@ def add_collection_arguments(parser):
               "context_mode": str, "sequence_manifest": str, "precision": str,
               "dependency_lock_path": str}
     fields.update(purpose=str, subset_count=int, subset_seed=int,
+                  response_protocol=str,
                   minimum_free_memory_bytes=int, readout_atol=float, readout_rtol=float)
     for field, kind in fields.items():
         parser.add_argument("--"+field.replace("_", "-"), type=kind, default=argparse.SUPPRESS)
@@ -361,7 +412,7 @@ def add_collection_arguments(parser):
 
 def run_from_arguments(args):
     overrides = {key: value for key, value in vars(args).items() if key in RunConfig.model_fields}
-    return resolve_run(args.config, overrides, args.dotted)
+    return resolve_run(args.config, overrides, args.dotted, runtime_profile=args.runtime_profile)
 
 
 def load(path, schema):

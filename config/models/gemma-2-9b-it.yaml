@@ -1,11 +1,10 @@
-# Unresolved fields intentionally block model loading. Resolve against pinned checkpoint.
 name: gemma-2-9b-it
 hf_id: google/gemma-2-9b-it
+revision: 11c9b309abf73637e4b6f9a3fa1e92e615547819
+tokenizer_revision: 11c9b309abf73637e4b6f9a3fa1e92e615547819
 architecture: gemma2
-revision: null
-tokenizer_revision: null
 chat_template: instruct
-leading_space: null
+leading_space: false
 label_sets:
   binary:
   - A
@@ -17,7 +16,17 @@ label_sets:
   - A
   - B
   - C
-verified_label_ids: {}
+verified_label_ids:
+  binary:
+  - 235280
+  - 235305
+  numeric:
+  - 235274
+  - 235284
+  ternary:
+  - 235280
+  - 235305
+  - 235288
 n_layers: 42
 d_model: 3584
 n_heads: 16

@@ -1,0 +1,64 @@
+# All six distinct checkpoints explicitly named in proposal section 4.
+# Qwen14B participates in both the behavioral screen and scale sweep; collect once.
+# Joint policies must contain the resolved scientific history design before launch.
+schema_version: 1
+scope: proposal_behavioral_sweep
+study_design: config/stimuli.yaml
+run_template: config/experiment/stage0.yaml
+runtime_profile: config/runtime/h100.yaml
+output_path: artifacts/full-sweep
+models:
+- id: qwen2.5-1.5b-instruct
+  model_config_path: config/models/qwen2.5-1.5b-instruct.yaml
+  roles:
+  - scale
+- id: qwen2.5-3b-instruct
+  model_config_path: config/models/qwen2.5-3b-instruct.yaml
+  roles:
+  - scale
+- id: qwen2.5-7b-instruct
+  model_config_path: config/models/qwen2.5-7b-instruct.yaml
+  roles:
+  - screen
+  - scale
+  - primary_candidate
+- id: qwen2.5-14b-instruct
+  model_config_path: config/models/qwen2.5-14b-instruct.yaml
+  roles:
+  - screen
+  - scale
+- id: gemma-2-9b-it
+  model_config_path: config/models/gemma-2-9b-it.yaml
+  roles:
+  - screen
+  - replication_candidate
+- id: llama-3.1-8b-instruct
+  model_config_path: config/models/llama-3.1-8b-instruct.yaml
+  roles:
+  - screen
+  - replication_candidate
+phases:
+- name: pilot-inference
+  split_manifest: null
+  joint_policy: config/joint/pilot-inference.yaml
+- name: profile-inference
+  split_manifest: null
+  joint_policy: config/joint/profile-inference.yaml
+- name: train-validation-inference
+  split_manifest: artifacts/full-sweep/{model}/pairs/splits.json
+  joint_policy: config/joint/train-validation-inference.yaml
+conditions:
+- independent
+- joint
+required_families:
+- gain
+- mixed_loss
+- dominance
+- preference_reversal
+- independence_ratio
+- independence_consequence
+- transitivity
+- decoy
+- afriat
+- seu
+- belief
