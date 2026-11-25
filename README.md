@@ -189,3 +189,11 @@ no automatic scientific-gate crossing or small-run fallback exists. Rehearsals
 use only `exploratory-local-*` configs locally. Run `run_sweep.py check` before
 upload to see unresolved metadata/design/history prerequisites. Collection
 orchestration is not completion of the later scientific analysis pipeline.
+
+For USC CARC, submit `scripts/launch/carc_collection.slurm` from this package root
+with your account and GPU resources. It loads modules, bootstraps the environment,
+checks inputs and runs all six models in both conditions; the default phase is the
+behavioral pilot. See [CARC commands and monitoring](../plans/RUN_CARC.md).
+`--phase` selects an eligible phase; `--all` requires all three collection phases
+ready before any inference. Later policies/splits remain unresolved, so use the
+default pilot now. Stage sibling packages/contracts and stimulus artifacts first.

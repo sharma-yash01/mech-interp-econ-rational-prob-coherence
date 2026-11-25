@@ -17,9 +17,11 @@ def main():
     p.add_argument('--config', default='config/experiment/full-sweep.yaml')
     p.add_argument('--phase', choices=['pilot-inference', 'profile-inference', 'train-validation-inference'])
     p.add_argument('--output', type=Path)
+    p.add_argument('--target', action='store_true', help='check: include target lock and phase eligibility; no model forwards')
     p.add_argument('--offline', action='store_true', help='Resolve tokenizer metadata only from the local HF cache')
     p.add_argument('--leading-space', choices=['true', 'false'])
     a = p.parse_args()
+    if a.target and a.action != 'check': p.error('--target requires check')
     if a.action in {'collect', 'preflight'} and not a.phase: p.error(a.action+' requires an explicit --phase; never crosses stage gates')
     if a.action == 'resolve-models' and a.leading_space is None: p.error('resolve-models requires explicit --leading-space')
     if a.action != 'resolve-models' and (a.offline or a.leading_space is not None): p.error('Metadata flags require resolve-models')
@@ -29,7 +31,7 @@ def main():
             expanded = jobs(a.root, sweep, a.phase)
             result = {'status': 'PLAN_ONLY', 'scope': sweep.scope, 'job_count': len(expanded),
                       'jobs': [{**j, 'run': j['run'].model_dump()} for j in expanded]}
-        elif a.action == 'check': result = inspect(a.root, sweep, a.phase)
+        elif a.action == 'check': result = inspect(a.root, sweep, a.phase, target=a.target)
         elif a.action == 'resolve-models': result = resolve_models(a.root, sweep, leading_space=a.leading_space == 'true', offline=a.offline)
         elif a.action == 'preflight': result = preflight(a.root, sweep, a.phase)
         else: result = execute(a.root, sweep, a.phase)
