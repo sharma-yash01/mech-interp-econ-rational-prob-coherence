@@ -1,0 +1,24 @@
+# Complete current pilot: 64 choices + 8 CE menus. Run matching preflight first.
+batch_size: 1
+candidate_batch_size: 1
+capture: 'off'
+context_mode: independent
+dependency_lock_path: requirements/macos-arm64.lock
+device: mps
+minimum_free_memory_bytes: 2147483648
+model_config_path: config/models/exploratory-qwen2.5-7b-instruct.yaml
+output_path: artifacts/exploratory-main-path-validation
+phase: pilot-inference
+precision: float32
+purpose: exploratory
+readout_atol: 1.0e-05
+readout_rtol: 1.0e-05
+recording: {}
+schema_version: 1
+sequence_manifest: null
+split_manifest: null
+stimuli_path: artifacts/exploratory-m1-gains
+subset_count: 8
+subset_seed: 43
+response_protocol: empty_assistant_ce_codes_v1
+resume: true

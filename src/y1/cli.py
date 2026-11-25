@@ -67,20 +67,41 @@ def main(step):
             write_json(args.root/"reports/stimuli_coverage.json",read_json(args.output/"stimuli_coverage.json"))
             result={"problems":len(result["problems"]),"coverage":result["coverage"]}
         else:
+            if args.diagnose_ce_single_token:
+                from y1.ce_diagnostic import from_arguments
+                result=from_arguments(args)
+                print(result)
+                return 0
+            if args.audit_label_spacing:
+                from y1.tokenizer_audit import from_arguments
+                result=from_arguments(args)
+                print(result)
+                return 0
+            if args.diagnose_next_token:
+                from y1.diagnostics import from_arguments
+                result=from_arguments(args)
+                print(result)
+                return 0
+            if args.reference_run is not None or args.diagnostic_plan_only or args.top_k is not None or args.assistant_prefill is not None or args.all_pilot_choices:
+                raise ValueError("Diagnostic arguments require --diagnose-next-token, --audit-label-spacing or --diagnose-ce-single-token")
             run, provenance = run_from_arguments(args)
             require_step(f"collect.{run.phase}")
             if args.print_config:
                 import yaml
                 print(yaml.safe_dump(run.model_dump(mode="json"), sort_keys=True), end="")
                 return 0
-            from y1.collection import execute
-            result=execute(args.root,run,args.preflight,args.dry_run,provenance=provenance)
+            if args.adaptive_config:
+                from y1.adaptive import execute as adaptive_execute
+                result=adaptive_execute(args.root,run,args.adaptive_config,preflight=args.preflight,dry_run=args.dry_run)
+            else:
+                from y1.collection import execute
+                result=execute(args.root,run,args.preflight,args.dry_run,provenance=provenance)
         if step=="setup": print({"status":result["status"],"unresolved_checks":len(result["gaps"]),"report":str(args.root/"reports/setup.json")})
         else: print(result)
         if result.get("status")=="BLOCKED": return 2
         return 0
     except (Blocked,ValueError,FileNotFoundError) as exc:
         print(f"BLOCKED: {exc}",file=sys.stderr)
-        if step=="collect":
+        if step=="collect" and not (args.diagnose_next_token or args.audit_label_spacing or args.diagnose_ce_single_token):
             write_json(args.root/"reports/collection_failure.json",{"status":"BLOCKED","reason":str(exc)})
         return 2

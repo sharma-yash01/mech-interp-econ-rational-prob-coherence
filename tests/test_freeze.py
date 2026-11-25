@@ -62,9 +62,12 @@ class Protections(unittest.TestCase):
             store.path("p").write_text('{"id":"p","sha256":"wrong","record":{}}')
             with self.assertRaises(ValueError):store.get("p")
 
-    def test_real_config_is_explicitly_unresolved(self):
+    def test_real_config_is_resolved_and_missing_design_still_fails(self):
         root=Path(__file__).parents[1]
-        with self.assertRaises(ValueError):load(root/"config/stimuli.yaml",StimuliConfig)
+        resolved=load(root/"config/stimuli.yaml",StimuliConfig)
+        self.assertEqual(resolved.purpose,'study')
+        missing=resolved.model_dump();missing['families']=[]
+        with self.assertRaises(ValueError):StimuliConfig.model_validate(missing)
         import yaml
         gates=yaml.safe_load((root/"config/gates.yaml").read_text())
         validate_gates(gates,root/"config/gates.schema.json")

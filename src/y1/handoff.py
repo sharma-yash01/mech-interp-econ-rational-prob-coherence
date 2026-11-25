@@ -203,7 +203,7 @@ def export_exploratory_run(output, run, model_config, identity, rows, score_file
         for name in sorted(shards): reference(name,"tensor_shard")
         for b in session.boundaries:
             layer=int(b.name.split(".")[1]) if b.name.startswith("layer.") else None
-            sites.append({"name":b.name,"component":"residual","layer":layer,
+            sites.append({"name":b.name,"component":getattr(b,"component","residual"),"layer":layer,
                 "hook":b.module+":"+b.when,"operation":"activation at declared module input/output",
                 "normalization":b.normalization,"scaling":"as emitted by the exact pinned model",
                 "compute_dtype":run.precision,"storage_dtype":run.recording.storage_dtype,
@@ -214,8 +214,8 @@ def export_exploratory_run(output, run, model_config, identity, rows, score_file
         "condition":"independent","analysis":"exploratory","phase":run.phase,
         "expected_units":list(units),"completed_units":list(units),
         "unit_splits":{key:value["split"] for key,value in units.items()},"status":"complete",
-        "requested_components":["residual"] if session else [],
-        "captured_components":["residual"] if session else [],
+        "requested_components":run.recording.components if session else [],
+        "captured_components":run.recording.components if session else [],
         "requested_trajectories":trajectories,"captured_trajectories":trajectories,
         "sites":sites,"behavioral_fits":"pending","early_archives_sequestered":True,
         "artifacts":artifacts})

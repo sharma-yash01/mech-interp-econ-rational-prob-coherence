@@ -57,7 +57,7 @@ class ExecutionConfig(unittest.TestCase):
             with self.assertRaisesRegex(Blocked, "ADDITIONAL_MODEL_CONFIGS"):
                 config.stage0_requirements(directory)
 
-    def test_no_human0_file_needed_but_original_scorer_is_required(self):
+    def test_study_owned_scorer_replaces_obsolete_vendor_requirement(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             path = root/"config/models/extra.yaml"
@@ -67,8 +67,9 @@ class ExecutionConfig(unittest.TestCase):
                                     model_dump=lambda: {"hf_id": "fixture/instruct"})
             with patch.object(config, "ADDITIONAL_MODEL_CONFIGS", ("config/models/extra.yaml",)), \
                     patch.object(config, "load", return_value=model):
-                with self.assertRaisesRegex(Blocked, "original andrews_scorers.py"):
-                    config.stage0_requirements(root)
+                owned = config.stage0_requirements(root)
+                self.assertEqual(owned["scorer"]["implementation"], "study_owned")
+                self.assertFalse(owned["scorer"]["template_runtime_dependency"])
                 with patch("y1.profile.vendor.verify", return_value={"sha256": "fixture"}) as verify:
                     result = config.stage0_requirements(root)
                     verify.assert_called_once_with(root.resolve())

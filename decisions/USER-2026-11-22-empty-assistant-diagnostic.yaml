@@ -1,0 +1,22 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-22'
+source: explicit user instruction in this workspace
+instruction: 'Make the corresponding prompt changes as laid out in iteration 4. BE CONCISE where possible. OUTPUT TESTING COMMANDS using "nohup" after'
+checkpoint_approval: false
+diagnostic_variant: empty_assistant
+implementation_authorized: true
+user_run_authorized: true
+production_adoption_authorized: false
+scope:
+  plan: ../plans/v1.3-plan.md, iteration 4
+  eligible_inputs: same three existing pilot prompts selected by iteration 1
+  change: 'remove assistant Answer: prefill and use pinned tokenizer add_generation_prompt boundary'
+  retained: 'original user question without final Answer: line, system context, bare label IDs, model revision, MPS/float32 baseline runtime'
+  capture: 'off'
+  model_forwards: prompt_only
+  free_generation: false
+  numerical_scoring: first_token_inspection_only
+  comparison: 'original Answer: baseline with original artifacts preserved'
+  def4_exception: diagnostic variant only; no production or frozen convention is changed
+  next_step: review three-prompt results before any broader confirmation or adoption

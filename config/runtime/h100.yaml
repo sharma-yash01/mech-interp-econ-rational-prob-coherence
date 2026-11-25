@@ -1,0 +1,10 @@
+# Execution overrides; merge with a resolved RunConfig using --set/CLI.
+# One visible NVIDIA GPU. Acceptance remains pending until target preflight.
+device: cuda:0
+precision: bfloat16
+batch_size: 1
+candidate_batch_size: 1
+minimum_free_memory_bytes: 2147483648
+readout_atol: 0.00001
+readout_rtol: 0.00001
+dependency_lock_path: requirements/linux-nvidia.lock

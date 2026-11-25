@@ -281,7 +281,9 @@ def profiles(root, config, gates):
     results = []
     for group, items in sorted(groups.items()):
         kind, dataset, form = group
-        for metric in {"afriat": ["ccei", "garp", "mpi"], "seu": ["seu"], "belief": ["dutch_book"]}[kind]:
+        metrics = {"afriat": ["ccei", "garp", "mpi"], "seu": ["seu"], "belief": ["dutch_book"]}[kind]
+        if kind == "seu" and form == "stated": metrics = metrics + ["objective_eu"]
+        for metric in metrics:
             identifier = ":".join([kind, dataset, form, metric])
             seed = int(digest([config["seed"], identifier])[:16], 16)
             value = index_distribution(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
@@ -305,7 +307,7 @@ def profiles(root, config, gates):
     passed = coherent["modal"] >= gates["profile"]["coherence_precondition"]["ccei_min"] and coherent["modal"] > coherent["random_p95"]
     emit(root, "C2.coherence", config["model"], "PASS" if passed else "FAIL", "coherent" if passed else "descriptive_fit", coherent,
          gates["profile"]["coherence_precondition"], step=2, statistic=float(coherent["modal"]))
-    return {"status": "PROFILE_WRITTEN_WITH_UNRESOLVED_COMPARISON", "coherent": passed, "transitivity_mixture_comparison": "UNRESOLVED"}
+    return {"status": "PROFILE_WRITTEN", "coherent": passed, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
 
 
 def mixture(root, config, gates):

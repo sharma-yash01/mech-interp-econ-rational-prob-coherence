@@ -1,0 +1,62 @@
+Exploratory diagnostic: 03bd1509cb94e51a5c86b6d369e094e4947f0186792fbdeaa0640f230087f4c7
+Rule: lexicographically first existing dependency-unit ID; first canonical forward A/B prompt by (problem_id, template, id); matched numeric forward and linked CE with the same problem/template
+  exploratory-4fb04f32d4a7850635ca56027ae01f45907e5f32553a0da1555b3df1300f7ddd  canonical / forward / choice
+  exploratory-df34526e8dd276897fc38b49feb2a70db74f4d1d4ce2347ca87df558d957ee3f  labels / forward / choice
+  exploratory-1f4c55e309522fdb26ade67d5fafd65946ad38cb7941a9d90f695e2054ee6f6f  canonical / forward / CE prefix
+Loading Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28 on mps/float32; three forwards, capture off
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:01<00:04,  1.37s/it]Loading checkpoint shards:  50%|█████     | 2/4 [00:02<00:02,  1.37s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:04<00:01,  1.34s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:09<00:00,  3.07s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:09<00:00,  2.44s/it]
+
+canonical / choice: exploratory-4fb04f32d4a7850635ca56027ae01f45907e5f32553a0da1555b3df1300f7ddd
+  suffix='ayed once.\nOption A: 20% chance of $100, otherwise $0.\nOption B: 100% chance of $30.\nAnswer with only the letter A or B.<|im_end|>\n<|im_start|>assistant\nAnswer:'
+  label mass=4.5183691824122924e-11  log mass=-23.82028489454655  top-10 mass=1
+      425 ' B'                   logit=36.76682 p=0.9962091 cumulative=0.9962091
+      362 ' A'                   logit=31.19546 p=0.003790863 cumulative=1
+      715 ' \n'                  logit=17.58503 p=4.653782e-09 cumulative=1
+     6959 ' Option'              logit=17.35373 p=3.692788e-09 cumulative=1
+      356 ' C'                   logit=16.61754 p=1.768595e-09 cumulative=1
+    12791 '\tB'                  logit=15.51395 p=5.866049e-10 cumulative=1
+   144946 '\u0392'               logit=15.33333 p=4.896717e-10 cumulative=1
+      422 ' D'                   logit=15.1496 p=4.074869e-10 cumulative=1
+      328 ' S'                   logit=14.99857 p=3.50365e-10 cumulative=1
+    82186 ' Bs'                  logit=14.44202 p=2.008225e-10 cumulative=1
+  inspected 'A' id=32 rank=698 p=5.243324e-14
+  inspected 'B' id=33 rank=24 p=4.513126e-11
+  normalization audit={'production_log_valid_mass': -23.82028579711914, 'log_mass_difference': -9.025725908884397e-07, 'mass_difference': -3.986529846832366e-17, 'mass_relative_difference': -8.822939618015044e-07, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  baseline: label_logits_agree=True log_mass_agrees=True log_mass_difference=8.822935342323035e-07
+
+labels / choice: exploratory-df34526e8dd276897fc38b49feb2a70db74f4d1d4ce2347ca87df558d957ee3f
+  suffix='ayed once.\nOption 1: 20% chance of $100, otherwise $0.\nOption 2: 100% chance of $30.\nAnswer with only the number 1 or 2.<|im_end|>\n<|im_start|>assistant\nAnswer:'
+  label mass=2.2156118111142476e-08  log mass=-17.625152165902456  top-10 mass=0.99999997
+      220 ' '                    logit=33.32448 p=0.9999998 cumulative=0.9999998
+     6959 ' Option'              logit=16.91587 p=7.478805e-08 cumulative=0.9999999
+      715 ' \n'                  logit=16.61337 p=5.52655e-08 cumulative=0.9999999
+       17 '2'                    logit=15.64469 p=2.097804e-08 cumulative=0.9999999
+   151645 '<|im_end|>'           logit=14.95542 p=1.052975e-08 cumulative=1
+     4710 ' \n\n'                logit=14.8752 p=9.718003e-09 cumulative=1
+     2999 ' option'              logit=13.02203 p=1.523194e-09 cumulative=1
+     2303 '  \n'                 logit=12.96299 p=1.435867e-09 cumulative=1
+     5341 'Option'               logit=12.82245 p=1.247615e-09 cumulative=1
+       16 '1'                    logit=12.7651 p=1.17808e-09 cumulative=1
+  inspected '1' id=16 rank=10 p=1.17808e-09
+  inspected '2' id=17 rank=4 p=2.097804e-08
+  normalization audit={'production_log_valid_mass': -17.625152587890625, 'log_mass_difference': -4.2198816885274937e-07, 'mass_difference': -1.0051807820494456e-14, 'mass_relative_difference': -4.536809097185363e-07, 'mass_agrees': True, 'log_mass_agrees': True, 'atol': 1e-05, 'rtol': 1e-05, 'note': 'Inherited apparatus tolerances, not scientific acceptance thresholds'}
+  baseline: label_logits_agree=True log_mass_agrees=True log_mass_difference=4.53680861767225e-07
+
+canonical / CE prefix: exploratory-1f4c55e309522fdb26ade67d5fafd65946ad38cb7941a9d90f695e2054ee6f6f
+  suffix='herwise $0.\nWhat is the smallest guaranteed amount you would accept instead of this gamble?\nAnswer with a dollar amount.<|im_end|>\n<|im_start|>assistant\nAnswer:'
+  label mass=None  log mass=None  top-10 mass=0.99999021
+      400 ' $'                   logit=31.44312 p=0.9959185 cumulative=0.9959185
+    32882 ' \\$'                 logit=25.75488 p=0.00337176 cumulative=0.9992903
+      576 ' The'                 logit=24.0578 p=0.0006177624 cumulative=0.999908
+     2014 ' To'                  logit=21.72166 p=5.973775e-05 cumulative=0.9999678
+     5765 ' Any'                 logit=19.22404 p=4.915241e-06 cumulative=0.9999727
+     2411 ' At'                  logit=19.17054 p=4.659207e-06 cumulative=0.9999773
+    17767 ' \\('                 logit=19.10908 p=4.381472e-06 cumulative=0.9999817
+    55693 ' `$'                  logit=19.0125 p=3.978115e-06 cumulative=0.9999857
+     1096 ' This'                logit=18.58689 p=2.599192e-06 cumulative=0.9999883
+      758 ' In'                  logit=18.27851 p=1.90946e-06 cumulative=0.9999902
+  inspected '$' id=3 rank=811 p=3.545046e-11
+  normalization audit=None
+  baseline: all CE first-token comparisons agree=True
+{'status': 'EXPLORATORY_DIAGNOSTIC_COMPLETE', 'identity': '57408fef7ec940b735eb14f9ab4a3b9b2bf4a0b0dba9f09859d3b9f5b25f3c7f', 'report': '/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/artifacts/exploratory-valid-label-mass-iteration1-retry1/exploratory-report.json', 'output_bytes_before_status': 128708}

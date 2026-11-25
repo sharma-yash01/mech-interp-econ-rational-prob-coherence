@@ -13,8 +13,26 @@ def join(stimuli_dir, score_dir, split_manifest=None):
             raise Blocked("Stimulus input checksum mismatch")
     prompts = {p["id"]: p for name in manifest["prompt_files"] for p in read_json(stimuli_dir/name)}
     completion = read_json(score_dir/"complete.json")
+    if completion.get("condition", "independent") != "independent":
+        raise Blocked("Primary behavior join refuses joint histories; use explicit secondary analysis")
     if completion["status"] != "PASS":
         raise Blocked("Behavior collection is incomplete")
+    identity = read_json(score_dir/"records/identity.json")
+    if digest(identity["inputs"]) != identity["hash"] or completion["identity"] != identity["hash"]:
+        raise Blocked("Collection identity checksum mismatch")
+    protocol=identity["inputs"]["run"].get("response_protocol","legacy")
+    if protocol!="legacy":
+        from y1.response_protocol import PROTOCOL, transform_prompt
+        if protocol!=PROTOCOL or identity["inputs"].get("response_protocol",{}).get("name")!=protocol:
+            raise Blocked("Missing/unknown response protocol provenance")
+        derived={}
+        for p in prompts.values():
+            split=p["split"]
+            if split=="unassigned" and split_manifest is not None:
+                split=split_manifest["assignments"].get(p["problem_id"],split)
+            revised=transform_prompt({**p,"split":split},protocol) if split in {"pilot","profile","train","validation"} else p
+            derived[revised["id"]]=revised
+        prompts=derived
     rows = []
     identities = set()
     for name, expected in completion["results_sha256"].items():
@@ -24,7 +42,11 @@ def join(stimuli_dir, score_dir, split_manifest=None):
             if score["id"] in identities:
                 raise Blocked("Duplicate scored prompt")
             identities.add(score["id"])
+            if score["id"] not in prompts:
+                raise Blocked("Scored prompt does not match the source/response protocol")
             p = prompts[score["id"]]
+            if protocol!="legacy" and score.get("prompt")!=p:
+                raise Blocked("Stored response protocol prompt differs from reconstructed source")
             if p["problem_id"] != score["problem_id"] or p["ledger_id"] != score["ledger_id"]:
                 raise Blocked("Score/parameter ledger join mismatch")
             split = score["split"]
@@ -41,9 +63,6 @@ def join(stimuli_dir, score_dir, split_manifest=None):
         raise Blocked("A behavioral analysis must contain exactly one model revision")
     if len(rows) != completion["prompt_count"]:
         raise Blocked("Completion count does not match score tables")
-    identity = read_json(score_dir/"records/identity.json")
-    if digest(identity["inputs"]) != identity["hash"] or completion["identity"] != identity["hash"]:
-        raise Blocked("Collection identity checksum mismatch")
     phase = identity["inputs"]["run"]["phase"]
     phases = {"pilot-inference": {"pilot"}, "profile-inference": {"profile"}, "train-validation-inference": {"train", "validation"}}
     def assigned(p):

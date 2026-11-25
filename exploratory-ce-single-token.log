@@ -1,0 +1,13 @@
+CE tokenizer verified: 8 pilot prompts; 21 distinct one-token answers each; complete original dollar grid
+Loading Qwen/Qwen2.5-7B-Instruct@a09a35458c702b33eeacc393d103063234e8bc28 on mps/float32; 8 forwards, capture off
+`torch_dtype` is deprecated! Use `dtype` instead!
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards:  25%|██▌       | 1/4 [00:01<00:04,  1.36s/it]Loading checkpoint shards:  50%|█████     | 2/4 [00:02<00:02,  1.37s/it]Loading checkpoint shards:  75%|███████▌  | 3/4 [00:08<00:03,  3.49s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:12<00:00,  3.71s/it]Loading checkpoint shards: 100%|██████████| 4/4 [00:12<00:00,  3.20s/it]
+CE 1/8: mass=0.999787599; top='K'; allowed=True; conditional mean=$46.5017
+CE 2/8: mass=0.999684669; top='U'; allowed=True; conditional mean=$84.6554
+CE 3/8: mass=0.999822763; top='K'; allowed=True; conditional mean=$50.163
+CE 4/8: mass=0.999787599; top='K'; allowed=True; conditional mean=$46.5017
+CE 5/8: mass=0.999898357; top='M'; allowed=True; conditional mean=$58.8039
+CE 6/8: mass=0.999684669; top='U'; allowed=True; conditional mean=$84.6554
+CE 7/8: mass=0.999822763; top='K'; allowed=True; conditional mean=$50.163
+CE 8/8: mass=0.999898357; top='M'; allowed=True; conditional mean=$58.8039
+{'status': 'EXPLORATORY_DIAGNOSTIC_COMPLETE', 'identity': '861df75530a4e37fdcf5f0f82537b69b2b75f46d201ea0638f1d84990af98d8e', 'completed_prompt_forwards': 8, 'summary': '/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/artifacts/exploratory-ce-single-token/exploratory-ce-summary.json', 'report': '/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/artifacts/exploratory-ce-single-token/exploratory-report.json'}

@@ -1,3 +1,22 @@
+> 2026-11-23 AI-design resolution: full Step 1a templates/families/coverage and
+> the pilot joint policy are populated under the user's explicit authorization.
+> See `../plans/STUDY_DESIGN.md` and current `reports/readiness/sweep-local.json`.
+> Historical empty-design/pilot-policy blockers below are superseded. Scientific
+> power, fitting, later history policies and analysis acceptance are separate.
+>
+> 2026-11-23 full-sweep correction: cloud launchers now expand all six named
+> proposal checkpoints across independent/joint conditions, one eligible phase at
+> a time. Rehearsals are local only. `reports/readiness/sweep-local.json` records
+> current collection blockers; this does not establish full-experiment readiness.
+> Commands: `../plans/CLOUD_STARTUP.md`.
+>
+> 2026-11-23 update: the original-scorer-repository requirement below is historical
+> and superseded by the November 19 amendment. Study-owned scorers, joint collection,
+> dense component recording and exploratory search now exist. Current implementation
+> scope and outstanding acceptance are in `../plans/V14_LOCAL_AND_H100.md` and
+> `reports/readiness/full-suite.json`. Historical evidence below retains its original
+> scope; it must not be read as acceptance of the new code.
+
 # Foundation and collection implementation
 
 ## Shared continuation encoding — implemented, awaiting user validation (2026-11-20)

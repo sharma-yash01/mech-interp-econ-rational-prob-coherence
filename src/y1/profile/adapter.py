@@ -1,35 +1,37 @@
-"""Explicit API bindings to the original scorer; no LP/index implementations."""
+"""Explicit bindings to study-owned metrics; preserve diagnostics via evaluate."""
 import inspect
 import math
 from y1.profile.vendor import load
 
 
 class Scorer:
-    def __init__(self, root, bindings):
-        self.module = load(root)
-        self.bindings = bindings
-        required = {"ccei", "garp", "mpi", "seu", "dutch_book"}
-        if set(bindings) != required:
-            raise ValueError("Declare API bindings for every required shared index")
-        for name, binding in bindings.items():
-            if set(binding) != {"symbol", "arguments", "result_key"}:
+    def __init__(self, root=None, bindings=None):
+        self.module=load(root)
+        self.bindings=bindings or {}
+        for name,binding in self.bindings.items():
+            if set(binding)-{"symbol","arguments","result_key","options"} or not {"symbol","arguments","result_key"}<=set(binding):
                 raise ValueError(f"Incomplete scorer binding: {name}")
-            if not callable(getattr(self.module, binding["symbol"], None)):
-                raise ValueError(f"Original scorer does not export {binding['symbol']}")
+            if not callable(getattr(self.module,binding["symbol"],None)):
+                raise ValueError(f"Study-owned scorer does not export {binding['symbol']}")
 
-    def __call__(self, name, payload):
-        binding = self.bindings[name]
-        function = getattr(self.module, binding["symbol"])
-        arguments = {parameter: payload[field] for parameter, field in binding["arguments"].items()}
-        inspect.signature(function).bind(**arguments)
-        result = function(**arguments)
-        if binding["result_key"] is not None:
-            result = result[binding["result_key"]]
-        if name == "garp":
-            if result not in (True, False, 0, 1):
-                raise ValueError("GARP binding must return whether exact GARP holds")
-            return bool(result)
-        result = float(result)
-        if not math.isfinite(result):
-            raise ValueError(f"Scorer returned nonfinite {name}")
+    def evaluate(self,name,payload):
+        function=getattr(self.module,name,None)
+        fields=inspect.signature(function).parameters if callable(function) else {}
+        binding=self.bindings.get(name,{"symbol":name,"arguments":{k:k for k in payload if k in fields},"result_key":None})
+        function=getattr(self.module,binding["symbol"],None)
+        if not callable(function): raise ValueError(f"Unavailable scorer capability: {name}")
+        args={parameter:payload[field] for parameter,field in binding["arguments"].items()}
+        options=binding.get("options",{})
+        if set(args)&set(options): raise ValueError("Duplicate scorer arguments/options")
+        args.update(options); inspect.signature(function).bind(**args)
+        return function(**args)
+
+    def __call__(self,name,payload):
+        result=self.evaluate(name,payload)
+        key=self.bindings.get(name,{}).get("result_key")
+        if key is not None: result=result[key]
+        elif isinstance(result,dict): result=result["feasible" if name in {"objective_eu","sarseu"} else "value"]
+        if name in {"garp","objective_eu","sarseu"}: return bool(result)
+        result=float(result)
+        if not math.isfinite(result): raise ValueError(f"Nonfinite {name}")
         return result

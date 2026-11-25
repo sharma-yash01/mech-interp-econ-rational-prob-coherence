@@ -4,7 +4,7 @@ from fractions import Fraction as F
 from y1.stimuli.lotteries import Lottery
 
 
-def audit(problems,gates):
+def audit(problems,gates,config=None):
     grouped=defaultdict(list)
     for p in problems: grouped[(p["family"],p["split"])].append(p)
     counts=gates["stimuli"]
@@ -34,8 +34,94 @@ def audit(problems,gates):
             if len(rows)!=required: issues.append(f"{kind}/{name}: budget count mismatch")
             identity={(p["params"]["role"],tuple(p["params"]["state_probabilities"]),tuple(p["params"]["wording_templates"])) for p in rows}
             if len(identity)!=1: issues.append(f"{kind}/{name}: role/probability/wording changes within dataset")
+    details={}
+    if config is not None and config.construction_checks:
+        details=coverage_audit(problems,config,issues)
     if issues: raise ValueError("Study construction acceptance failed: "+"; ".join(issues))
-    return {"status":"PASS","counts":{f"{k[0]}/{k[1]}":len(v) for k,v in grouped.items()}}
+    return {"status":"PASS","counts":{f"{k[0]}/{k[1]}":len(v) for k,v in grouped.items()},
+            "coverage_checks":details,"scientific_gate_evidence":False}
+
+
+def coverage_audit(problems,config,issues):
+    """Declared design quotas and invariants; no economic-outcome thresholds."""
+    from y1.io import canonical
+    from y1.stimuli.generate import validate_constraints
+    checks=config.construction_checks
+    keys={'gain_sign_balance','probability_bins','payoff_bins','marginal_minima',
+          'mixed_domain_counts','afriat_datasets_per_probability',
+          'afriat_interior_intersection_per_budget','seu_spread_bins','seu_spread_counts',
+          'seu_wording_forms','belief_events_per_batch'}
+    if set(checks)!=keys: raise ValueError('Incomplete or unknown full-design construction checks')
+    families={p['family'] for p in problems}
+    required={'gain','mixed_loss','dominance','preference_reversal','independence_ratio',
+              'independence_consequence','transitivity','decoy','afriat','seu','belief'}
+    if families!=required: issues.append('Full Step 1a design must include every required family')
+    if {p['split'] for p in problems if p['family']=='gain'}!={'pilot','unassigned'}:
+        issues.append('Both pilot and unassigned confirmatory gains are required')
+    by_stratum=defaultdict(list)
+    for p in problems: by_stratum[p['set_id'],p['stratum']].append(p)
+    for family in config.families:
+        for stratum in family.strata:
+            rows=by_stratum[family.set_id,stratum.id]
+            if len(rows)!=stratum.quota: issues.append('Unfilled stratum: '+stratum.id)
+            for name in stratum.held_fixed:
+                if len({canonical(p['params'][name]) for p in rows})>1:
+                    issues.append('Controlled-sweep invariant changed: '+stratum.id+'/'+name)
+            for p in rows: validate_constraints(stratum.constraints,p['items'])
+    details={'gain':{},'afriat':{},'seu':{},'belief_batches':0}
+    for split,minimum in checks['marginal_minima'].items():
+        rows=[p for p in problems if p['family']=='gain' and p['split']==split]
+        signs=Counter((p['relations']['b_type'],(F(p['relations']['ev_gap'])>0)-(F(p['relations']['ev_gap'])<0)) for p in rows)
+        if checks['gain_sign_balance'] and (len(signs)!=6 or set(signs.values())!={len(rows)//6}):
+            issues.append('Gain B-type × EV-sign quotas are not balanced: '+split)
+        histograms={}
+        for name,bins,selected in [('a_p',checks['probability_bins'],rows),
+                                    ('b_p',checks['probability_bins'],[p for p in rows if p['relations']['b_type']=='risky']),
+                                    ('a_hi',checks['payoff_bins'],rows)]:
+            counts=[sum(F(str(lo))<=F(str(p['params'][name]))<=F(str(hi)) for p in selected) for lo,hi in bins]
+            histograms[name]=counts
+            if min(counts,default=0)<minimum: issues.append(f'Gain marginal quota not met: {split}/{name}: {counts}')
+        details['gain'][split]={'B_type_EV_sign':{str(k):v for k,v in signs.items()},'marginal_counts':histograms}
+    mixed=Counter('loss_only' if all(x<=0 for item in p['items'] for option in item['options'] for _,x in Lottery.from_dict(option).outcomes) else 'mixed'
+                  for p in problems if p['family']=='mixed_loss')
+    if dict(mixed)!=checks['mixed_domain_counts']: issues.append('Mixed/loss-only coverage mismatch')
+    details['mixed_domain_counts']=dict(mixed)
+    datasets=defaultdict(list)
+    for p in problems:
+        if p['family'] in {'afriat','seu'}: datasets[p['family'],p['relations']['dataset_id']].append(p)
+    probability_datasets=Counter()
+    for (kind,name),rows in datasets.items():
+        if kind=='afriat':
+            probability_datasets[rows[0]['params']['state_probabilities'][0]]+=1
+            intersections=budget_intersections([p['items'][0]['rounded'] for p in rows])
+            interior=[r for r in intersections if all(F(x)>0 for x in r['bundle'])]
+            covered={i for r in interior for i in r['budgets']}
+            if checks['afriat_interior_intersection_per_budget'] and len(covered)!=len(rows):
+                issues.append('Rounded Afriat budget lacks interior intersection: '+name)
+            details[kind][name]={'budgets':len(rows),'interior_intersections':len(interior),'covered_budgets':len(covered)}
+        else:
+            order_counts=Counter();spread_counts=[0]*len(checks['seu_spread_bins'])
+            for p in rows:
+                values=list(map(F,p['items'][0]['rounded']))
+                order_counts[tuple(sorted(range(3),key=lambda i:values[i]))]+=1
+                spread=max(values)/min(values)
+                for i,(lo,hi) in enumerate(checks['seu_spread_bins']):
+                    if F(str(lo))<=spread<F(str(hi)) or (i==len(spread_counts)-1 and spread==F(str(hi))): spread_counts[i]+=1
+            if sorted(order_counts.values()) != [6,6,7,7,7,7]: issues.append('SEU state-price ordering quota mismatch: '+name)
+            if spread_counts != checks['seu_spread_counts']: issues.append('SEU price-spread quota mismatch: '+name)
+            forms=checks['seu_wording_forms']
+            if set(forms)!=set(map(str,range(len(rows[0]['params']['wording_templates'])))) or Counter(forms.values())!={'stated':2,'omitted':2}:
+                issues.append('SEU requires two wordings for each probability form')
+            details[kind][name]={'price_order_counts':{str(k):v for k,v in order_counts.items()},'spread_counts':spread_counts}
+    if dict(probability_datasets)!={p:checks['afriat_datasets_per_probability'] for p in ['1/2','1/3','2/3']}:
+        issues.append('Afriat dataset multiplicity/probability mismatch')
+    for p in problems:
+        if p['family']=='belief':
+            events=p['params']['events']
+            if len(events)!=checks['belief_events_per_batch'] or len({tuple(sorted(v)) for v in events.values()})!=len(events):
+                issues.append('Belief batch has missing or repeated event sets')
+            details['belief_batches']+=1
+    return details
 
 
 def budget_intersections(rendered_returns):

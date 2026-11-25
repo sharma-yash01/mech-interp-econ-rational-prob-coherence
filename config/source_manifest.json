@@ -11,8 +11,8 @@
   },
   "../context/proposal.md": {
     "origin": "../context/proposal.md",
-    "origin_sha256": "a159fa321201989febc0516ab0559e12d8bb1bbd51b828e9d4d888d1b5668d89",
-    "sha256": "a159fa321201989febc0516ab0559e12d8bb1bbd51b828e9d4d888d1b5668d89"
+    "origin_sha256": "2bfe076ab1888961496db2f7670bdc3c50e023d915870c12edee2f5b6e036eaf",
+    "sha256": "2bfe076ab1888961496db2f7670bdc3c50e023d915870c12edee2f5b6e036eaf"
   },
   "AGENTS.md": {
     "origin": "../AGENTS.md",

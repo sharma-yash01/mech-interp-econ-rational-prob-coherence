@@ -29,3 +29,6 @@ recording:
   metadata_bytes: 16777216
   temporary_bytes: 16777216
   io_bytes_per_second: 100000000.0
+
+# Adopted choice/CE format; legacy artifacts retain their original protocol.
+response_protocol: empty_assistant_ce_codes_v1

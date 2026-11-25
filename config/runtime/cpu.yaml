@@ -1,0 +1,8 @@
+device: cpu
+precision: float32
+purpose: exploratory
+batch_size: 1
+candidate_batch_size: 1
+minimum_free_memory_bytes: 2147483648
+readout_atol: 0.00001
+readout_rtol: 0.00001

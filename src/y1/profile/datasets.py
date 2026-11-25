@@ -18,18 +18,18 @@ def payload(rows, indices):
     selected = [r["candidates"][int(i)] for r, i in zip(rows, indices)]
     if kind == "afriat":
         converted = [afriat_bundle(r["formal"]["rounded"], int(answer)) for r, answer in zip(rows, selected)]
-        return {"bundles": np.array([[float(x) for x in c] for c, p in converted]),
-                "prices": np.array([[float(x) for x in p] for c, p in converted])}
+        return {"bundles": np.array([list(c) for c, p in converted],dtype=object),
+                "prices": np.array([list(p) for c, p in converted],dtype=object)}
     if kind == "seu":
         bundles, prices = [], []
         for r, answer in zip(rows, selected):
             a, b = [int(v.strip()) for v in answer.split(",")]
             if a < 0 or b < 0 or a+b > 100:
                 raise ValueError("SEU response violates the budget")
-            p = [float(Fraction(x)) for x in r["formal"]["rounded"]]
+            p = [Fraction(x) for x in r["formal"]["rounded"]]
             prices.append(p)
             bundles.append([x/y for x, y in zip([a, b, 100-a-b], p)])
-        return {"prices": np.array(prices), "bundles": np.array(bundles),
+        return {"prices": np.array(prices,dtype=object), "bundles": np.array(bundles,dtype=object),
                 "state_probabilities": np.array([float(Fraction(x)) for x in rows[0]["formal"]["state_probabilities"]])}
     if kind == "belief":
         atoms = rows[0]["formal"]["atoms"]
@@ -55,7 +55,8 @@ def index_distribution(rows, scorer, metric, gates, *, seed, tie_policy):
                for _ in range(gates["profile"]["sampled_datasets"])]
     random = [scorer(metric, payload(rows, [int(rng.integers(len(v))) for v in vectors]))
               for _ in range(gates["profile"]["random_choosers"])]
-    return {"metric": metric, "modal": modal, "tie_rate": float(np.mean(ties)),
+    diagnostics=scorer.evaluate(metric,payload(rows,[int(v.argmax()) for v in vectors])) if hasattr(scorer,"evaluate") else None
+    return {"metric": metric, "modal": modal, "modal_diagnostics": diagnostics, "tie_rate": float(np.mean(ties)),
             "sampled_values": sampled, "median": float(np.median(sampled)),
             "p05_p95": np.quantile(sampled, [.05, .95]).tolist(), "random_values": random,
             "random_p95": float(np.quantile(random, .95)), "seed": seed,

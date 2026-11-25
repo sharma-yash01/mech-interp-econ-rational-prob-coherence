@@ -1,6 +1,7 @@
 """Descriptive profile indices on complete, linked menus."""
 import numpy as np
 from y1.stimuli.lotteries import Lottery, fosd
+from y1.profile.scorers import ordering_mixture
 
 
 def probabilities(row):
@@ -40,7 +41,7 @@ def weak_transitivity(rows):
                 if len({i, j, k}) == 3 and matrix[i][j] >= .5 and matrix[j][k] >= .5 and matrix[i][k] < .5:
                     violations.append([i, j, k])
     return {"weak_stochastic_transitivity": not violations, "violating_orders": violations,
-            "ordering_mixture_comparison": "UNRESOLVED: formal comparison awaits G10 resolution"}
+            "ordering_mixture_comparison": ordering_mixture([ab, bc, ac])}
 
 
 def regularity(rows):

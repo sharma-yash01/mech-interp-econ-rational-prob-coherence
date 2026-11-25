@@ -1,0 +1,13 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-23'
+source: explicit workspace user request to implement v1.4 for full-experiment cloud execution
+checkpoint_approval: false
+implementation_authorized: true
+requirements:
+  - Study-owned runtime scorers; do not import plans/andrews_scorers.py.
+  - Implement and locally test multi-turn collection and path patching.
+  - Provide local validation commands before H100 deployment.
+interpretation:
+  - Path apparatus implementation and synthetic testing now address the latest explicit request; study intervention execution remains gated.
+  - No study design defaults, signed checkpoint approvals, model outcomes or target-platform acceptance are inferred.
