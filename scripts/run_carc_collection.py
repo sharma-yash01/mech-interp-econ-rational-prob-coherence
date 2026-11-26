@@ -12,7 +12,11 @@ from pathlib import Path
 import re
 import signal
 import subprocess
+import sys
 import time
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
+from y1.capture_config import CAPTURE_MODES
 
 
 PHASES = ('pilot-inference', 'profile-inference', 'train-validation-inference')
@@ -95,6 +99,7 @@ class Supervisor:
     def execute(self):
         previous = {s: signal.signal(s, self.stop) for s in (signal.SIGINT, signal.SIGTERM, signal.SIGUSR1)}
         try:
+            capture_args = ['--capture', self.env['Y1_CAPTURE']] if self.env.get('Y1_CAPTURE') else []
             code = self.run('bootstrap', ['bash', 'scripts/bootstrap_h100.sh'])
             if code:
                 self.save('BOOTSTRAP_FAILED')
@@ -106,14 +111,14 @@ class Supervisor:
                 code = self.run('inputs:'+phase, [self.env['Y1_PYTHON'], '-u',
                     'scripts/run_sweep.py', 'check', '--target',
                     '--config', self.env.get('Y1_SWEEP_CONFIG', 'config/experiment/full-sweep.yaml'),
-                    '--phase', phase, '--output', str(self.report.parent/(self.report.stem+'-'+phase+'.json'))])
+                    '--phase', phase, *capture_args, '--output', str(self.report.parent/(self.report.stem+'-'+phase+'.json'))])
                 failed = bool(code) or failed
             if failed:
                 self.save('BLOCKED')
                 print('Requested phases have unresolved prerequisites; no collection started.', flush=True)
                 return 2
             for phase in self.state['phases']:
-                code = self.run('collect:'+phase, ['bash', 'scripts/run_experiment.sh', phase])
+                code = self.run('collect:'+phase, ['bash', 'scripts/run_experiment.sh', phase, *capture_args])
                 if code:
                     self.save('COLLECTION_STOPPED')
                     return code if code > 0 else 1
@@ -140,8 +145,14 @@ def main():
     selection.add_argument('--phase', action='append', choices=PHASES,
                            help='Repeat for already eligible phases; defaults to pilot-inference')
     selection.add_argument('--all', action='store_true', help='Require all three phases ready before any collection')
+    parser.add_argument('--capture', choices=CAPTURE_MODES,
+                        help='Central capture policy; overrides Y1_CAPTURE')
     args = parser.parse_args()
     env = dict(os.environ)
+    if args.capture is not None:
+        env['Y1_CAPTURE'] = args.capture
+    if env.get('Y1_CAPTURE') and env['Y1_CAPTURE'] not in CAPTURE_MODES:
+        parser.error('Invalid Y1_CAPTURE')
     if not re.fullmatch(r'[0-9]+', env.get('SLURM_JOB_ID', '')):
         parser.error('Run inside a Slurm allocation using scripts/launch/carc_collection.slurm')
     requested = PHASES if args.all else (args.phase or ['pilot-inference'])

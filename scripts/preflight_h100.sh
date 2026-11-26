@@ -2,12 +2,13 @@
 set -euo pipefail
 if [[ ${1:-} == --help || $# == 0 ]]; then
     cat <<'USAGE'
-Usage: bash scripts/preflight_h100.sh PHASE [--inputs-only|--environment-only]
+Usage: bash scripts/preflight_h100.sh PHASE [--inputs-only|--environment-only] [--capture MODE]
 PHASE: pilot-inference | profile-inference | train-validation-inference
 Default: verify environment, inputs, and exact-production model preflight.
 --inputs-only: no CUDA or model forwards; suitable for local preparation.
 --environment-only: verify installed lock/CUDA only; does not certify a phase.
-Environment: Y1_ROOT, Y1_PYTHON (default .venv/bin/python), Y1_SWEEP_CONFIG.
+Environment: Y1_ROOT, Y1_PYTHON (default .venv/bin/python), Y1_SWEEP_CONFIG, Y1_CAPTURE.
+Capture MODE: components (default), residual, off; CLI overrides Y1_CAPTURE.
 Fresh joint jobs are explicitly deferred until independent baselines complete.
 USAGE
     if [[ $# == 0 ]]; then exit 2; fi
@@ -15,9 +16,22 @@ USAGE
 fi
 phase=$1
 case "$phase" in pilot-inference|profile-inference|train-validation-inference) ;; *) echo 'Unsupported collection phase.' >&2; exit 2 ;; esac
-mode=${2:-full}
-[[ $# -le 2 ]] || { echo 'Too many arguments.' >&2; exit 2; }
-case "$mode" in full|--inputs-only|--environment-only) ;; *) echo 'Unknown preflight option.' >&2; exit 2 ;; esac
+shift
+mode=full
+capture_args=()
+if [[ -n ${Y1_CAPTURE:-} ]]; then capture_args=(--capture "$Y1_CAPTURE"); fi
+capture_seen=false
+while [[ $# != 0 ]]; do
+    case "$1" in
+        --inputs-only|--environment-only)
+            [[ $mode == full ]] || { echo 'Specify only one preflight mode.' >&2; exit 2; }
+            mode=$1; shift ;;
+        --capture)
+            [[ $# -ge 2 && -n $2 && $capture_seen == false ]] || { echo 'Specify --capture MODE once.' >&2; exit 2; }
+            capture_args=(--capture "$2"); capture_seen=true; shift 2 ;;
+        *) echo 'Unknown preflight option.' >&2; exit 2 ;;
+    esac
+done
 trap 'echo "Preflight failed at line $LINENO; do not start the affected experiment." >&2' ERR
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 Y1_ROOT=$(cd -- "${Y1_ROOT:-$script_dir/..}" && pwd)
@@ -57,8 +71,9 @@ PY
 fi
 if [[ "$mode" == --environment-only ]]; then exit 0; fi
 "$py" scripts/run_sweep.py check --config "$config" --phase "$phase" \
+    ${capture_args[@]+"${capture_args[@]}"} \
     --output "reports/readiness/sweep-$phase-inputs.json"
 if [[ "$mode" == --inputs-only ]]; then exit 0; fi
 exec "$py" -u scripts/run_interruptible.py scripts/run_sweep.py preflight \
-    --config "$config" --phase "$phase" --output "reports/readiness/h100-$phase-preflight.json"
+    --config "$config" --phase "$phase" ${capture_args[@]+"${capture_args[@]}"} --output "reports/readiness/h100-$phase-preflight.json"
 

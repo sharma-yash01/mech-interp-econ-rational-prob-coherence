@@ -10,17 +10,12 @@ batch_size: 1
 candidate_batch_size: 1
 device: mps
 precision: float32
-capture: 'off'
+# Capture defaults to the central policy; select --capture off explicitly for readout-only runs.
 split_manifest: null
 context_mode: independent
 sequence_manifest: null
 dependency_lock_path: requirements.lock
 resume: true
-recording:
-  components: []
-  trajectories: prompt
-  storage_dtype: float32
-  shard_bytes: null
 
 # Adopted choice/CE format; legacy artifacts retain their original protocol.
 response_protocol: empty_assistant_ce_codes_v1

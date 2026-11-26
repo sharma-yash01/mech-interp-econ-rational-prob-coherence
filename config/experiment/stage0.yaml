@@ -7,7 +7,7 @@ output_path: artifacts/qwen2.5-7b-instruct/stage0/pilot
 batch_size: 1
 candidate_batch_size: 1
 device: cuda:0
-capture: 'off'
+# Capture policy comes from src/y1/capture_config.py; override with --capture.
 split_manifest: null
 response_protocol: empty_assistant_ce_codes_v1
 precision: bfloat16

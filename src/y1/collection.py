@@ -215,8 +215,17 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                           for r,e,menu in zip(records,encodings,candidates))*3
     # Preflight uses disposable archive data; only the apparatus report persists.
     # Collection estimates cover the entire declared subset, including continuations.
-    temporary=tempfile.TemporaryDirectory(prefix="y1-preflight-") if preflight else nullcontext(str(output))
     try:
+        if preflight and run.capture != 'off':
+            from y1.capture_budget import check_capacity
+            lengths = [len(e['input_ids']) for e in encodings]
+            if run.recording.trajectories == 'all_candidates':
+                lengths.extend(len(t['input_ids']) for menu in recording_menus for t in menu)
+            check_capacity(output, report_path.with_name(run_id+'-capacity.json'), lengths,
+                           model, config, run, extra_bytes=estimated_results)
+        # Disposable capture must be tested on the actual output filesystem.
+        output.parent.mkdir(parents=True, exist_ok=True)
+        temporary=tempfile.TemporaryDirectory(prefix=".y1-preflight-", dir=output.parent) if preflight else nullcontext(str(output))
         with temporary as work:
             work=Path(work)
             work.mkdir(parents=True,exist_ok=True)

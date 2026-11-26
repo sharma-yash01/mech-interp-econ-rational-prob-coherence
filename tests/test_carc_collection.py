@@ -181,3 +181,10 @@ sys.exit(int(os.environ.get('FAIL_'+stage.upper(), '0')))
                                 env=self.env, capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, 0)
         self.assertEqual(self.calls(), [])
+
+    def test_capture_forwarded_identically_to_checks_and_collection(self):
+        self.env['Y1_CAPTURE']='off'
+        result=self.run_job('--capture','components')
+        self.assertEqual(result.returncode,0,result.stderr)
+        for call in self.calls()[1:]:
+            self.assertEqual(call[call.index('--capture')+1],'components')

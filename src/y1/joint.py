@@ -188,7 +188,8 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
         if schedule.maximum_context_tokens>model.config.max_position_embeddings: raise Blocked('Declared joint context exceeds model capacity')
         pad=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
         if pad is None: raise Blocked('No padding token')
-        temporary=tempfile.TemporaryDirectory(prefix='y1-joint-preflight-') if preflight else nullcontext(str(output))
+        output.parent.mkdir(parents=True,exist_ok=True)
+        temporary=tempfile.TemporaryDirectory(prefix='.y1-joint-preflight-',dir=output.parent) if preflight else nullcontext(str(output))
         with temporary as location:
             work=Path(location); work.mkdir(parents=True,exist_ok=True)
             # Conservative bound covers every full history and every candidate trajectory.
@@ -203,7 +204,9 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
                 overhead=count*(run.recording.metadata_bytes+4096*math.ceil(per*4/run.recording.shard_bytes)+schedule.maximum_context_tokens*512)
                 estimate={'tensor_bytes_upper_bound':tensor_bytes,'metadata_bytes_upper_bound':overhead,'trajectory_bound':count,'context_bound':schedule.maximum_context_tokens,
                     'required_bytes':tensor_bytes+overhead+run.recording.temporary_bytes,'available_bytes':shutil.disk_usage(work).free}
+                estimate['status']='CAPACITY_VERIFIED' if estimate['required_bytes']<=estimate['available_bytes'] else 'INSUFFICIENT_DISK'
                 print('Joint cache worst-case estimate:',estimate,flush=True); write_json(work/'cache_estimate.json',estimate)
+                write_json(report_path.with_name(run_id+'-capacity.json'),estimate)
                 if estimate['required_bytes']>estimate['available_bytes']: raise Blocked('Insufficient disk for declared joint workload')
             store=RecordStore(work/'records',identity); (work/'complete.json').unlink(missing_ok=True)
             write_json(work/'resolved_config.json',run.model_dump(exclude={'resume'})); write_json(work/'sequence_manifest.json',schedule.model_dump())

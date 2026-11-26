@@ -1,0 +1,20 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-11-25'
+checkpoint_approval: false
+instruction: Enable capture in production configurations and centralize capture behind one CLI variable.
+implementation:
+  selector: '--capture components|residual|off'
+  default: components
+  policy_source: src/y1/capture_config.py
+  components: [residual, attention, qkv, heads, mlp, normalization]
+  trajectories: prompt_and_all_candidates
+  dtype: bfloat16
+  buffers: Engineering allowances are recorded in the policy and resolved run identity.
+  io_rate: Explicit planning assumption, not measured throughput.
+  outputs: Capture-specific roots; never reuse behavioral-only records.
+unchanged:
+  - Estimate and log capacity before caching; refuse insufficient storage.
+  - Validate capture fidelity and memory on the actual target model.
+  - Keep early archives sequestered; fit behavior before internal analysis.
+  - Preserve protected test restrictions, scientific gates and later HUMAN checkpoints.

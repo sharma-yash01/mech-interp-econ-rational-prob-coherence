@@ -4,6 +4,7 @@ from copy import deepcopy
 from typing import Literal
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serializer
+from y1.capture_config import CaptureMode, DEFAULT_CAPTURE_MODE, capture_recording
 
 
 # Execution switches: edit here, then invoke the corresponding CLI command.
@@ -236,7 +237,7 @@ class RunConfig(Strict):
     batch_size: int = Field(gt=0)
     candidate_batch_size: int = Field(gt=0)
     device: str
-    capture: Literal["off", "residual", "components"]
+    capture: CaptureMode
     split_manifest: str | None
     context_mode: Literal["independent", "joint"] = "independent"
     sequence_manifest: str | None = None
@@ -300,7 +301,7 @@ class RunConfig(Strict):
 COLLECTION_DEFAULTS: dict = {
     "schema_version": 1,
     "device": "cuda:0",
-    "capture": "off",
+    "capture": DEFAULT_CAPTURE_MODE,
     "split_manifest": None,
 }
 
@@ -346,6 +347,10 @@ def resolve_run(config_path=None, overrides=None, dotted=(), *, defaults=None, r
         value = _merge(value, document)
         provenance["runtime_profile"] = {"path": str(profile), "sha256": file_hash(profile)}
         provenance["precedence"] = ["python", "file", "runtime_profile", "cli", "dotted"]
+    # An explicit mode selects a complete profile, not stale recording fields
+    # inherited from a different mode in the experiment/runtime file.
+    if 'capture' in (overrides or {}) or any(x.partition('=')[0] == 'capture' for x in dotted):
+        value.pop('recording', None)
     value = _merge(value, overrides or {})
     patch = {}
     paths = []
@@ -362,6 +367,11 @@ def resolve_run(config_path=None, overrides=None, dotted=(), *, defaults=None, r
             cursor = cursor.setdefault(part, {})
         cursor[parts[-1]] = _yaml_value(raw)
     value = _merge(value, patch)
+    # Resolve the mode first, then fill its centralized recording settings.
+    # Explicit low-level recording overrides remain supported for fixture and
+    # adapter acceptance work; the production sweep supplies the whole policy.
+    if 'capture' in value:
+        value['recording'] = _merge(capture_recording(value['capture']), value.get('recording', {}))
     # Pydantic's coercion must not turn strings such as "false" or fractional
     # batch sizes into unintended execution settings.
     run = RunConfig.model_validate(value, strict=True)

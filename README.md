@@ -193,9 +193,46 @@ numbers and heterogeneous formal records. JSON is also retained for transparent 
 
 ## Residual archive
 
-Stage 0's CLI requires `capture: off`. After Stage 0/HUMAN-2, the reusable archive
-API can be used by a Stage 1 entrypoint; test capture is deliberately unsupported
-here and waits for the one-time Step 8 implementation and HUMAN-4.
+Production collection defaults to `--capture components`. The single policy
+selector is accepted by `run_sweep.py`, `step02_behavior.py`, phase launchers,
+`preflight_h100.sh`, and the CARC supervisor. Modes are `components`, `residual`,
+and `off`; definitions and the default live only in `src/y1/capture_config.py`.
+An explicit CLI selection overrides `Y1_CAPTURE` in shell launchers. Historical
+exploratory/diagnostic configs retain their explicit capture-off settings.
+
+`components` saves full-token residuals, attention patterns, pre/post-RoPE Q/K/V,
+per-head output-projection contributions, MLP projections/gated states, and
+normalization outputs. Both enabled modes record the prompt and every answer
+candidate trajectory, including full-history recomputation in joint collection.
+Early archives remain sequestered; recording does not authorize mechanistic
+selection, test-split access or later scientific stages.
+
+Sweep output roots are `artifacts/full-sweep-capture-components` and
+`artifacts/full-sweep-capture-residual`; explicit `off` retains `artifacts/full-sweep`.
+Changed modes, sources or recording policies never resume incompatible observations.
+Independent tensors are under each job's `residuals/shards/`; joint tensors are
+under `recordings/<turn>/shards/`. Checksummed archive records join tensors to
+prompts, token offsets, model revisions and behavioral readouts.
+
+Before recording, the code prints/logs the storage estimate and refuses inadequate
+disk capacity. Independent preflight sizes **all** declared trajectories before
+sampling its apparatus checks; joint capacity uses the declared context upper
+bound. Disposable preflight tensors use the output filesystem, not `/tmp`.
+These checks are conservative and do not reserve capacity against other processes.
+The central profile uses 64 MiB shards, 64 MiB additional metadata allowance,
+256 MiB temporary-write allowance and **assumes** 100 MiB/s for write-time planning;
+this throughput is not a benchmark. Full component archives can require many TiB.
+Per-model capture/readout fidelity and GPU memory preflight must pass on the target.
+
+```bash
+bash scripts/preflight_h100.sh pilot-inference --inputs-only --capture components
+bash scripts/run_experiment.sh pilot-inference --capture components
+```
+
+Do not change capture settings in an active process or reuse behavioral-only output
+directories. Stop the old collector gracefully, deploy the updated code and local
+validation evidence, then launch the new capture mode. Later phases still require
+their joint policies, model-specific splits and applicable study gates.
 
 `models.registry.boundaries()` maps Qwen2, Llama and Gemma2 to actual residual
 boundaries, including post-attention additions and final normalized readout.
@@ -214,7 +251,7 @@ Synchronous writes provide backpressure without accumulating layers in GPU memor
 
 `cache.cache.read_slice()` lazily yields checksummed token/layer slices for offline
 tools. Record metadata joins back to prompt, formal problem, seed ledger and scores.
-No plots, projections, study activations or causal claims are produced in Stage 0.
+Early capture stores sequestered activations; it produces no internal-selection plots, projections or causal claims.
 
 
 ## v1.4 software additions (2026-11-23)

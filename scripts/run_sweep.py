@@ -8,6 +8,7 @@ from y1.config import load
 from y1.sweep import Sweep, jobs, inspect, execute, preflight, resolve_models
 from y1.guards import Blocked
 from y1.io import write_json
+from y1.capture_config import CAPTURE_MODES
 
 
 def main():
@@ -17,6 +18,8 @@ def main():
     p.add_argument('--config', default='config/experiment/full-sweep.yaml')
     p.add_argument('--phase', choices=['pilot-inference', 'profile-inference', 'train-validation-inference'])
     p.add_argument('--output', type=Path)
+    p.add_argument('--capture', choices=CAPTURE_MODES,
+                   help='Central capture policy for every job; default from y1.capture_config')
     p.add_argument('--target', action='store_true', help='check: include target lock and phase eligibility; no model forwards')
     p.add_argument('--offline', action='store_true', help='Resolve tokenizer metadata only from the local HF cache')
     p.add_argument('--leading-space', choices=['true', 'false'])
@@ -27,6 +30,8 @@ def main():
     if a.action != 'resolve-models' and (a.offline or a.leading_space is not None): p.error('Metadata flags require resolve-models')
     try:
         sweep = load(a.root/a.config, Sweep)
+        if a.capture is not None:
+            sweep = Sweep.model_validate({**sweep.model_dump(), 'capture': a.capture})
         if a.action == 'plan':
             expanded = jobs(a.root, sweep, a.phase)
             result = {'status': 'PLAN_ONLY', 'scope': sweep.scope, 'job_count': len(expanded),

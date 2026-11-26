@@ -9,7 +9,7 @@ set -euo pipefail
 child=''
 interrupt() { if [[ -n "$child" ]]; then kill -TERM "$child" 2>/dev/null || true; fi; }
 trap interrupt USR1 TERM INT
-bash "$Y1_ROOT/scripts/launch/run.sh" &
+bash "$Y1_ROOT/scripts/launch/run.sh" "$@" &
 child=$!
 set +e
 wait "$child"

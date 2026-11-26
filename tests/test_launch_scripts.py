@@ -102,3 +102,31 @@ fi
         self.assertEqual(result.returncode,0,result.stderr)
         editable=[c for c in self.calls() if c[:4]==['-m','pip','install','--no-deps']]
         self.assertEqual(editable,[['-m','pip','install','--no-deps','-e',str(root)]])
+
+    def test_capture_cli_overrides_environment_in_check_and_execution(self):
+        self.env['Y1_CAPTURE']='off'
+        result=self.run_script('preflight_h100.sh','pilot-inference','--capture','components','--inputs-only')
+        self.assertEqual(result.returncode,0,result.stderr)
+        call=self.calls()[0]
+        self.assertEqual(call[call.index('--capture')+1],'components')
+        self.log.unlink()
+        result=self.run_script('run_behavioral_pilot.sh','--capture','residual')
+        self.assertEqual(result.returncode,0,result.stderr)
+        call=self.calls()[-1]
+        self.assertEqual(call[call.index('--capture')+1],'residual')
+        self.assertEqual(call.count('--capture'),1)
+
+    def test_malformed_capture_option_never_dispatches(self):
+        for script in ('run_experiment.sh','preflight_h100.sh'):
+            result=self.run_script(script,'pilot-inference','--capture')
+            self.assertEqual(result.returncode,2)
+        self.assertEqual(self.calls(),[])
+
+    def test_cloud_and_slurm_wrappers_preserve_capture_selection(self):
+        self.env['Y1_PHASE']='pilot-inference'
+        for script in ('launch/aws.sh','launch/carc.slurm'):
+            self.log.unlink(missing_ok=True)
+            result=self.run_script(script,'--capture','components')
+            self.assertEqual(result.returncode,0,result.stderr)
+            call=self.calls()[-1]
+            self.assertEqual(call[call.index('--capture')+1],'components')

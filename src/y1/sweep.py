@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 from y1.config import Strict, RunConfig, ModelConfig, StimuliConfig, load, resolve_run
 from y1.guards import Blocked, no_go, frozen, verify_sources
 from y1.io import read_json, write_json, file_hash, source_hash, digest, RecordStore
+from y1.capture_config import CaptureMode, DEFAULT_CAPTURE_MODE, capture_recording
 
 
 class Member(Strict):
@@ -46,6 +47,7 @@ class Sweep(Strict):
     run_template: str
     runtime_profile: str
     output_path: str
+    capture: CaptureMode = DEFAULT_CAPTURE_MODE
     models: list[Member] = Field(min_length=1)
     phases: list[Phase] = Field(min_length=1)
     conditions: list[Literal['independent', 'joint']]
@@ -78,6 +80,12 @@ def inside(root, name):
     return path
 
 
+def output_root(sweep):
+    """Keep capture runs separate from existing behavioral-only observations."""
+    return Path(sweep.output_path if sweep.capture == 'off'
+                else sweep.output_path + '-capture-' + sweep.capture)
+
+
 def jobs(root, sweep, phase=None):
     """Expand every member, with no --model/subset escape hatch."""
     root = Path(root).resolve()
@@ -87,10 +95,11 @@ def jobs(root, sweep, phase=None):
     result = []
     for p in selected:
         for member in sweep.models:
-            output = Path(sweep.output_path)/member.id/p.name
+            output = output_root(sweep)/member.id/p.name
             for condition in sweep.conditions:
                 split = p.split_manifest.format(model=member.id) if p.split_manifest else None
                 overrides = dict(phase=p.name, model_config_path=member.model_config_path,
+                                 capture=sweep.capture, recording=capture_recording(sweep.capture),
                                  output_path=str(output/condition), context_mode=condition,
                                  split_manifest=split,
                                  sequence_manifest=str(output/'sequence_manifest.json') if condition == 'joint' else None)
@@ -98,8 +107,6 @@ def jobs(root, sweep, phase=None):
                                      runtime_profile=inside(root, sweep.runtime_profile))
                 if run.purpose != 'study' or run.subset_count is not None or run.precision != 'bfloat16':
                     raise ValueError('Production sweep refuses exploratory/subset/non-bf16 runs')
-                if run.capture != 'off':
-                    raise ValueError('Behavioral sweep is capture-off; gated capture has its own phase')
                 for name in (run.output_path, run.stimuli_path, run.model_config_path,
                              run.dependency_lock_path, run.split_manifest, run.sequence_manifest):
                     if name: inside(root, name)
@@ -176,6 +183,8 @@ def inspect(root, sweep, phase=None, *, target=False):
                 if j['condition'] == 'independent':
                     check('eligible_inputs:'+j['model']+':'+j['phase'], lambda j=j: inputs(root, j['run']))
     return {'schema_version': 1, 'status': 'BLOCKED' if gaps else 'COLLECTION_INPUTS_VERIFIED',
+            'capture': sweep.capture, 'recording': capture_recording(sweep.capture),
+            'output_root': str(output_root(sweep)),
             'scope': sweep.scope, 'phase': phase, 'models': [m.id for m in sweep.models],
             'job_count': len(expanded), 'checks_passed': checks, 'gaps': gaps,
             'source_sha256': source_hash(), 'full_experiment_ready': False,
@@ -253,13 +262,13 @@ def execute(root, sweep, phase):
                 'gates': file_hash(root/'config/gates.yaml'),
                 'splits': {j['run'].split_manifest: file_hash(inside(root, j['run'].split_manifest)) for j in expanded if j['run'].split_manifest},
                 'designs': {j['run'].stimuli_path: file_hash(inside(root, j['run'].stimuli_path)/'design_manifest.json') for j in expanded}}
-    store = RecordStore(inside(root, sweep.output_path)/'_sweep'/phase, identity)
+    store = RecordStore(inside(root, str(output_root(sweep)))/'_sweep'/phase, identity)
     from y1.collection import execute as collect
     for j in expanded:
         run = j['run']
         if j['condition'] == 'joint':
             prepare_joint(root, j)
-        print(f"Production sweep: {j['model']} / {phase} / {j['condition']}", flush=True)
+        print(f"Production sweep: {j['model']} / {phase} / {j['condition']} / capture={run.capture}", flush=True)
         # Re-enter existing collectors even on resume: they verify identities and
         # artifacts before reusing records. A progress marker never bypasses them.
         if collect(root, run, preflight=True).get('status') != 'PASS':
