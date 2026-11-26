@@ -150,11 +150,11 @@ def main():
     phases = [phase for phase in PHASES if phase in requested]
     root = Path(env.get('Y1_ROOT', Path(__file__).resolve().parents[1])).resolve()
     for path in ('scripts/bootstrap_h100.sh', 'scripts/run_experiment.sh', 'scripts/run_sweep.py',
-                 '../y1-mechanistic-analysis/pyproject.toml', '../context/proposal.md', '../plans/PLAN.md'):
+                 'src/y1_mechanistic/path_patching.py', 'config/contracts/proposal.md', 'PLAN.md'):
         if not (root/path).is_file():
-            parser.error(f'Missing staged prerequisite: {root/path}. Preserve the workspace layout.')
+            parser.error(f'Missing standalone package prerequisite: {root/path}.')
     # Absolute environment paths avoid cwd-dependent bootstrap/collection mismatch.
-    venv = Path(os.path.abspath(root/env.get('Y1_VENV', '../.venv-h100')))
+    venv = Path(os.path.abspath(root/env.get('Y1_VENV', '.venv')))
     python = str(venv/'bin/python')
     if env.get('Y1_PYTHON') and os.path.abspath(root/env['Y1_PYTHON']) != python:
         parser.error('Y1_PYTHON must equal Y1_VENV/bin/python; unset it to use the bootstrapped environment')

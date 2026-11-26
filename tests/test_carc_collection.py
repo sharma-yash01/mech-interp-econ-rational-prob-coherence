@@ -23,8 +23,8 @@ class CarcCollection(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)/'package'
         (self.root/'scripts').mkdir(parents=True)
-        for path in ('y1-mechanistic-analysis/pyproject.toml', 'context/proposal.md', 'plans/PLAN.md'):
-            target = self.root.parent/path
+        for path in ('src/y1_mechanistic/path_patching.py', 'config/contracts/proposal.md', 'PLAN.md'):
+            target = self.root/path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.touch()
         venv = self.root.parent/'venv with spaces'
@@ -128,7 +128,7 @@ sys.exit(int(os.environ.get('FAIL_'+stage.upper(), '0')))
         self.env['Y1_PYTHON'] = '/unrelated/python'
         self.assertEqual(self.run_job().returncode, 2)
         del self.env['Y1_PYTHON']
-        (self.root.parent/'context/proposal.md').unlink()
+        (self.root/'config/contracts/proposal.md').unlink()
         self.assertEqual(self.run_job().returncode, 2)
         self.assertEqual(self.calls(), [])
 

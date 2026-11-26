@@ -6,7 +6,7 @@ if [[ ${1:-} == --help ]]; then
 Usage: bash scripts/bootstrap_h100.sh
 Environment: Y1_ROOT (package), Y1_VENV (isolated environment),
              Y1_BOOTSTRAP_PYTHON (default python3.11).
-Stage the sibling analysis package, plans/context, and stimuli first.
+Run from the standalone package. Release bundles include collection stimuli.
 Installs dependencies; creates a target lock only if absent. No model inference.
 USAGE
     exit 0
@@ -17,10 +17,10 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 Y1_ROOT=$(cd -- "${Y1_ROOT:-$script_dir/..}" && pwd)
 cd "$Y1_ROOT"
 [[ $(uname -s) == Linux ]] || { echo 'Bootstrap requires the allocated Linux/NVIDIA host.' >&2; exit 2; }
-[[ -f ../y1-mechanistic-analysis/pyproject.toml && -f ../context/proposal.md && -f ../plans/PLAN.md ]] || {
-    echo 'Missing sibling analysis package or plans/context. Preserve the workspace layout.' >&2; exit 2;
+[[ -f src/y1_mechanistic/path_patching.py && -f config/contracts/proposal.md && -f PLAN.md ]] || {
+    echo 'Incomplete standalone package: missing bundled code or contract snapshots.' >&2; exit 2;
 }
-Y1_VENV=${Y1_VENV:-$Y1_ROOT/../.venv-h100}
+Y1_VENV=${Y1_VENV:-$Y1_ROOT/.venv}
 if [[ -e "$Y1_VENV" && ! -f "$Y1_VENV/pyvenv.cfg" ]]; then
     echo 'Y1_VENV exists but is not a virtual environment; refusing to overwrite it.' >&2
     exit 2
@@ -40,7 +40,7 @@ if 'include-system-site-packages = true' in (Path(sys.prefix)/'pyvenv.cfg').read
 PY
 lock=requirements/linux-nvidia.lock
 if [[ -f "$lock" ]]; then
-    # Local editable packages come from this staged workspace, never from PyPI.
+    # Local code comes from this package, never from PyPI or sibling checkouts.
     install_file=$(mktemp)
     trap 'rm -f -- "$install_file"' EXIT
     "$py" - "$lock" "$install_file" <<'PY'
@@ -55,11 +55,15 @@ PY
 else
     "$py" -m pip install -r requirements/linux-nvidia.in
 fi
-"$py" -m pip install --no-deps -e "$Y1_ROOT" -e "$Y1_ROOT/../y1-mechanistic-analysis"
+"$py" -m pip install --no-deps -e "$Y1_ROOT"
 "$py" -m pip check
-if [[ -f ../release-manifest.json ]]; then
-    "$py" scripts/release.py verify-bundle --root ..
+if [[ -f release-manifest.json ]]; then
+    "$py" scripts/release.py verify-bundle --root .
 fi
+"$py" - <<'PY'
+from y1.guards import verify_sources
+verify_sources('.')
+PY
 "$py" - <<'PY'
 from y1.runtime import inspect_runtime
 print(inspect_runtime('cuda:0', 'bfloat16'))

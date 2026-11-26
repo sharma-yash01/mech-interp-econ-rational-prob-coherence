@@ -2,7 +2,7 @@
 
 Y1 ("Utility or Comparison?") is the locate step of Yashaswi Sharma's MS thesis (Melady Lab, USC). You execute that study. You do not redesign it.
 
-Working spec: `PLAN.md`. Design spec: `../context/proposal.md` (v3, Nov 16, 2026), maintained outside this package. `../context/thesis-curricula.md` is the portfolio calendar only. Operator guides live in `../plans/`; the artifact handoff contract lives in `../context/ARTIFACT_HANDOFF.md`. Do not recreate package-local `docs/` or `context/` directories.
+Working spec: `PLAN.md`. Design spec: `config/contracts/proposal.md` (verified v3 snapshot, Nov 16, 2026). This package is self-contained: code, validation, bootstrap and releases must never require sibling directories. Editable operator guides and study context are maintained in the authoring workspace's top-level `plans/` and `context/`; deployments use the checked snapshots here. Origin paths in `config/source_manifest.json` are provenance only. Do not recreate package-local `docs/` or `context/` directories.
 
 This file is the operating contract. Gates, thresholds, prompts, schedules, and step checklists stay in PLAN.md and, once frozen, in `prereg/` and `config/gates.yaml`. Read the section for the step you are on. Do not re-derive the study from memory or from an older draft.
 

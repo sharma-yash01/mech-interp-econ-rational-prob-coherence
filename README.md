@@ -1,6 +1,50 @@
 # mech-interp-econ-rational-prob-coherence
 Repo for running mech-interp workflows to interpret economic rationality &amp; probability coherence in LLMs
 
+## Standalone cloud deployment
+
+This repository contains both `y1` and `y1_mechanistic`, the configuration, tests,
+and verified study-contract snapshots. No sibling checkout, `plans/`, or `context/`
+is required to install, validate, or run it. Links to external authoring guides
+below are optional background, not deployment prerequisites.
+
+From a prepared local environment, validate and create the deployment archive:
+
+```bash
+python scripts/validate_local.py
+python scripts/run_sweep.py check --phase pilot-inference
+python scripts/release.py bundle --output artifacts/releases/y1-standalone.tar.gz
+```
+
+The archive contains one directory, `mech-interp-econ-rational-prob-coherence/`,
+including accepted `artifacts/stimuli/` inputs and local validation evidence.
+Weights, credentials, virtual environments, observations and activations are excluded.
+For a fresh Git clone, first construct inputs with
+`python scripts/step01a_build.py --config config/stimuli.yaml --output artifacts/stimuli`.
+`bundle --source-only` deliberately omits those reproducible inputs.
+
+Upload and extract the archive on the allocated Linux/NVIDIA instance, then:
+
+```bash
+cd mech-interp-econ-rational-prob-coherence
+export Y1_ROOT="$PWD"
+export Y1_VENV="$PWD/.venv"
+export Y1_PYTHON="$Y1_VENV/bin/python"
+export Y1_PHASE=pilot-inference
+export CUDA_VISIBLE_DEVICES=0
+bash scripts/bootstrap_h100.sh
+# Authenticate with Hugging Face if gated models need access:
+"$Y1_VENV/bin/hf" auth login
+bash scripts/launch/aws.sh
+```
+
+The historical `h100`/`aws` script names also work on an allocated Lambda A100.
+Bootstrap installs dependencies and checks CUDA; the launcher runs each job's
+production preflight before collection. GPU memory acceptance is checked on the
+actual device. The selected phase runs all six models, independent then joint
+(12 jobs); it does not automatically advance to later phases. Keep these exports
+when resuming in a new shell. `HF_HOME` may point to a persistent cache directory.
+
 Stage 0 foundation and collection infrastructure for Y1, **Utility or Comparison?**
 The independent collector now supports the validated empty-assistant choice
 boundary and single-token CE amount codes through a versioned response protocol.
@@ -9,7 +53,7 @@ the next complete 72-prompt pilot and current readiness gaps. Historical artifac
 retain their original protocol. Joint/component collection and full-study
 acceptance remain outstanding.
 
-Study authority is [PLAN.md](PLAN.md), [the proposal](../context/proposal.md), and
+Study authority is [PLAN.md](PLAN.md), [the proposal](config/contracts/proposal.md), and
 [AGENTS.md](AGENTS.md). Implementation scope is P0–P4 of
 [STAGE0_IMPLEMENTATION.md](STAGE0_IMPLEMENTATION.md).
 
@@ -178,7 +222,7 @@ No plots, projections, study activations or causal claims are produced in Stage 
 See [local validation and the full cloud sweep](../plans/CLOUD_STARTUP.md).
 `python scripts/validate_local.py` exercises synthetic and tiny-HF collection,
 joint recovery, dense component capture, economic scorers, adaptive search and the
-separate sibling path-patching package. No runtime scorer imports `plans/`.
+bundled path-patching module. No runtime scorer imports `plans/`.
 `python scripts/release.py readiness` lists remaining full-study/cloud blockers;
 a passing local suite does not establish full-suite H100 readiness.
 
@@ -196,4 +240,4 @@ checks inputs and runs all six models in both conditions; the default phase is t
 behavioral pilot. See [CARC commands and monitoring](../plans/RUN_CARC.md).
 `--phase` selects an eligible phase; `--all` requires all three collection phases
 ready before any inference. Later policies/splits remain unresolved, so use the
-default pilot now. Stage sibling packages/contracts and stimulus artifacts first.
+default pilot now. Use the standalone release above to include the stimulus artifacts.

@@ -19,13 +19,15 @@ def verify_sources(root):
     root=Path(root).resolve()
     manifest=read_json(root/"config/source_manifest.json")
     for local,entry in manifest.items():
-        if not (root/local).is_file():
-            raise Blocked(f"Required study source is unavailable: {local}; study documents are maintained outside the package")
-        if file_hash(root/local)!=entry["sha256"]:
+        path=(root/local).resolve()
+        if not path.is_relative_to(root):
+            raise Blocked(f"Study source must be inside the standalone package: {local}")
+        if not path.is_file():
+            raise Blocked(f"Required study source is unavailable: {local}")
+        if file_hash(path)!=entry["sha256"]:
             raise Blocked(f"Source snapshot changed: {local}")
-        origin=root/entry["origin"]
-        if origin.is_file() and file_hash(origin)!=entry["origin_sha256"]:
-            raise Blocked(f"Authoritative source changed; reconcile snapshot: {origin}")
+        # Origin fields record authoring provenance only. Execution verifies the
+        # reviewed local snapshot and never reads outside the deployed package.
 
 
 def decision(root, gate):
@@ -53,9 +55,7 @@ def frozen(root):
         path = (root/name).resolve()
         if not path.is_relative_to(root) or not path.is_file() or file_hash(path) != expected:
             raise Blocked(f"Frozen input mismatch: {name}")
-    # External study documents are bound by the frozen source manifest, without
-    # copying their contents into the publication package or allowing arbitrary
-    # external paths in the frozen artifact list.
+    # The frozen source manifest binds the package's reviewed contract snapshots.
     if "config/source_manifest.json" in entries:
         verify_sources(root)
     return True

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import unittest
 
@@ -83,3 +84,21 @@ fi
                        'run_behavioral_train_validation.sh'):
             self.assertEqual(self.run_script(script, '--help').returncode, 0)
         self.assertEqual(self.calls(), [])
+
+    def test_bootstrap_installs_one_project_without_siblings(self):
+        root=Path(self.tmp.name)/'standalone'
+        for name in ('src/y1_mechanistic/path_patching.py','config/contracts/proposal.md','PLAN.md'):
+            path=root/name; path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text('fixture')
+        (root/'scripts').mkdir()
+        shutil.copyfile(ROOT/'scripts/preflight_h100.sh',root/'scripts/preflight_h100.sh')
+        venv=root/'.venv'; (venv/'bin').mkdir(parents=True)
+        (venv/'pyvenv.cfg').write_text('include-system-site-packages = false\n')
+        (venv/'bin/python').symlink_to(self.fake)
+        fake_bin=Path(self.tmp.name)/'bin'; fake_bin.mkdir()
+        uname=fake_bin/'uname'; uname.write_text('#!/bin/sh\necho Linux\n'); uname.chmod(0o755)
+        self.env.update(Y1_ROOT=str(root),Y1_VENV=str(venv),PATH=str(fake_bin)+os.pathsep+self.env['PATH'])
+        result=self.run_script('bootstrap_h100.sh')
+        self.assertEqual(result.returncode,0,result.stderr)
+        editable=[c for c in self.calls() if c[:4]==['-m','pip','install','--no-deps']]
+        self.assertEqual(editable,[['-m','pip','install','--no-deps','-e',str(root)]])

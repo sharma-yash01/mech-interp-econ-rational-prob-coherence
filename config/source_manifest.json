@@ -9,14 +9,14 @@
     "origin_sha256": "4884ebca758e48830d9c51b68c0d915c7fe5029f001e82f8b2318b88d7484b6f",
     "sha256": "30ad085c068812e79676a8bbbba18f7200a443c7c01474f4a7c2d60a14e32479"
   },
-  "../context/proposal.md": {
-    "origin": "../context/proposal.md",
-    "origin_sha256": "2bfe076ab1888961496db2f7670bdc3c50e023d915870c12edee2f5b6e036eaf",
-    "sha256": "2bfe076ab1888961496db2f7670bdc3c50e023d915870c12edee2f5b6e036eaf"
-  },
   "AGENTS.md": {
     "origin": "../AGENTS.md",
     "origin_sha256": "0c86b56d97d90e612f5fe5db8a5b7535b7ebcc732e71a67458db2f360cd3ca4b",
-    "sha256": "8d46d0ab68388069bc0bcd77319b5601fd9f42177e2ad954e11fa8e6f2f532f1"
+    "sha256": "53fde871c3020fcf74ba1759a68897735182fb14047887419e9188a6423cc753"
+  },
+  "config/contracts/proposal.md": {
+    "origin": "../context/proposal.md",
+    "origin_sha256": "2bfe076ab1888961496db2f7670bdc3c50e023d915870c12edee2f5b6e036eaf",
+    "sha256": "2bfe076ab1888961496db2f7670bdc3c50e023d915870c12edee2f5b6e036eaf"
   }
 }

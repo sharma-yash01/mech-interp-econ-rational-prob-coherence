@@ -18,7 +18,7 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 Y1_ROOT=$(cd -- "${Y1_ROOT:-$script_dir/..}" && pwd)
 export Y1_ROOT
 cd "$Y1_ROOT"
-export Y1_PYTHON=${Y1_PYTHON:-${Y1_VENV:-$Y1_ROOT/../.venv-h100}/bin/python}
+export Y1_PYTHON=${Y1_PYTHON:-${Y1_VENV:-$Y1_ROOT/.venv}/bin/python}
 export TOKENIZERS_PARALLELISM=false
 bash scripts/preflight_h100.sh "$1" --environment-only
 exec "$Y1_PYTHON" -u scripts/run_interruptible.py scripts/run_sweep.py collect \

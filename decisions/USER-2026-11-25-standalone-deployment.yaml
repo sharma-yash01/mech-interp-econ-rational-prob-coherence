@@ -1,0 +1,9 @@
+date: '2026-11-25'
+kind: user_workflow_amendment
+instruction: 'THIS SHOULD BE FULL SELF-CONTAINED'
+scope: Deployment packaging only; no scientific gate or phase changes.
+implementation:
+  - Bundle y1_mechanistic within src and install one project.
+  - Verify repository-local contract snapshots; origin paths are provenance only.
+  - Include checksummed collection inputs in default release archives.
+  - Require no sibling workspace directories for bootstrap, validation or collection.

@@ -52,37 +52,60 @@ def verify_joint_handoff(root):
     return {'status':'SEMANTICALLY_VERIFIED','turns':len(rows),'analysis_authorized':False}
 
 
-def bundle(root,destination):
-    """Allowlisted source/config/docs bundle; no credentials, caches or observations."""
+def bundle(root,destination,*,include_stimuli=True):
+    """One self-contained package; no credentials, weights or observations.
+
+    Production bundles include the checksummed construction inputs. Source-only
+    bundles remain independently buildable from config/stimuli.yaml.
+    """
     root=Path(root).resolve(); destination=Path(destination).resolve(); verify_sources(root)
     files={}
-    for directory in ('src','scripts','tests','config','requirements','decisions'):
+    def add(path):
+        resolved=path.resolve()
+        if not resolved.is_relative_to(root) or not resolved.is_file():
+            raise ValueError(f'Bundle input must be a file inside the package: {path}')
+        files[str(path.relative_to(root))]=path
+    for directory in ('src','scripts','tests','config','requirements','decisions','prereg'):
         for p in sorted((root/directory).rglob('*')):
-            if p.is_file() and '__pycache__' not in p.parts and p.suffix in {'.py','.json','.yaml','.yml','.in','.lock','.sh','.slurm'}:
-                files[root.name+'/'+str(p.relative_to(root))]=p
+            if p.is_file() and '__pycache__' not in p.parts and p.suffix in {'.py','.json','.yaml','.yml','.in','.lock','.sh','.slurm','.md'}:
+                add(p)
     for name in ('pyproject.toml','requirements.in','requirements.lock','README.md','AGENTS.md','PLAN.md','STAGE0_IMPLEMENTATION.md'):
         p=root/name
-        if p.is_file(): files[root.name+'/'+name]=p
-    for directory in ('plans','context'):
-        for p in sorted((root.parent/directory).glob('*.md')): files[directory+'/'+p.name]=p
+        if p.is_file(): add(p)
     for p in sorted((root/'reports/readiness').glob('*')):
         if p.is_file() and p.suffix in {'.json','.md'}:
-            files[root.name+'/'+str(p.relative_to(root))]=p
-    files['AGENTS.md']=root.parent/'AGENTS.md'
-    analysis=root.parent/'y1-mechanistic-analysis'
-    for p in sorted(analysis.rglob('*')):
-        if p.is_file() and '__pycache__' not in p.parts and p.suffix in {'.py','.toml','.md'}:
-            files[analysis.name+'/'+str(p.relative_to(analysis))]=p
-    manifest={'schema_version':1,'source_sha256':source_hash(),'files':{name:file_hash(p) for name,p in files.items()},
-              'acceptance':'UNTESTED_ON_TARGET','excluded':['weights','credentials','venvs','observations','activations']}
+            add(p)
+    if include_stimuli:
+        from y1.config import load, StimuliConfig
+        stimuli=root/'artifacts/stimuli'
+        if not (stimuli/'design_manifest.json').is_file():
+            raise ValueError('Build artifacts/stimuli before bundling, or use --source-only')
+        design=read_json(stimuli/'design_manifest.json')
+        if (design.get('purpose')!='study' or
+                design.get('config_sha256')!=digest(load(root/'config/stimuli.yaml',StimuliConfig).model_dump())):
+            raise ValueError('Stimulus construction does not match the current study configuration')
+        if ('construction_acceptance.json' not in design['files'] or
+                read_json(stimuli/'construction_acceptance.json').get('status')!='PASS'):
+            raise ValueError('Stimulus construction acceptance is missing or failed')
+        if not set(design['prompt_files'])<=design['files'].keys():
+            raise ValueError('Unhashed stimulus prompt files')
+        add(stimuli/'design_manifest.json')
+        for name,sha in design['files'].items():
+            p=stimuli/name
+            if not p.resolve().is_relative_to(stimuli.resolve()) or not p.is_file() or file_hash(p)!=sha:
+                raise ValueError(f'Stimulus checksum/path mismatch: {name}')
+            add(p)
+    manifest={'schema_version':2,'source_sha256':source_hash(),'files':{name:file_hash(p) for name,p in files.items()},
+              'includes_stimuli':include_stimuli,'acceptance':'UNTESTED_ON_TARGET',
+              'excluded':['weights','credentials','venvs','observations','activations']}
     destination.parent.mkdir(parents=True,exist_ok=True)
     with tarfile.open(destination,'w:gz') as tar:
         for name,p in files.items():
-            payload=p.read_bytes(); info=tarfile.TarInfo(name); info.size=len(payload); info.mode=0o755 if p.suffix in {'.sh','.slurm'} else 0o644
+            payload=p.read_bytes(); info=tarfile.TarInfo(root.name+'/'+name); info.size=len(payload); info.mode=0o755 if p.suffix in {'.sh','.slurm'} else 0o644
             tar.addfile(info,io.BytesIO(payload))
         payload=__import__('json').dumps(manifest,sort_keys=True,indent=2).encode()
-        info=tarfile.TarInfo('release-manifest.json'); info.size=len(payload); tar.addfile(info,io.BytesIO(payload))
-    return {'status':'BUNDLED_NOT_TARGET_ACCEPTED','path':str(destination),'sha256':file_hash(destination),'files':len(files)}
+        info=tarfile.TarInfo(root.name+'/release-manifest.json'); info.size=len(payload); tar.addfile(info,io.BytesIO(payload))
+    return {'status':'BUNDLED_NOT_TARGET_ACCEPTED','path':str(destination),'sha256':file_hash(destination),'files':len(files),'includes_stimuli':include_stimuli}
 
 
 def verify_bundle(directory):

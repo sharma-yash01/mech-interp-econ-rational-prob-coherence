@@ -7,7 +7,7 @@ PHASE: pilot-inference | profile-inference | train-validation-inference
 Default: verify environment, inputs, and exact-production model preflight.
 --inputs-only: no CUDA or model forwards; suitable for local preparation.
 --environment-only: verify installed lock/CUDA only; does not certify a phase.
-Environment: Y1_ROOT, Y1_PYTHON (default ../.venv-h100/bin/python), Y1_SWEEP_CONFIG.
+Environment: Y1_ROOT, Y1_PYTHON (default .venv/bin/python), Y1_SWEEP_CONFIG.
 Fresh joint jobs are explicitly deferred until independent baselines complete.
 USAGE
     if [[ $# == 0 ]]; then exit 2; fi
@@ -22,7 +22,7 @@ trap 'echo "Preflight failed at line $LINENO; do not start the affected experime
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 Y1_ROOT=$(cd -- "${Y1_ROOT:-$script_dir/..}" && pwd)
 cd "$Y1_ROOT"
-py=${Y1_PYTHON:-${Y1_VENV:-$Y1_ROOT/../.venv-h100}/bin/python}
+py=${Y1_PYTHON:-${Y1_VENV:-$Y1_ROOT/.venv}/bin/python}
 config=${Y1_SWEEP_CONFIG:-config/experiment/full-sweep.yaml}
 export TOKENIZERS_PARALLELISM=false
 if [[ "$mode" != --inputs-only ]]; then

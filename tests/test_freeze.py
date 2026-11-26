@@ -26,18 +26,18 @@ class Protections(unittest.TestCase):
         with self.assertRaises(Blocked):archive_permission(".",[{"split":"test"}],fixture=True)
         with self.assertRaises(Blocked):archive_permission(".",[{"split":"train","family":"gain"}])
 
-    def test_external_proposal_remains_bound_without_package_copy(self):
+    def test_internal_proposal_remains_bound_without_authoring_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace=Path(directory)
             root=workspace/"package"
-            proposal=workspace/"context/proposal.md"
-            proposal.parent.mkdir()
+            proposal=root/"config/contracts/proposal.md"
+            proposal.parent.mkdir(parents=True)
             proposal.write_text("Reviewed proposal\n")
             gates=root/"config/gates.yaml"
-            gates.parent.mkdir(parents=True)
+            gates.parent.mkdir(parents=True,exist_ok=True)
             gates.write_text("version: fixture\n")
             sources=root/"config/source_manifest.json"
-            write_json(sources,{"../context/proposal.md":{
+            write_json(sources,{"config/contracts/proposal.md":{
                 "sha256":file_hash(proposal),"origin":"../context/proposal.md",
                 "origin_sha256":file_hash(proposal)}})
             write_json(root/"prereg/frozen.json",{"files":{
@@ -45,12 +45,25 @@ class Protections(unittest.TestCase):
                 "config/source_manifest.json":file_hash(sources)}})
             self.assertTrue(frozen(root))
             self.assertFalse((root/"context").exists())
+            origin=workspace/'context/proposal.md'
+            origin.parent.mkdir()
+            origin.write_text('Unrelated external authoring checkout')
+            self.assertTrue(frozen(root))
             proposal.write_text("Changed proposal\n")
             with self.assertRaisesRegex(Blocked,"Source snapshot changed"):
                 frozen(root)
             proposal.unlink()
             with self.assertRaisesRegex(Blocked,"Required study source is unavailable"):
                 frozen(root)
+
+    def test_external_source_paths_are_rejected(self):
+        from y1.guards import verify_sources
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'package'
+            external=Path(d)/'external.md'; external.write_text('fixture')
+            write_json(root/'config/source_manifest.json',{'../external.md':{'sha256':file_hash(external)}})
+            with self.assertRaisesRegex(Blocked,'inside the standalone package'):
+                verify_sources(root)
 
     def test_resume_integrity(self):
         with tempfile.TemporaryDirectory() as d:

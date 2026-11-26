@@ -53,7 +53,8 @@ def git_revision(root):
 
 
 def source_hash():
-    root = Path(__file__).parent
+    # Bind both collection and the bundled mechanistic modules to run identity.
+    root = Path(__file__).parent.parent
     return digest({str(p.relative_to(root)): file_hash(p) for p in sorted(root.rglob("*.py"))})
 
 

@@ -13,7 +13,7 @@ Usage: sbatch [resources] scripts/launch/carc_collection.slurm [--phase PHASE ..
 Default: pilot-inference, every configured model, independent then joint.
 PHASE: pilot-inference | profile-inference | train-validation-inference
 Bootstraps once; checks ALL requested phases before collection. Missing inputs block.
-Stage sibling analysis/context/plans, local validation evidence and stimuli first.
+Stage the standalone release with local validation evidence and stimuli first.
 Y1_ROOT defaults to the submission directory (submit from the package root).
 Y1_CARC_MODULES defaults to "gcc/13.3.0 python/3.11.9"; empty uses loaded modules.
 Y1_VENV, Y1_BOOTSTRAP_PYTHON, Y1_SWEEP_CONFIG and HF_HOME may be exported.
