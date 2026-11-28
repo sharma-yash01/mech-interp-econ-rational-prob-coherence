@@ -1,3 +1,6 @@
+# Wiring: Enforces signed decisions, source/freeze integrity and split/stage eligibility before
+# collection, caching or analysis. Called by scripts/run_sweep.py, y1.adaptive, among other
+# consumers.
 from pathlib import Path
 import yaml
 from y1.io import file_hash, read_json

@@ -1,3 +1,6 @@
+# Wiring: Runs explicit exploratory next-token diagnostics on saved pilot selections; reuses
+# collection encoding/readout and writes diagnostic reports. Called by y1.ce_diagnostic, y1.cli,
+# among other consumers.
 """Iteration 1: a partial, capture-off view of an existing exploratory pilot.
 
 No collection completion, economic score, gate verdict or archive access is

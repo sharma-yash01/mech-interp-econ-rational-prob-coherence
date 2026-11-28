@@ -1,0 +1,16 @@
+record_type: user_instruction_amendment
+recorded_date: '2026-11-28'
+source: explicit user instruction in this workspace
+instruction: Implement plans/v2.2-plan.md for batched inference, asynchronous durability and fleets through eight GPUs.
+configuration: New tunable engineering values and dependency pins belong only in src/y1/config.py.
+infrastructure: The operator configures AWS resources manually; no provisioning code or cloud resource creation.
+checkpoint_approval: false
+implementation_scope:
+  - Preserve eligible phases, complete logical coverage, current readouts and scientific gates.
+  - Replace serial global model dispatch with fenced disjoint shards and per-model verified handoffs.
+  - Keep local inference completion separate from remote dependency verification and phase completion.
+  - Support manually configured single-host and multi-host resources without cross-model activation transfer.
+limitations:
+  - Offline tests are not live H100, multi-host network or S3 acceptance.
+  - No study inference, protected-data access, gate approval or old-archive migration is authorized by this record.
+  - Conditional small-object packing remains a measured follow-up rather than an assumed optimization.

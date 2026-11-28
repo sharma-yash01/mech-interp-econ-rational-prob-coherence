@@ -1,3 +1,5 @@
+# Wiring: Selects complete exploratory pilot-choice sets and summarizes diagnostic readouts for
+# diagnostics/CE tooling. Called by y1.ce_diagnostic, y1.diagnostics.
 """Extended choice-only diagnostic selection and descriptive reporting."""
 from collections import Counter, defaultdict
 from itertools import product

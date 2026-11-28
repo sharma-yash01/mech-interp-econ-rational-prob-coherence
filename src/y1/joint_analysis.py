@@ -1,3 +1,5 @@
+# Wiring: Consumes verified secondary joint/independent artifacts for history-conditioned fits
+# and paired cluster comparisons. Called by scripts/joint_analysis.py.
 """Separate secondary history-conditional fits and cluster-paired comparisons."""
 from collections import defaultdict
 from pathlib import Path

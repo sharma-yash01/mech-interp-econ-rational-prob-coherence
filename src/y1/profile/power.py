@@ -1,3 +1,5 @@
+# Wiring: Interprets design-specific synthetic-agent power evidence for Stage 0 scorer gate
+# reports. Called by y1.stage0.
 """Gate interpretation for design-specific scorer synthetic-agent results."""
 import numpy as np
 

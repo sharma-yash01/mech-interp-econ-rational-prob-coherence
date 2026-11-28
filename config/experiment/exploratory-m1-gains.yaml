@@ -1,3 +1,5 @@
+# Wiring: Loaded as StimuliConfig by step01a_build.py; builds the exploratory stimulus manifest
+# referenced by matching local run configs.
 # Development example, not a study default or scientific acceptance design.
 # Eight complete gain problems: 64 choice prompts plus 8 linked 21-candidate CE
 # prompts. Complete units retain the existing generator's numerical questions.

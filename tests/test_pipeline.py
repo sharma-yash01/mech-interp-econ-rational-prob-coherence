@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.stimuli.generate, y1.models.adapters, y1.readout.choice via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile

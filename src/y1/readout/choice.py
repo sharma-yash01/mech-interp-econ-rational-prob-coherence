@@ -1,3 +1,6 @@
+# Wiring: Scores single-token labels at the answer position; supplies logits, conditional
+# probabilities and label mass to collectors/diagnostics. Called by y1.adaptive,
+# y1.ce_diagnostic, among other consumers.
 def summarize(logits, ids):
     import torch
     if len(ids)<2 or len(set(ids))!=len(ids): raise ValueError("Distinct label IDs required")

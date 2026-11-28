@@ -1,3 +1,6 @@
+# Wiring: Expands one eligible phase across models/conditions; invokes collection preflight,
+# resumable jobs and S3 handoff barriers before model advancement. Called by
+# scripts/run_sweep.py, y1.release, among other consumers.
 """Complete-roster, phase-scoped production collection; never a small-run fallback."""
 from pathlib import Path
 from typing import Literal
@@ -9,6 +12,7 @@ from y1.config import Strict, RunConfig, ModelConfig, StimuliConfig, load, resol
 from y1.guards import Blocked, no_go, frozen, verify_sources
 from y1.io import read_json, write_json, file_hash, source_hash, digest, RecordStore
 from y1.capture_config import CaptureMode, DEFAULT_CAPTURE_MODE, capture_recording
+from y1.storage import StoragePolicy
 
 
 class Member(Strict):
@@ -48,6 +52,7 @@ class Sweep(Strict):
     runtime_profile: str
     output_path: str
     capture: CaptureMode = DEFAULT_CAPTURE_MODE
+    storage: StoragePolicy | None = None
     models: list[Member] = Field(min_length=1)
     phases: list[Phase] = Field(min_length=1)
     conditions: list[Literal['independent', 'joint']]
@@ -82,8 +87,10 @@ def inside(root, name):
 
 def output_root(sweep):
     """Keep capture runs separate from existing behavioral-only observations."""
-    return Path(sweep.output_path if sweep.capture == 'off'
-                else sweep.output_path + '-capture-' + sweep.capture)
+    name = sweep.output_path if sweep.capture == 'off' else sweep.output_path + '-capture-' + sweep.capture
+    if sweep.storage is not None:
+        name += '-exact-' + digest(sweep.storage.model_dump())[:12]
+    return Path(name)
 
 
 def jobs(root, sweep, phase=None):
@@ -100,6 +107,7 @@ def jobs(root, sweep, phase=None):
                 split = p.split_manifest.format(model=member.id) if p.split_manifest else None
                 overrides = dict(phase=p.name, model_config_path=member.model_config_path,
                                  capture=sweep.capture, recording=capture_recording(sweep.capture),
+                                 storage=sweep.storage.model_dump() if sweep.storage else None,
                                  output_path=str(output/condition), context_mode=condition,
                                  split_manifest=split,
                                  sequence_manifest=str(output/'sequence_manifest.json') if condition == 'joint' else None)
@@ -184,6 +192,7 @@ def inspect(root, sweep, phase=None, *, target=False):
                     check('eligible_inputs:'+j['model']+':'+j['phase'], lambda j=j: inputs(root, j['run']))
     return {'schema_version': 1, 'status': 'BLOCKED' if gaps else 'COLLECTION_INPUTS_VERIFIED',
             'capture': sweep.capture, 'recording': capture_recording(sweep.capture),
+            'storage': sweep.storage.resolved() if sweep.storage else None,
             'output_root': str(output_root(sweep)),
             'scope': sweep.scope, 'phase': phase, 'models': [m.id for m in sweep.models],
             'job_count': len(expanded), 'checks_passed': checks, 'gaps': gaps,
@@ -216,6 +225,9 @@ def preflight(root, sweep, phase):
     from y1.collection import execute as collect
     require_step('collect.'+phase)
     root = Path(root).resolve()
+    if sweep.storage is not None and sweep.storage.backend=='s3':
+        from y1.storage import S3
+        S3(sweep.storage).check_private()
     report = inspect(root, sweep, phase, target=True)
     write_json(root/'reports/readiness'/('sweep-'+phase+'.json'), report)
     if report['gaps']:
@@ -244,7 +256,7 @@ def preflight(root, sweep, phase):
             'note': 'Apparatus checks only. Execution repeats exact per-job preflight; no dataset was collected.'}
 
 
-def execute(root, sweep, phase):
+def _execute(root, sweep, phase):
     """One authorized phase, complete roster, production preflight then resumable collection."""
     from y1.config import require_step
     require_step('collect.'+phase)
@@ -264,26 +276,48 @@ def execute(root, sweep, phase):
                 'designs': {j['run'].stimuli_path: file_hash(inside(root, j['run'].stimuli_path)/'design_manifest.json') for j in expanded}}
     store = RecordStore(inside(root, str(output_root(sweep)))/'_sweep'/phase, identity)
     from y1.collection import execute as collect
-    for j in expanded:
+    remote = sweep.storage is not None and sweep.storage.backend == 's3'
+    from y1.storage_handoff import job_closure, sync_model
+    for index,j in enumerate(expanded):
         run = j['run']
         if j['condition'] == 'joint':
             prepare_joint(root, j)
         print(f"Production sweep: {j['model']} / {phase} / {j['condition']} / capture={run.capture}", flush=True)
-        # Re-enter existing collectors even on resume: they verify identities and
-        # artifacts before reusing records. A progress marker never bypasses them.
-        if collect(root, run, preflight=True).get('status') != 'PASS':
-            raise Blocked('Production preflight did not pass')
-        result = collect(root, run)
-        if result.get('status') != 'PASS':
-            raise Blocked('Collection did not complete: '+str(result.get('status')))
-        complete = read_json(inside(root, run.output_path)/'complete.json')
+        completed_path = inside(root,run.output_path)/'complete.json'
+        # A sync-only resume verifies complete configured coverage without
+        # loading models or repeating preflight/inference.
+        if remote and completed_path.exists():
+            job_closure(root,run,object_sink=lambda ref: None)
+        else:
+            if collect(root, run, preflight=True).get('status') != 'PASS':
+                raise Blocked('Production preflight did not pass')
+            result = collect(root, run)
+            if result.get('status') != 'PASS':
+                raise Blocked('Collection did not complete: '+str(result.get('status')))
+        complete = read_json(completed_path)
         store.put(j['model']+'/'+j['condition'],
                   {'identity': complete['identity'], 'results_sha256': complete['results_sha256']})
         gc.collect()
         import torch
         if torch.cuda.is_available(): torch.cuda.empty_cache()
-    return {'status': 'PHASE_COLLECTION_COMPLETE', 'phase': phase, 'jobs': len(expanded),
+        if remote and j['condition'] == 'joint':
+            handoff = sync_model(root,sweep.storage,store.identity,phase,j['model'],expanded[index-1:index+1],store.root)
+            store.put(j['model']+'/remote_handoff',handoff)
+            print(f"Model handoff verified: {handoff['uri']}; continuing within {phase}",flush=True)
+    return {'status': 'PHASE_REMOTE_HANDOFF_COMPLETE' if remote else 'PHASE_COLLECTION_COMPLETE',
+            'phase': phase, 'jobs': len(expanded), 'remote_handoff_verified':remote,
             'scientific_gate_evidence': False, 'full_experiment_complete': False}
+
+
+def execute(root,sweep,phase):
+    from y1.storage import single_writer,S3
+    if sweep.storage is None:
+        return _execute(root,sweep,phase)
+    with single_writer(inside(root,str(output_root(sweep)))/'_supervisor.lock'):
+        if sweep.storage.backend=='s3':
+            access=S3(sweep.storage).check_private()
+            write_json(inside(root,str(output_root(sweep)))/'storage-access.json',access)
+        return _execute(root,sweep,phase)
 
 
 def resolve_models(root, sweep, *, leading_space, offline=False):

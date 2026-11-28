@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.profile.datasets, y1.profile.choice_indices, y1.stimuli.profile_items via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 import unittest
 import numpy as np
 from y1.profile.datasets import payload, distribution

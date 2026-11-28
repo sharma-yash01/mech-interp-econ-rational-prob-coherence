@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.io, y1.models.resolve via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 """Offline metadata-resolution checks; no downloads or model weights."""
 from pathlib import Path
 from types import SimpleNamespace

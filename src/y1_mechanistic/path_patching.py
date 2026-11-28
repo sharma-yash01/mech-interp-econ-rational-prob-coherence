@@ -1,3 +1,6 @@
+# Wiring: Provides live sender/receiver interventions and no-op controls on matching frozen
+# models; later circuit orchestration still requires its gates. Bundled here so deployment does
+# not require the sibling analysis checkout.
 """Live sender-to-receiver path patching through a frozen surrounding circuit.
 
 Four forwards: recipient reference, donor sender, recipient sender injection with

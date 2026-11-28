@@ -1,3 +1,5 @@
+# Wiring: Constructs confirmatory donor/recipient contrasts from saved behavioral fits and
+# declared pools for Step 1b. Called by y1.stage0.
 """Fit-dependent construction from declared donor pools, without model queries."""
 from fractions import Fraction
 import numpy as np

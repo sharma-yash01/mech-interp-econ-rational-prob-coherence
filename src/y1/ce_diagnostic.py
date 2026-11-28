@@ -1,3 +1,5 @@
+# Wiring: Runs explicit exploratory single-token CE-code diagnostics via the shared
+# tokenizer/readout; exports descriptive evidence. Called by y1.cli, y1.diagnostics.
 """Exploratory CE elicitation with one-token codes for the complete dollar grid.
 
 One prompt forward scores every code. No generation, residual capture, fitting,

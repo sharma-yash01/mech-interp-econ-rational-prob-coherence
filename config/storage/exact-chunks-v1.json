@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "representation": "exact_chunks_v1",
+  "logical_coverage": "unchanged_prompt_and_all_configured_candidates_all_layers_all_nonpadding_tokens",
+  "namespace": ["run_identity", "model_revision", "compute_dtype", "collection_phase", "split", "condition"],
+  "consumers": {
+    "residual": {"source": "direct", "sae_asset_and_corpus": "unresolved"},
+    "heads.native": {"source": "o_proj_input_before_projection", "sae_asset_and_corpus": "unresolved"},
+    "heads.contributions": {"source": "exact_stored_byte_validated_recipe_else_direct", "bias": "shared_projection_bias_excluded"},
+    "mlp.gated": {"source": "direct", "sae_asset_and_corpus": "unresolved"},
+    "mlp.down_proj": {"source": "direct", "path_interventions": "require_live_matching_model_and_gates"},
+    "qkv": {"source": "direct_token_major_chunks", "views": "byte_identical_chunks_only"},
+    "attention": {"source": "direct", "reconstruction_acceptance": "unresolved_keep_raw"},
+    "mlp.gate_proj_and_up_proj": {"source": "direct", "reconstruction_acceptance": "unresolved_keep_raw"},
+    "normalization": {"source": "direct", "aliases": "byte_identical_chunks_only"}
+  },
+  "recipe": {
+    "kind": "projected_heads_v1",
+    "operation": "einsum_bthd_ohd_to_btho",
+    "inputs": "stored_native_heads_and_checksums_of_each_output_projection_weight_head_slice",
+    "acceptance": "exact_stored_bytes",
+    "verification": "byte_comparison_to_original_capture_per_window_and_output_SHA256_on_every_reconstruction",
+    "fallback": "raw_projected_tensor_if_compute_storage_precision_shape_or_fidelity_is_incompatible"
+  },
+  "storage": {
+    "local": "content_addressed_files_and_same_filesystem_hardlinks_across_joint_turns",
+    "s3": "bounded_single_PUT_SHA256_conditional_immutable_keys",
+    "multipart": "not_used_objects_are_split_before_upload",
+    "eviction": "only_after_remote_verification_and_remote_pending_manifest_commit",
+    "metadata_retention": "local_metadata_and_journals_retained_remote_handoff_copies_declared_closure",
+    "cleanup": "no_automatic_remote_garbage_collection",
+    "migration": "new_policy_bound_namespace_no_in_place_conversion"
+  },
+  "scientific_analysis_authorized": false,
+  "target_checkpoint_acceptance": "pending"
+}

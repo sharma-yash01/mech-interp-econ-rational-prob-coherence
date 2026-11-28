@@ -1,3 +1,5 @@
+# Wiring: Read by pip/setuptools to install the self-contained experiment and bundled analysis
+# modules; bootstrap installs this checkout after dependency pins.
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"

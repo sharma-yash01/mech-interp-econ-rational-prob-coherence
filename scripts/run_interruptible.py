@@ -1,3 +1,5 @@
+# Wiring: Wraps another Python entrypoint and translates scheduler TERM/INT signals into
+# recoverable collection interruption.
 """Translate scheduler/instance TERM into recoverable Python interruption."""
 import runpy
 import signal

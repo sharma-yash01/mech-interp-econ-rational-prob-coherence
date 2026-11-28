@@ -1,3 +1,5 @@
+# Wiring: Exercises shell launchers and CLI forwarding via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 """Shell launch contracts, without installs, CUDA, or study inference."""
 import json
 import os
@@ -130,3 +132,20 @@ fi
             self.assertEqual(result.returncode,0,result.stderr)
             call=self.calls()[-1]
             self.assertEqual(call[call.index('--capture')+1],'components')
+
+    def test_storage_selector_reaches_preflight_and_cloud_supervisor(self):
+        result=self.run_script('preflight_h100.sh','pilot-inference','--inputs-only','--storage-env')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('--storage-env',self.calls()[-1])
+        self.log.unlink()
+        self.env['Y1_PHASE']='pilot-inference'
+        result=self.run_script('launch/aws.sh','--capture','components','--storage-env')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('--storage-env',self.calls()[-1])
+
+    def test_parallel_gpu_selection_reaches_cloud_supervisor(self):
+        self.env['Y1_PHASE']='pilot-inference'
+        result=self.run_script('launch/aws.sh','--parallel','--gpus','8','--storage-env')
+        self.assertEqual(result.returncode,0,result.stderr)
+        args=self.calls()[-1]
+        self.assertIn('--parallel',args);self.assertEqual(args[args.index('--gpus')+1],'8')

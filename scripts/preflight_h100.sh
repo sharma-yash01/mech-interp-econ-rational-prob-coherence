@@ -2,7 +2,7 @@
 set -euo pipefail
 if [[ ${1:-} == --help || $# == 0 ]]; then
     cat <<'USAGE'
-Usage: bash scripts/preflight_h100.sh PHASE [--inputs-only|--environment-only] [--capture MODE]
+Usage: bash scripts/preflight_h100.sh PHASE [--inputs-only|--environment-only] [--capture MODE] [--storage-env]
 PHASE: pilot-inference | profile-inference | train-validation-inference
 Default: verify environment, inputs, and exact-production model preflight.
 --inputs-only: no CUDA or model forwards; suitable for local preparation.
@@ -21,11 +21,13 @@ mode=full
 capture_args=()
 if [[ -n ${Y1_CAPTURE:-} ]]; then capture_args=(--capture "$Y1_CAPTURE"); fi
 capture_seen=false
+storage_args=()
 while [[ $# != 0 ]]; do
     case "$1" in
         --inputs-only|--environment-only)
             [[ $mode == full ]] || { echo 'Specify only one preflight mode.' >&2; exit 2; }
             mode=$1; shift ;;
+        --storage-env) storage_args=(--storage-env); shift ;;
         --capture)
             [[ $# -ge 2 && -n $2 && $capture_seen == false ]] || { echo 'Specify --capture MODE once.' >&2; exit 2; }
             capture_args=(--capture "$2"); capture_seen=true; shift 2 ;;
@@ -48,12 +50,15 @@ import platform
 import sys
 from y1.io import write_json
 from y1.runtime import inspect_runtime
+from y1.config import PARALLEL_DEPENDENCIES
 if platform.system() != 'Linux' or sys.prefix == sys.base_prefix:
     raise SystemExit('Use an isolated environment on Linux/NVIDIA')
 if 'include-system-site-packages = true' in (Path(sys.prefix)/'pyvenv.cfg').read_text().lower():
     raise SystemExit('System site packages must be disabled')
 if any(d.metadata['Name'].lower().replace('_', '-') == 'vllm' for d in metadata.distributions()):
     raise SystemExit('vLLM must not share the collection environment')
+for name,version in PARALLEL_DEPENDENCIES.items():
+    if metadata.version(name)!=version:raise SystemExit(f'Parallel dependency differs from config.py: {name}')
 for path in (Path('requirements/linux-nvidia.in'), Path('requirements/linux-nvidia.lock')):
     pins = [line.strip() for line in path.read_text().splitlines()
             if line.strip() and not line.lstrip().startswith('#')]
@@ -71,9 +76,9 @@ PY
 fi
 if [[ "$mode" == --environment-only ]]; then exit 0; fi
 "$py" scripts/run_sweep.py check --config "$config" --phase "$phase" \
-    ${capture_args[@]+"${capture_args[@]}"} \
+    ${capture_args[@]+"${capture_args[@]}"} ${storage_args[@]+"${storage_args[@]}"} \
     --output "reports/readiness/sweep-$phase-inputs.json"
 if [[ "$mode" == --inputs-only ]]; then exit 0; fi
 exec "$py" -u scripts/run_interruptible.py scripts/run_sweep.py preflight \
-    --config "$config" --phase "$phase" ${capture_args[@]+"${capture_args[@]}"} --output "reports/readiness/h100-$phase-preflight.json"
+    --config "$config" --phase "$phase" ${capture_args[@]+"${capture_args[@]}"} ${storage_args[@]+"${storage_args[@]}"} --output "reports/readiness/h100-$phase-preflight.json"
 

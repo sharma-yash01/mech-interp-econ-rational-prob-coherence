@@ -1,3 +1,5 @@
+# Wiring: Creates and validates problem-level split manifests for Step 1b and later collection
+# eligibility checks. Called by y1.collection, y1.stage0.
 """Split construction belongs to Step 1b; consumers validate its manifest now."""
 from collections import Counter
 from y1.io import digest

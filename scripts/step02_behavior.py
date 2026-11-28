@@ -1,3 +1,5 @@
+# Wiring: Dispatches collection/diagnostics through y1.cli or saved-behavior analysis through
+# y1.stage0 when --action is supplied.
 """Run from an installed package or directly from this checkout."""
 import sys
 from pathlib import Path

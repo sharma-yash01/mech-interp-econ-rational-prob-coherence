@@ -1,3 +1,6 @@
+# Wiring: Fits declared behavioral likelihoods with clustered validation and bootstrap; supplies
+# Stage 0 family evidence. Called by y1.behavior.select, y1.joint_analysis, among other
+# consumers.
 """Declared-likelihood CPU fits, clustered CV and joint parameter bootstrap."""
 import numpy as np
 from scipy.optimize import minimize

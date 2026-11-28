@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.release, y1.guards, y1.io via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 import shutil
 import platform
 import subprocess

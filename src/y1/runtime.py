@@ -1,3 +1,6 @@
+# Wiring: Provides device validation, synchronization and memory checks to CPU/MPS/CUDA
+# collection and apparatus preflight. Called by y1.ce_diagnostic, y1.collection, among other
+# consumers.
 """Device operations shared by CPU, native Apple Silicon and single-GPU CUDA.
 
 Importing this module does not import Torch or probe hardware. Discovery and

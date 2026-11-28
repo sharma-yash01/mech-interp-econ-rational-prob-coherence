@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.capture_config, y1.capture_budget, y1.config via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 """Production capture policy, CLI precedence, storage sizing and identity isolation."""
 import argparse
 from contextlib import redirect_stdout

@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.models.adapters, y1.models.continuations, y1.readout.teacher_forced via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 """Offline regressions for scoring and recording the same fixed-prefix tokens."""
 from copy import deepcopy
 from types import SimpleNamespace

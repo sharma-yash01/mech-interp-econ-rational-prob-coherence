@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.config, y1.diagnostics, y1.guards via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 """Offline synthetic apparatus tests; no checkpoint downloads or study inference."""
 import argparse
 from contextlib import ExitStack, redirect_stdout

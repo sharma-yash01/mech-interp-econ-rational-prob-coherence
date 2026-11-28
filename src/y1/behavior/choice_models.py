@@ -1,3 +1,5 @@
+# Wiring: Provides utility, EV and heuristic value functions consumed by noise models and
+# fit-dependent stimulus pairing. Called by y1.behavior.noise, y1.stimuli.pairs.
 """Formal value functions. Scientific parameter bounds belong in configuration."""
 import math
 from y1.stimuli.lotteries import Lottery, priority

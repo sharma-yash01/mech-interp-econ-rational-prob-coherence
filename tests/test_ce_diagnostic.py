@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.ce_diagnostic, y1.config, y1.guards via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 """Offline CE response-format, complete-menu and probability regressions."""
 import argparse
 from contextlib import ExitStack, redirect_stdout

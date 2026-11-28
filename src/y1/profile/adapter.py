@@ -1,3 +1,5 @@
+# Wiring: Binds declared profile metric names to study-owned scorers for Stage 0 economic
+# evaluation. Called by y1.stage0.
 """Explicit bindings to study-owned metrics; preserve diagnostics via evaluate."""
 import inspect
 import math

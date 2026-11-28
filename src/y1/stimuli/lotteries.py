@@ -1,3 +1,6 @@
+# Wiring: Defines exact rational lottery primitives shared by stimulus construction, value
+# functions and scorer fixtures. Called by y1.adaptive, y1.behavior.choice_models, among other
+# consumers.
 """Exact formal lotteries; formatting is a separate operation."""
 from dataclasses import dataclass
 from fractions import Fraction as F

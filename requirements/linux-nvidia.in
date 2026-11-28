@@ -1,3 +1,5 @@
+# Wiring: Read by pip/bootstrap and environment verification; pins or declares dependencies for
+# linux-nvidia.in and participates in run/lock provenance.
 # Direct pins for Linux/NVIDIA collection + CPU economic/behavioral analysis.
 # Resolve requirements/linux-nvidia.lock ON THE TARGET; this is not a tested lock.
 torch==2.10.0

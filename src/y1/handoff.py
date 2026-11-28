@@ -1,3 +1,5 @@
+# Wiring: Validates portable collection envelopes and exports exploratory score/position/archive
+# joins for later consumers. Called by y1.collection.
 """Portable collection handoff envelope; never authorizes internal analysis.
 
 File integrity and declared coverage are checked here. Tensor reconstruction,
@@ -13,7 +15,22 @@ from y1.config import Strict
 from y1.io import digest, file_hash, read_json, write_json
 
 
+def archive_location(output,row_id,condition):
+    """Resolve canonical or fleet-sharded archives without assuming one directory."""
+    output=Path(output).resolve();path=output/'fleet-archives.json'
+    if not path.exists():
+        return output/'residuals' if condition=='independent' else output/'recordings'/row_id
+    from y1.storage import contained
+    run=read_json(output/'resolved_config.json');relative=Path(run['output_path'])
+    if relative.is_absolute() or '..' in relative.parts:raise ValueError('Invalid canonical fleet output')
+    project=output.parents[len(relative.parts)-1]
+    if contained(project,relative.as_posix())!=output:raise ValueError('Fleet output root mismatch')
+    return contained(project,read_json(path)[row_id])
+
+
 class Artifact(Strict):
+    object: dict | None = None
+    archive_root: str | None = None
     path: str
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
     size_bytes: int = Field(ge=0)
@@ -45,7 +62,7 @@ class RecordingSite(Strict):
 
 
 class HandoffManifest(Strict):
-    schema_version: Literal[1]
+    schema_version: Literal[1, 2]
     kind: Literal["y1.collection_handoff"]
     run_identity: str = Field(pattern=r"^[a-f0-9]{64}$")
     model_revision: str = Field(pattern=r"^[a-f0-9]{40}$")
@@ -89,6 +106,8 @@ class HandoffManifest(Strict):
                 raise ValueError("Incomplete coverage cannot be declared complete")
         if self.condition == "joint" and self.analysis == "primary":
             raise ValueError("Joint results cannot be primary evidence")
+        if self.schema_version == 1 and any(a.object for a in self.artifacts):
+            raise ValueError("Remote artifacts require handoff schema 2")
         paths = [a.path for a in self.artifacts]
         if len(paths) != len(set(paths)):
             raise ValueError("Duplicate artifact path")
@@ -119,6 +138,15 @@ def verify_handoff(root, manifest):
     if not isinstance(manifest, HandoffManifest):
         manifest = HandoffManifest.model_validate(manifest, strict=True)
     for artifact in manifest.artifacts:
+        if artifact.object is not None:
+            from y1.storage import contained,verify_object
+            if not artifact.archive_root: raise ValueError('Remote artifact requires archive root')
+            archive=contained(root,artifact.archive_root)
+            path=contained(root,artifact.path)
+            if not path.is_relative_to(archive): raise ValueError('Object outside archive')
+            verify_object(archive,{'file':str(path.relative_to(archive)), 'sha256':artifact.sha256,
+                                   'size_bytes':artifact.size_bytes,'object':artifact.object})
+            continue
         path = (root/artifact.path).resolve()
         if not path.is_relative_to(root) or not path.is_file():
             raise ValueError(f"Missing or escaping artifact: {artifact.path}")
@@ -188,19 +216,25 @@ def export_exploratory_run(output, run, model_config, identity, rows, score_file
         reference(name,"scores")
     trajectories=[]; sites=[]
     if session:
-        archive_records=[]; shards=set()
+        archive_records=[]; shards={}
         for row in rows:
             session.verify_references(row["id"],row["archive_records"])
             for ref in row["archive_records"]:
                 record=session.archive.store.get(ref["id"])
                 archive_records.append(record); trajectories.append(ref["id"])
-                shards.update("residuals/"+chunk["file"] for chunk in record["chunks"])
+                from y1.storage_handoff import dependencies
+                for chunk in record['chunks']:
+                    for dep in dependencies(chunk): shards['residuals/'+dep['file']]=dep
         document("recording_index","recording_index",{
             "identity":session.archive.identity,"estimate":session.archive.estimate,
             "records":archive_records})
         if set(trajectories)!=set(session.metadata):
             raise ValueError("Handoff omits requested recording trajectories")
-        for name in sorted(shards): reference(name,"tensor_shard")
+        for name,dep in sorted(shards.items()):
+            if 'object' in dep:
+                artifacts.append({'path':name,'role':'tensor_shard','sha256':dep['sha256'],
+                    'size_bytes':dep['size_bytes'],'object':dep['object'],'archive_root':'residuals'})
+            else: reference(name,'tensor_shard')
         for b in session.boundaries:
             layer=int(b.name.split(".")[1]) if b.name.startswith("layer.") else None
             sites.append({"name":b.name,"component":getattr(b,"component","residual"),"layer":layer,
@@ -209,7 +243,7 @@ def export_exploratory_run(output, run, model_config, identity, rows, score_file
                 "compute_dtype":run.precision,"storage_dtype":run.recording.storage_dtype,
                 "aliases":list(b.aliases)})
     return write_handoff(output,{
-        "schema_version":1,"kind":"y1.collection_handoff","run_identity":digest(identity),
+        "schema_version":2 if session and session.archive.objects else 1,"kind":"y1.collection_handoff","run_identity":digest(identity),
         "model_revision":model_config.revision,"tokenizer_revision":model_config.tokenizer_revision,
         "condition":"independent","analysis":"exploratory","phase":run.phase,
         "expected_units":list(units),"completed_units":list(units),

@@ -1,3 +1,5 @@
+# Wiring: Loaded as JointPolicy by sweep.prepare_joint; completed independent scores become this
+# phase's sequence manifest for joint.execute_joint.
 # Secondary pilot history design, AI-resolved at the user's explicit request.
 # Reset for each formal problem AND traversal; no model feedback or shared answers.
 schema_version: 1

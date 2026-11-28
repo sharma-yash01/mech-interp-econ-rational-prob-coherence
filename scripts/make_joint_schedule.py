@@ -1,3 +1,5 @@
+# Wiring: Uses y1.joint to turn a completed independent baseline and explicit history policy
+# into a joint sequence manifest.
 """Explicit operator-declared sequence construction from a completed baseline."""
 import argparse
 from pathlib import Path

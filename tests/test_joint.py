@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.config, y1.io, y1.joint via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 import unittest
 import tempfile
 from pathlib import Path

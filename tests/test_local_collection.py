@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.config, y1.collection, y1.cache.estimate via scripts/validate_local.py
+# and unittest discovery; checks this part of the experiment before target acceptance.
 """User-run regressions; no downloads or study-model observations."""
 from contextlib import redirect_stdout
 from io import StringIO

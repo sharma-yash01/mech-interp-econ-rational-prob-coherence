@@ -1,3 +1,6 @@
+# Wiring: Pairs an exploratory adaptive controller with frozen path-policy interventions;
+# consumes collection readouts and retains crossing/failure records. Bundled here so deployment
+# does not require the sibling analysis checkout.
 """Exploratory paired controller; crossing bounds are not confidence intervals.
 
 A caller supplies a fixed, gated intervention evaluator and the controls required

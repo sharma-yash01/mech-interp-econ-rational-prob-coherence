@@ -1,3 +1,5 @@
+# Wiring: Provides tiny models, tokenizers and synthetic configs imported by tests; isolates
+# software checks from production study collection.
 from types import SimpleNamespace
 import torch
 from y1.config import StimuliConfig

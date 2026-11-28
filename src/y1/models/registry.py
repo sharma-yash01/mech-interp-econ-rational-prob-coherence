@@ -1,3 +1,6 @@
+# Wiring: Declares architecture-specific residual boundaries and module resolution for adapters,
+# capture sizing and intervention apparatus. Called by y1.cache.cache, y1.capture_budget, among
+# other consumers.
 """Architecture-specific residual boundaries, verified against HF decoder code.
 
 Gemma2 normalizes attention/MLP branches before adding residuals; its post-attn

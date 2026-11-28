@@ -1,3 +1,5 @@
+# Wiring: Loaded and schema-checked by setup/Stage 0/guards; central scientific thresholds enter
+# gate reports and the Step 3 hash freeze.
 version: y1-proposal-v3-2026-11-16
 status: provisional_until_step3_freeze
 primary_analysis: {position: first_listed, template: canonical, frame: canonical, pool_b_types: true, b_type_stratum: true}

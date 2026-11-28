@@ -1,3 +1,6 @@
+# Wiring: Builds histories from verified independent baselines; collects full-transcript turns
+# through shared readouts/recorders with resumable parent joins. Called by
+# scripts/make_joint_schedule.py, y1.collection, among other consumers.
 """Secondary full-transcript collection with atomic turns and deterministic resume."""
 from pathlib import Path
 from contextlib import nullcontext
@@ -145,13 +148,72 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
     return rows
 
 
-def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
+def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evaluator,evaluate_many,on_commit=None,plan_directory=None):
+    """Deterministic rounds: one ready turn per conversation, durable parents first."""
+    by_id={r['id']:r for r in records}; rows=[]
+    states={s.id:{'history':[],'parent':None,'gap':False} for s in schedule.sequences}
+    for turn in range(max(len(s.prompt_ids) for s in schedule.sequences)):
+        ready=[]; bindings=[]
+        for sequence in schedule.sequences:
+            if turn>=len(sequence.prompt_ids): continue
+            state=states[sequence.id]; prompt_id=sequence.prompt_ids[turn]
+            record=by_id[prompt_id]; key=turn_key(sequence.id,turn,prompt_id)
+            e=tokenize(tokenizer,record,config,assistant_prefill=None if record.get('response_protocol')==PROTOCOL else 'Answer:',history=state['history'])
+            menu=encode_candidates(tokenizer,e['text'],record['candidates'],config.leading_space) if record['candidates'] else []
+            validate_ce_tokens(tokenizer,record,e,menu)
+            if max([len(e['input_ids'])]+[len(m['input_ids']) for m in menu])>schedule.maximum_context_tokens:
+                raise Blocked('Joint context bound exceeded; truncation is forbidden')
+            binding={'source_prompt_id':prompt_id,'sequence_id':sequence.id,'turn':turn,
+                'parent_transcript_hash':state['parent'],'encoding_sha256':digest(e),'candidate_encodings_sha256':digest(menu)}
+            ready.append((record,e,menu,key)); bindings.append((sequence.id,binding))
+        # Membership is deterministic from declared sequence order/turn, not readiness time.
+        if plan_directory is not None:
+            path=Path(plan_directory)/(str(turn)+'.json'); plan=[{'key':item[3],'binding':binding} for item,(_,binding) in zip(ready,bindings)]
+            if path.exists() and read_json(path)!=plan: raise ValueError('Joint batch-plan identity changed')
+            write_json(path,plan)
+        existing=[store.get(item[3]) for item in ready]
+        # Recompute missing rounds with their original peers to preserve batch shape;
+        # existing rows are verified and remain authoritative.
+        values=evaluate_many(ready) if any(r is None for r in existing) else [None]*len(ready)
+        for item,(sequence_id,binding),old,value in zip(ready,bindings,existing,values):
+            record,e,menu,key=item; state=states[sequence_id]
+            if old is not None:
+                if state['gap']: raise ValueError('Committed joint child follows a missing parent')
+                if value is not None and getattr(run,'parallel',None):
+                    from y1.collection import assert_readout_close
+                    assert_readout_close(old['readout'],value[0],run)
+                if old['joint']!=binding: raise ValueError('Joint transcript resume binding mismatch')
+                expected=state['history']+[{'role':'user','content':record['body'][:-len('\nAnswer:')]},{'role':'assistant','content':old['history_answer']}]
+                if old['next_history']!=expected or old['transcript_hash']!=digest(expected): raise ValueError('Corrupt joint next-history state')
+                evaluator(record,e,menu,key,old); row=old
+            else:
+                from y1.collection import selected_response
+                state['gap']=True; result,refs=value; selected=selected_response(result,record)
+                answer=('Answer:' if record.get('response_protocol')!=PROTOCOL else '')+(' ' if config.leading_space else '')+selected['answer']
+                history=state['history']+[{'role':'user','content':record['body'][:-len('\nAnswer:')]},{'role':'assistant','content':answer}]
+                row={'id':key,'problem_id':record['problem_id'],'ledger_id':record['ledger_id'],'split':record['split'],
+                    'analysis':'exploratory' if run.purpose=='exploratory' else 'secondary','condition':'joint',
+                    'model_revision':config.revision,'tokenizer_revision':config.tokenizer_revision,'prompt':record,'encoding':e,
+                    'candidate_encodings':menu,'readout':result,'selected_response':selected,'history_answer':answer,
+                    'next_history':history,'transcript_hash':digest(history),'joint':binding,'archive_records':refs}
+                store.put(key,row)
+            state['history']=row['next_history']; state['parent']=row['transcript_hash']; rows.append(row)
+            if on_commit: on_commit(len(rows))
+    order={turn_key(s.id,i,p):n for n,(s,i,p) in enumerate((s,i,p) for s in schedule.sequences for i,p in enumerate(s.prompt_ids))}
+    return sorted(rows,key=lambda r:order[r['id']])
+
+
+def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model_session=None):
     from y1 import collection as c
     require_step(f'collect.{run.phase}')
     root=Path(root).resolve(); blockers=c.implementation_blockers(run)
     if blockers and not dry_run: raise Blocked("; ".join(blockers))
     config,records,identity=c.inputs(root,run)
-    schedule=validate_schedule(read_json(root/run.sequence_manifest),records)
+    raw_schedule=read_json(root/run.sequence_manifest)
+    if run.shard is not None:
+        selected={r['id'] for r in records}
+        raw_schedule={**raw_schedule,'sequences':[seq for seq in raw_schedule['sequences'] if set(seq['prompt_ids'])<=selected]}
+    schedule=validate_schedule(raw_schedule,records)
     if config.chat_template!='instruct': blockers.append('Joint collection requires instruct model')
     if dry_run: return {'status':'DRY_RUN','blockers':blockers,'sequences':len(schedule.sequences),'turns':sum(len(s.prompt_ids) for s in schedule.sequences),'schedule':schedule.model_dump()}
     if blockers: raise Blocked('; '.join(blockers))
@@ -184,7 +246,8 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
             menus=encode_candidates(tokenizer,e['text'],r['candidates'],config.leading_space) if r['candidates'] else []
             validate_ce_tokens(tokenizer,r,e,menus)
         c.require_headroom(run.device,run.minimum_free_memory_bytes)
-        model,tokenizer=c.load_model(config,run.device,run.precision,tokenizer=tokenizer)
+        model,tokenizer=(model_session.load(config,run,c.load_model,tokenizer) if model_session is not None
+                         else c.load_model(config,run.device,run.precision,tokenizer=tokenizer))
         if schedule.maximum_context_tokens>model.config.max_position_embeddings: raise Blocked('Declared joint context exceeds model capacity')
         pad=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
         if pad is None: raise Blocked('No padding token')
@@ -198,20 +261,33 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
                 from y1.models.registry import boundaries
                 import math
                 count=sum(1+(len(next(r for r in records if r['id']==p)['candidates'] or next(r for r in records if r['id']==p)['labels']) if run.recording.trajectories=='all_candidates' else 0) for seq in schedule.sequences for p in seq.prompt_ids)
-                if run.capture=='components': per=sum(math.prod(shape(s,schedule.maximum_context_tokens,model,config)) for s in sites(config,run.recording.components))
+                if run.capture=='components': per=sum(math.prod(shape(s,schedule.maximum_context_tokens,model,config)) for s in sites(config,run.recording.components,consolidated=run.storage is not None))
                 else: per=schedule.maximum_context_tokens*config.d_model*len(boundaries(config.architecture,config.n_layers,config.layer_module_path))
                 tensor_bytes=count*per*(4 if run.recording.storage_dtype=='float32' else 2)
-                overhead=count*(run.recording.metadata_bytes+4096*math.ceil(per*4/run.recording.shard_bytes)+schedule.maximum_context_tokens*512)
+                from y1.storage import chunk_count
+                selected=sites(config,run.recording.components,consolidated=run.storage is not None) if run.capture=='components' else boundaries(config.architecture,config.n_layers,config.layer_module_path)
+                chunk_bound=sum(chunk_count(shape(s,schedule.maximum_context_tokens,model,config) if run.capture=='components' else [1,schedule.maximum_context_tokens,config.d_model],
+                    2 if getattr(s,'selector','').startswith('interface_') or getattr(s,'selector','')=='attention' else 1,
+                    run.recording.shard_bytes,4 if run.recording.storage_dtype=='float32' else 2,run.storage) for s in selected)
+                if run.storage and run.capture=='components' and 'heads' in run.recording.components:
+                    tensor_bytes+=count*config.n_layers*(config.d_model*config.n_heads*config.head_dim*(4 if run.precision=='float32' else 2)+schedule.maximum_context_tokens*config.n_heads*config.head_dim*(4 if run.recording.storage_dtype=='float32' else 2))
+                    chunk_bound+=config.n_layers*config.n_heads
+                overhead=count*(run.recording.metadata_bytes+(16384 if run.storage else 4096)*chunk_bound+schedule.maximum_context_tokens*512)
                 estimate={'tensor_bytes_upper_bound':tensor_bytes,'metadata_bytes_upper_bound':overhead,'trajectory_bound':count,'context_bound':schedule.maximum_context_tokens,
                     'required_bytes':tensor_bytes+overhead+run.recording.temporary_bytes,'available_bytes':shutil.disk_usage(work).free}
+                from y1.storage import storage_budget
+                estimate=storage_budget(estimate,run.storage,metadata_bytes=overhead,temporary_bytes=run.recording.temporary_bytes)
                 estimate['status']='CAPACITY_VERIFIED' if estimate['required_bytes']<=estimate['available_bytes'] else 'INSUFFICIENT_DISK'
                 print('Joint cache worst-case estimate:',estimate,flush=True); write_json(work/'cache_estimate.json',estimate)
                 write_json(report_path.with_name(run_id+'-capacity.json'),estimate)
                 if estimate['required_bytes']>estimate['available_bytes']: raise Blocked('Insufficient disk for declared joint workload')
+                from y1.storage import reserve_remote
+                reserve_remote(output,estimate,run.storage)
             store=RecordStore(work/'records',identity); (work/'complete.json').unlink(missing_ok=True)
             write_json(work/'resolved_config.json',run.model_dump(exclude={'resume'})); write_json(work/'sequence_manifest.json',schedule.model_dump())
             completed=0; checks=[]; start=time.monotonic()
             def evaluate(record,e,menus,key,existing):
+                if model_session is not None: model_session.check()
                 nonlocal completed
                 c.require_headroom(run.device,run.minimum_free_memory_bytes)
                 session=None
@@ -223,7 +299,8 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
                     rr={**record,'id':key}
                     meta,per=prepare_trajectories([rr],[e],[capture_menus],tokenizer,config,run,run_id)
                     session_type=ComponentSession if run.capture=='components' else ResidualSession
-                    session=session_type(root,work/'recordings'/key,model,config,run,identity,meta,per)
+                    session=session_type(root,work/'recordings'/key,model,config,run.model_copy(update={'parallel':{**run.parallel,'asynchronous_storage':False}}) if preflight and run.parallel else run,identity,meta,per)
+                    session.verify_copies=preflight
                 if existing is not None:
                     if session: session.verify_references(key,existing['archive_records'])
                     return None
@@ -242,18 +319,51 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None):
                     capture_answer_candidates(model,session,key,capture_menus,run.device)
                 if preflight: c.assert_readout_close(expected,result,run); checks.append({'turn':key,'capture_fidelity':session is not None})
                 return result,session.references(key) if session else []
+            def evaluate_many(items):
+                from y1.batching import resource_batches,evaluate_batch
+                sessions=[]; capture_menus=[]
+                for record,e,menus,key in items:
+                    cm=encode_candidates(tokenizer,e['text'],record['labels'],config.leading_space) if record['labels'] and run.capture!='off' and run.recording.trajectories=='all_candidates' else menus
+                    if any(len(t['input_ids'])>schedule.maximum_context_tokens for t in cm): raise Blocked('Appended answer exceeds joint context')
+                    session=None
+                    if run.capture!='off':
+                        from y1.recording import prepare_trajectories,ResidualSession
+                        from y1.components import ComponentSession
+                        meta,per=prepare_trajectories([{**record,'id':key}],[e],[cm],tokenizer,config,run,run_id)
+                        kind=ComponentSession if run.capture=='components' else ResidualSession
+                        session=kind(root,work/'recordings'/key,model,config,run.model_copy(update={'parallel':{**run.parallel,'asynchronous_storage':False}}) if preflight else run,identity,meta,per)
+                        session.verify_copies=preflight
+                    sessions.append(session); capture_menus.append(cm)
+                answers={}
+                for selected in resource_batches(model,config,run,range(len(items)),lambda i:len(items[i][1]['input_ids']),run.batch_size):
+                    if model_session is not None: model_session.check()
+                    c.require_headroom(run.device,run.minimum_free_memory_bytes)
+                    values=evaluate_batch(model,config,run,[items[i][1] for i in selected],[items[i][0] for i in selected],
+                        [capture_menus[i] for i in selected],[sessions[i] for i in selected],[items[i][3] for i in selected],pad)
+                    for i,value in zip(selected,values):
+                        if preflight:
+                            record,e,menu,key=items[i]
+                            baseline=batch_score(model,[e],pad,run.device)[0] if record['labels'] else annotate_ce_readout(score(model,menu,run.candidate_batch_size,pad,run.device),record)
+                            c.assert_readout_close(baseline,value,run)
+                            checks.append({'turn':key,'capture_fidelity':sessions[i] is not None,'batched':True})
+                        answers[i]=(value,sessions[i].references(items[i][3]) if sessions[i] else [])
+                return [answers[i] for i in range(len(items))]
             def committed(count):
                 nonlocal completed
                 completed=count
                 write_json(work/'progress.json',{'status':'RUNNING','completed':completed})
                 print(f'Joint collection: {completed} committed turns',flush=True)
-            try: rows=collect_sequences(records,schedule,tokenizer,config,run,store,evaluate,committed)
+            try:
+                if run.parallel:
+                    rows=collect_sequences_batched(records,schedule,tokenizer,config,run,store,evaluate,evaluate_many,committed,work/'joint-batch-plan')
+                else: rows=collect_sequences(records,schedule,tokenizer,config,run,store,evaluate,committed)
             except BaseException as exc:
                 write_json(work/'progress.json',{'status':'INTERRUPTED','completed':completed,'reason':str(exc)}); raise
             report={'status':'PASS' if preflight else 'COMPLETE_EXPLORATORY' if run.purpose=='exploratory' else 'PASS',
                 'identity':run_id,'condition':'joint','prompt_count':len(rows),'seconds':time.monotonic()-start,
                 'model':config.model_dump(),'runtime':identity['runtime'],'capture':run.capture,
-                'apparatus_checks':checks,'scientific_gate_evidence':False,'analysis_grouping':schedule.analysis_grouping}
+                'apparatus_checks':checks,'scientific_gate_evidence':False,'analysis_grouping':schedule.analysis_grouping,
+                'storage_status':'UPLOADS_PENDING' if run.parallel and run.parallel['asynchronous_storage'] and run.storage and run.storage.backend=='s3' and not preflight else 'LOCAL_COMPLETE'}
             if preflight: write_json(report_path,report)
             else:
                 name='scores_exploratory.parquet' if run.purpose=='exploratory' else 'scores_secondary.parquet'

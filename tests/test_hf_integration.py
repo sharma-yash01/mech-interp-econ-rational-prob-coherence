@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.models.registry, y1.cache.cache, y1.cache.estimate via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 """Real HF architecture tests; no network, checkpoints or study data needed."""
 import tempfile
 import unittest

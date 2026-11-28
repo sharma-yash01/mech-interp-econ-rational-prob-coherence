@@ -1,3 +1,5 @@
+# Wiring: Dispatches y1.cli setup/model resolution to verify infrastructure and record
+# unresolved HUMAN-0 requirements.
 """Run from an installed package or directly from this checkout."""
 import sys
 from pathlib import Path

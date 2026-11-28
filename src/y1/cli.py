@@ -1,3 +1,6 @@
+# Wiring: Dispatches setup, stimulus construction, collection and explicit diagnostics from the
+# step scripts using validated configs and guards. Called by scripts/step00_setup.py,
+# scripts/step01a_build.py, among other consumers.
 import argparse
 from pathlib import Path
 import sys

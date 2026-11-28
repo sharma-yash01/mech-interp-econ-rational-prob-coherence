@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.analysis.bootstrap, y1.behavior.choice_models, y1.behavior.fit via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 """CPU-only numerical tests; run explicitly in the user's isolated environment."""
 from copy import deepcopy
 from pathlib import Path

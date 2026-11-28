@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.models.adapters, y1.stimuli.generate, y1.stimuli.templates via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 from types import SimpleNamespace
 from copy import deepcopy
 import unittest

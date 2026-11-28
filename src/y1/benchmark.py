@@ -1,3 +1,5 @@
+# Wiring: Times disposable pilot-only DAS apparatus for the compute-budget review; writes
+# timing/memory evidence. Called by y1.stage0.
 """DEF-18 disposable timing only: random targets, frozen LM, no saved instrument."""
 from pathlib import Path
 import time

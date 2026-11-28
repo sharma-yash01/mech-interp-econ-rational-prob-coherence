@@ -1,3 +1,6 @@
+# Wiring: Runs independent scoring/preflight from resolved inputs; joins readouts to recording
+# sessions and delegates joint runs to joint.py. Called by y1.adaptive, y1.cli, among other
+# consumers.
 """Eligible independent collection, explicit exploratory subsets and residuals.
 
 No generation, optimizers or mechanistic selection. Joint/component collectors
@@ -62,6 +65,18 @@ def inputs(root, run):
     records=list(eligible(selected,run.phase,split_path))
     records,selection=select_units(records,run.subset_count,run.subset_seed)
     records,selection,protocol=apply_protocol(root,run,model,records,selection)
+    if run.shard is not None:
+        wanted = set(run.shard['problem_ids'])
+        if not wanted <= {r['problem_id'] for r in records}:
+            raise Blocked('Shard refers to ineligible/unknown problems')
+        # Dependency groups may never be cut by a physical shard.
+        # select_units already validates dependency closure; check selected rows
+        # again below with their complete group membership.
+        selected = [r for r in records if r['problem_id'] in wanted]
+        if any(set(unit['problem_ids']) & wanted and not set(unit['problem_ids']) <= wanted for unit in selection['units'].values()):
+            raise Blocked('Shard cuts a dependency group')
+        records = selected
+        selection = {**selection, 'selected_prompt_ids': [r['id'] for r in records], 'shard': run.shard}
     identity={"run":run.model_dump(exclude={"resume"}),"model":model.model_dump(),
               "stimuli_manifest":digest(manifest),"selection":selection,
               "source_sha256":source_hash(),"git_commit":git_revision(root),
@@ -128,11 +143,11 @@ def selected_response(result, record):
     return response
 
 
-def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
+def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_session=None):
     require_step(f"collect.{run.phase}")
     if run.context_mode == "joint":
         from y1.joint import execute_joint
-        return execute_joint(root, run, preflight, dry_run, provenance=provenance)
+        return execute_joint(root, run, preflight, dry_run, provenance=provenance,model_session=model_session)
     require_step(f"collect.{run.phase}")
     root=Path(root).resolve()
     blockers=implementation_blockers(run)
@@ -193,7 +208,8 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
         pad=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
         if pad is None: raise Blocked("No valid padding token available")
         require_headroom(run.device,run.minimum_free_memory_bytes)
-        model,tokenizer=load_model(config,run.device,run.precision,tokenizer=tokenizer)
+        model,tokenizer=(model_session.load(config,run,load_model,tokenizer) if model_session is not None
+                         else load_model(config,run.device,run.precision,tokenizer=tokenizer))
         require_headroom(run.device,run.minimum_free_memory_bytes)
         for e,menus in zip(encodings,recording_menus):
             if max([len(e["input_ids"])]+[len(t["input_ids"]) for t in menus])>model.config.max_position_embeddings:
@@ -243,8 +259,9 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                     tokenizer,config,run,run_id)
                 from y1.components import ComponentSession
                 Session = ComponentSession if run.capture == "components" else ResidualSession
-                session=Session(root,work/"residuals",model,config,run,identity,meta,per_prompt,
+                session=Session(root,work/"residuals",model,config,run.model_copy(update={"parallel":{**run.parallel,"asynchronous_storage":False}}) if preflight and run.parallel else run,identity,meta,per_prompt,
                                         extra_output_bytes=estimated_results)
+                session.verify_copies=preflight
             if store:
                 write_json(work/"resolved_config.json",run.model_dump(mode="json",exclude={"resume"}))
                 write_json(work/"exploratory_subset.json" if run.purpose=="exploratory" else work/"selection.json",identity["selection"])
@@ -260,12 +277,39 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                     if run.response_protocol==PROTOCOL:
                         print(f"Collection {status}: {len(results)}/{len(records)} prompts complete",flush=True)
             progress()
+            batched_iterator = ((i,None) for i in indices)
+            if run.parallel is not None:
+                from y1.batching import resource_batches, evaluate_batch
+                plan_path = work/'batch-plan.json'
+                if plan_path.exists():
+                    plan = read_json(plan_path)
+                else:
+                    plan = list(resource_batches(model,config,run,indices,lambda i:len(encodings[i]['input_ids']),run.batch_size))
+                    write_json(plan_path,plan)
+                if sorted(i for batch in plan for i in batch) != sorted(indices):
+                    raise Blocked('Batch plan coverage mismatch')
+                def batch_iterator():
+                    for batch in plan:
+                        if model_session is not None: model_session.check()
+                        keys=[('exploratory-' if run.purpose=='exploratory' and not records[i]['id'].startswith('exploratory-') else '')+records[i]['id'] for i in batch]
+                        old=[store.get(k) if store else None for k in keys]
+                        if all(row is not None for row in old):
+                            yield from ((i,None) for i in batch)
+                            continue
+                        require_headroom(run.device,run.minimum_free_memory_bytes)
+                        answers=evaluate_batch(model,config,run,[encodings[i] for i in batch],
+                            [records[i] for i in batch],[recording_menus[i] for i in batch],
+                            [session]*len(batch),[records[i]['id'] for i in batch],pad)
+                        yield from zip(batch,answers)
+                batched_iterator=batch_iterator()
             try:
-                for i in indices:
+                for i,parallel_result in batched_iterator:
+                    if model_session is not None: model_session.check()
                     r,e=records[i],encodings[i]
                     key=("exploratory-" if run.purpose=="exploratory" and not r["id"].startswith("exploratory-") else "")+r["id"]
                     existing=store.get(key) if store else None
                     if existing is not None:
+                        if parallel_result is not None:assert_readout_close(existing['readout'],parallel_result,run)
                         if session: session.verify_references(r["id"],existing["archive_records"])
                         reused_count+=1
                         results.append(existing); progress(); continue
@@ -273,7 +317,9 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                     baseline=None
                     if preflight:
                         baseline=batch_score(model,[e],pad,run.device)[0] if r["labels"] else score(model,candidates[i],run.candidate_batch_size,pad,run.device)
-                    if r["labels"]:
+                    if run.parallel is not None:
+                        result=parallel_result
+                    elif r["labels"]:
                         context=session.capture(r["id"]) if session else nullcontext()
                         with context:
                             result=batch_score(model,[e],pad,run.device)[0]
@@ -327,10 +373,11 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                     "prompts_per_second":(len(results)-reused_count)/elapsed,
                     "tested_input_lengths":[len(encodings[i]["input_ids"]) for i in indices],
                     "tested_candidate_counts":[len(candidates[i]) for i in indices],
-                    "batch_size":run.batch_size,"effective_choice_batch_size":1,
+                    "batch_size":run.batch_size,"effective_choice_batch_size":max(map(len,plan)) if run.parallel else 1,
                     "candidate_batch_size":run.candidate_batch_size,"memory_samples":memory_samples,
                     "free_disk_bytes":shutil.disk_usage(work).free,"estimated_result_bytes":estimated_results,
                     "capture":run.capture,"sequestered":run.capture!="off","training":False,
+                    "storage_status":"UPLOADS_PENDING" if session and session.archive.asynchronous else "LOCAL_COMPLETE",
                     "apparatus_checks":checks,"scientific_gate_evidence":False}
             if session:
                 report["cache_estimate"]=session.archive.estimate
@@ -355,6 +402,7 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None):
                     from y1.handoff import export_exploratory_run
                     report["handoff"]=export_exploratory_run(work,run,config,identity,results,
                                                            report["results_sha256"],session)
+                if session and session.archive.objects: session.archive.objects.flush_local() if run.parallel else session.archive.objects.drain()
                 progress("COMPLETE")
                 write_json(work/"complete.json",report)
             return report

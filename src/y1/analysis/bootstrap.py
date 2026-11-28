@@ -1,3 +1,5 @@
+# Wiring: Supplies dependency-cluster resampling to behavioral fits, family comparisons and
+# power calculations. Called by y1.analysis.power, y1.behavior.fit, among other consumers.
 """Cluster resampling preserves variants and connected donor/recipient groups."""
 from collections import defaultdict
 import numpy as np

@@ -1,3 +1,5 @@
+# Wiring: Uses pilot-cluster bootstrap results to estimate power before freeze; feeds Stage 0
+# evidence. Called by y1.stage0.
 """Empirical pilot-cluster power simulation; never reads test responses."""
 import numpy as np
 from y1.analysis.bootstrap import groups, interval

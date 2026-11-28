@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.cache.cache, y1.cache.estimate, y1.models.registry via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 from pathlib import Path
 import tempfile
 import unittest

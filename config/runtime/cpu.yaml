@@ -1,3 +1,5 @@
+# Wiring: Merged by config.resolve_run into experiment settings for the cpu target;
+# collectors/preflight enforce these device, precision and resource settings.
 device: cpu
 precision: float32
 purpose: exploratory

@@ -1,3 +1,5 @@
+# Wiring: Exercises CARC supervisor subprocess handling via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 """Exercise batch orchestration with subprocesses, without installs or inference."""
 import fcntl
 import json

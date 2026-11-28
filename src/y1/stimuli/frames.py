@@ -1,3 +1,5 @@
+# Wiring: Formats formal lotteries into equivalent display frames used by the prompt templates.
+# Called by y1.stimuli.templates.
 from fractions import Fraction as F
 from y1.stimuli.lotteries import Lottery
 

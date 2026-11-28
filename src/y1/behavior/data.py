@@ -1,3 +1,5 @@
+# Wiring: Validates saved score/CE/choice joins before CPU behavior fitting; refuses protected
+# test outcomes. Called by y1.joint_analysis, y1.stage0.
 """Validated joins from completed collection artifacts; test outcomes refused."""
 from pathlib import Path
 import numpy as np

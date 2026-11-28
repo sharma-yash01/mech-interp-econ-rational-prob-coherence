@@ -1,3 +1,5 @@
+# Wiring: Discovers package tests and writes source-bound local-software evidence consumed by
+# sweep readiness; no production inference.
 """Offline acceptance with machine-readable evidence. Does not query study models."""
 import argparse
 from pathlib import Path
@@ -5,6 +7,7 @@ import platform
 import sys
 import time
 import unittest
+import importlib.metadata
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from y1.io import write_json,source_hash,file_hash,digest
 
@@ -25,5 +28,12 @@ report={'status':'OFFLINE_VERIFIED' if result.wasSuccessful() and not mandatory_
     'errors':[(str(t),msg) for t,msg in result.errors],'skipped':[(str(t),why) for t,why in result.skipped],
     'source_sha256':source_hash(),'analysis_source_sha256':digest({str(p.relative_to(analysis)):file_hash(p) for p in sorted(analysis.rglob('*.py'))}),'platform':platform.platform(),'machine':platform.machine(),
     'seconds':time.monotonic()-started,'study_model_inference':False,'cloud_acceptance':False}
+from y1.config import PARALLEL_DEPENDENCIES
+versions={}
+for name in PARALLEL_DEPENDENCIES:
+    try:versions[name]=importlib.metadata.version(name)
+    except importlib.metadata.PackageNotFoundError:versions[name]=None
+report['parallel_acceptance']={'sdk_installed_versions':versions,'sdk_pins_installed':versions==PARALLEL_DEPENDENCIES,
+    'sdk_contract_tests':'injected clients; not live AWS','gpu_target_accepted':False,'multi_host_target_accepted':False}
 write_json(a.output,report)
 raise SystemExit(0 if report['status']=='OFFLINE_VERIFIED' else 1)

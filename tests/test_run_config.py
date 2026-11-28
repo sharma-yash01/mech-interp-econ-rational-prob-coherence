@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.config, y1.io, y1.cli via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 """Configuration equivalence, immutable identity and fail-closed dispatch."""
 import argparse
 from contextlib import redirect_stdout

@@ -1,3 +1,5 @@
+# Wiring: Checks label-spacing admissibility on immutable pilot prefixes for explicit
+# diagnostics before protocol/config selection. Called by y1.cli.
 """Iteration 2: label-spacing admissibility on immutable pilot prefixes.
 
 Loads only the tokenizer. Whole-string tokenization is descriptive and is never

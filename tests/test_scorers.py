@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.profile, y1.profile.vendor via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace

@@ -1,3 +1,5 @@
+# Wiring: Checks formal construction coverage/invariants for generated stimuli before collection
+# can accept the design manifest. Called by y1.stimuli.generate.
 """Construction-only acceptance checks; never consumes model responses."""
 from collections import Counter,defaultdict
 from fractions import Fraction as F

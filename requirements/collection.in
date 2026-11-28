@@ -1,3 +1,5 @@
+# Wiring: Read by pip/bootstrap and environment verification; pins or declares dependencies for
+# collection.in and participates in run/lock provenance.
 # Direct pins inherited from requirements.in; no intervention/analysis packages.
 # Resolve a transitive platform lock in the user's isolated, verified environment.
 torch==2.10.0

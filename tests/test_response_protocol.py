@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.behavior.data, y1.collection, y1.config via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 """Main-path protocol integration: actual inputs, preflight, capture and exports."""
 from contextlib import ExitStack, redirect_stdout
 from copy import deepcopy

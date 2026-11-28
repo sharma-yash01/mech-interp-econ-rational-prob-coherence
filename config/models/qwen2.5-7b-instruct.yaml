@@ -1,3 +1,5 @@
+# Wiring: Loaded as ModelConfig by collection/model resolution; pins Qwen/Qwen2.5-7B-Instruct
+# tokenizer, labels and adapter dimensions for capture/readout.
 name: qwen2.5-7b-instruct
 hf_id: Qwen/Qwen2.5-7B-Instruct
 revision: a09a35458c702b33eeacc393d103063234e8bc28

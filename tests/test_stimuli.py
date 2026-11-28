@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.stimuli.generate, y1.stimuli.profile_items, y1.stimuli.lotteries via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 import unittest
 import tempfile
 from pathlib import Path

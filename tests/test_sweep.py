@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.config, y1.guards, y1.io via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 """Production scope, phase ordering and interrupted/resumed orchestration."""
 from pathlib import Path
 import shutil

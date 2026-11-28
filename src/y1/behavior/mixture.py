@@ -1,3 +1,5 @@
+# Wiring: Fits the pilot-item Bradley-Terry mixture baseline consumed by Stage 0 comparisons.
+# Called by y1.stage0.
 """DEF-17 Bradley–Terry mixture on a fixed pilot item vocabulary.
 
 Unseen items are an explicit specification gap; no interpolation is invented.

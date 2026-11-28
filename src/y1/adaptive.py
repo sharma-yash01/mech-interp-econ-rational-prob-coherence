@@ -1,3 +1,6 @@
+# Wiring: Runs the exploratory finite-grid indifference controller through collection readouts;
+# writes resumable query records for paired-search analysis. Called by y1.cli,
+# y1_mechanistic.paired_search.
 """Deterministic exploratory indifference search on an explicit finite grid."""
 from fractions import Fraction
 from pathlib import Path

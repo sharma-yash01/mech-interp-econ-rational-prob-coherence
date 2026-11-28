@@ -1,3 +1,6 @@
+# Wiring: Defines strict study/run/model schemas and override resolution; supplies validated
+# settings and execution checks to CLIs and collectors. Called by scripts/run_sweep.py,
+# y1.adaptive, among other consumers.
 """Unresolved scientific settings are errors, never implicit defaults."""
 from pathlib import Path
 from copy import deepcopy
@@ -41,6 +44,57 @@ ENABLED_STEPS: dict[str, bool] = {
 # Each selected checkpoint must be an additional open-weight 7B–20B instruct model.
 # No model choice or successful scorer verification is inferred from a switch.
 ADDITIONAL_MODEL_CONFIGS: tuple[str, ...] = ("config/models/qwen2.5-14b-instruct.yaml",)
+
+# v2.2 engineering controls. All new tunable values live here; CLI arguments
+# select resources, never scientific thresholds. None means derive from inputs.
+PARALLEL_DEFAULTS = {
+    "maximum_batch_size": 8,
+    "candidate_batch_size": 8,
+    "maximum_padded_tokens": None,
+    "maximum_capture_bytes": None,
+    "copy_buffer_bytes": None,
+    "serializer_workers": 1,
+    "memory_fraction": 0.5,
+    "asynchronous_storage": True,
+}
+FLEET_DEFAULTS = {
+    "gpus": None, "maximum_gpus": 8, "groups_per_shard": None,
+    "shards_per_gpu": 4, "coordinator_workers": 2,
+    "maximum_pending_finalizations": 2,
+    "lease_seconds": 300.0, "heartbeat_seconds": 10.0,
+    "poll_seconds": 0.25, "request_timeout_seconds": 30.0,
+    "sqlite_timeout_seconds": 30.0, "attempts": 3,
+    "host": "127.0.0.1", "port": 8765,
+    "cpu_threads_per_worker": 1, "ledger_path": "artifacts/fleet",
+    "token_environment": "Y1_FLEET_TOKEN",
+    "token_bytes": 32, "http_max_body_bytes": 16777216,
+    "maximum_s3_requests": 32, "endpoint_environment": "Y1_FLEET_ENDPOINT",
+    "reserved_completion_requests": 4,
+    "host_workers_environment": "Y1_HOST_GPU_WORKERS", "default_host_workers": 1,
+}
+UPLOAD_DEFAULTS = {
+    "transport": "sdk", "workers": 2, "verification_workers": 2,
+    "audit_workers": 4, "poll_seconds": 0.25,
+    "retry_base_seconds": 1.0, "retry_max_seconds": 60.0,
+    "attempts": 5, "request_timeout_seconds": 60.0,
+    "sqlite_timeout_seconds": 30.0, "lease_seconds": 300.0,
+    "spool_high_fraction": 0.9, "spool_low_fraction": 0.7,
+    "ledger_path": "artifacts/upload-ledger.sqlite",
+    "wait_timeout_seconds": 3600.0, "audit_page_objects": 256,
+    "http_pool_connections": 8, "schema_version": 1,
+    "sdk_request_attempts": 1,
+    "maximum_host_requests": 8,
+    "reserved_completion_requests": 2,
+    "audit_revalidate_after_seconds": 0.0,
+    "object_overhead_bytes": 4096,
+}
+PARALLEL_EXIT_CODES = {'BLOCKED': 2, 'FAILED': 1, 'TIMEOUT': 124}
+PARALLEL_DEPENDENCIES = {'boto3': '1.40.76', 'botocore': '1.40.76', 's3transfer': '0.14.0', 'jmespath': '1.0.1'}
+PARALLEL_ARCHIVE_SCHEMA = 4
+
+
+def parallel_settings():
+    return deepcopy(PARALLEL_DEFAULTS)
 
 
 def require_step(name):
@@ -210,6 +264,9 @@ class ModelConfig(Strict):
     cache_layers: list[int]
 
 
+from y1.storage import StoragePolicy
+
+
 class RecordingConfig(Strict):
     model_config = ConfigDict(extra="forbid", strict=True)
     components: list[Literal["residual", "attention", "qkv", "heads", "mlp", "normalization", "experts"]] = Field(default_factory=list)
@@ -243,6 +300,7 @@ class RunConfig(Strict):
     sequence_manifest: str | None = None
     precision: Literal["bfloat16", "float16", "float32"] = "bfloat16"
     recording: RecordingConfig = Field(default_factory=RecordingConfig)
+    storage: StoragePolicy | None = None
     dependency_lock_path: str = "requirements.lock"
     resume: bool = True
     purpose: Literal["study", "exploratory"] = "study"
@@ -252,6 +310,8 @@ class RunConfig(Strict):
     readout_atol: float | None = Field(default=None, ge=0)
     readout_rtol: float | None = Field(default=None, ge=0)
     response_protocol: Literal["legacy", "empty_assistant_ce_codes_v1"] = "legacy"
+    parallel: dict | None = None
+    shard: dict | None = None
 
     @model_serializer(mode="wrap")
     def preserve_legacy_identity(self, handler):
@@ -259,6 +319,8 @@ class RunConfig(Strict):
         # Old resolved configs/identities predate this field; retain exact replay.
         if self.response_protocol=="legacy":
             value.pop("response_protocol",None)
+        for name in ('parallel', 'shard'):
+            if value[name] is None: value.pop(name)
         return value
 
     @model_validator(mode="after")
@@ -291,7 +353,21 @@ class RunConfig(Strict):
                 raise ValueError("Initial exploratory collection admits only pilot/profile data")
             if not Path(self.output_path).name.startswith("exploratory"):
                 raise ValueError("Exploratory output directory must start with exploratory")
-        if self.capture != "off" and (self.batch_size != 1 or self.candidate_batch_size != 1):
+        if self.parallel is not None:
+            if set(self.parallel) != set(PARALLEL_DEFAULTS):
+                raise ValueError('Parallel controls must resolve completely from config.py')
+            for key in ('maximum_batch_size', 'candidate_batch_size', 'serializer_workers'):
+                if type(self.parallel[key]) is not int or self.parallel[key] <= 0:
+                    raise ValueError('Invalid parallel batch limit')
+            for key in ('maximum_padded_tokens', 'maximum_capture_bytes', 'copy_buffer_bytes'):
+                if self.parallel[key] is not None and (type(self.parallel[key]) is not int or self.parallel[key] <= 0):
+                    raise ValueError('Invalid parallel resource limit')
+            if not 0 < self.parallel['memory_fraction'] < 1 or type(self.parallel['asynchronous_storage']) is not bool:
+                raise ValueError('Invalid parallel memory/storage controls')
+        if self.shard is not None:
+            if set(self.shard) != {'id', 'problem_ids', 'plan_sha256'} or not self.shard['problem_ids'] or len(set(self.shard['problem_ids'])) != len(self.shard['problem_ids']):
+                raise ValueError('Invalid fleet shard')
+        if self.parallel is None and self.capture != "off" and (self.batch_size != 1 or self.candidate_batch_size != 1):
             raise ValueError("Initial bounded capture requires batch sizes of one")
         return self
 

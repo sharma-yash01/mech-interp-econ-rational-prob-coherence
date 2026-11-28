@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.adaptive, y1.io via scripts/validate_local.py and unittest discovery;
+# checks this part of the experiment before target acceptance.
 import unittest
 import tempfile
 from y1.adaptive import SearchConfig,search

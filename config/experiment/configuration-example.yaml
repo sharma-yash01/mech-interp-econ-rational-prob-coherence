@@ -1,3 +1,6 @@
+# Wiring: Resolved as RunConfig by step02_behavior.py/config.py; connects model, stimuli,
+# readout, recording and output paths for explicit exploratory/configuration runs subject to
+# preflight.
 # Configuration-interface example only; not an approved study design or runtime.
 # Batch sizes illustrate syntax, not scientific or hardware defaults.
 # The referenced checkpoint/stimulus files still require resolution/acceptance.

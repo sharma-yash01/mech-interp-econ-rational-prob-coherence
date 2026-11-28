@@ -1,3 +1,5 @@
+# Wiring: Validates and writes gate/checkpoint reports consumed by Stage 0 guards, human review
+# and freeze. Called by y1.cli, y1.freeze, among other consumers.
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal

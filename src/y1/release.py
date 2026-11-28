@@ -1,3 +1,6 @@
+# Wiring: Builds self-contained package bundles and verifies joint handoffs; shared with
+# deployment tools and model storage finalization. Called by scripts/release.py, y1.joint, among
+# other consumers.
 """Portable source bundles and semantic joint handoffs; no readiness by assertion."""
 from pathlib import Path
 import io
@@ -8,12 +11,12 @@ from y1.guards import Blocked,verify_sources
 
 def write_joint_handoff(root,identity,rows,report):
     root=Path(root)
-    value={'schema_version':2,'kind':'y1.joint_handoff','identity':digest(identity),
+    value={'schema_version':3 if identity['run'].get('storage') else 2,'kind':'y1.joint_handoff','identity':digest(identity),
         'condition':'joint','status':'complete','scientific_analysis_authorized':False,
         'sequence_manifest_sha256':file_hash(root/'sequence_manifest.json'),
         'turn_ids':[r['id'] for r in rows],'scores':report['results_sha256'],
         'artifacts':{str(p.relative_to(root)):file_hash(p) for p in sorted(root.rglob('*'))
-            if p.is_file() and p.name not in {'handoff.json','progress.json','complete.json','cache_estimate.json'} and not p.name.endswith('.partial')},
+            if p.is_file() and p.name not in {'handoff.json','progress.json','complete.json','cache_estimate.json'} and not p.name.endswith('.partial') and not {'journal','reader-cache','shards','objects'} & set(p.relative_to(root).parts) and p.name!='storage-progress.json'},
         'requested_components':identity['run']['recording']['components']}
     if (root/'handoff.json').exists() and read_json(root/'handoff.json')!=value:
         raise ValueError('Joint handoff changed on resume')
@@ -23,7 +26,7 @@ def write_joint_handoff(root,identity,rows,report):
 
 def verify_joint_handoff(root):
     root=Path(root).resolve(); manifest=read_json(root/'handoff.json')
-    if manifest.get('kind')!='y1.joint_handoff' or manifest.get('schema_version')!=2: raise ValueError('Not a joint v2 handoff')
+    if manifest.get('kind')!='y1.joint_handoff' or manifest.get('schema_version') not in {2,3}: raise ValueError('Unsupported joint handoff schema')
     for name,sha in manifest['artifacts'].items():
         path=(root/name).resolve()
         if not path.is_relative_to(root) or not path.is_file() or file_hash(path)!=sha: raise ValueError('Joint artifact integrity failure: '+name)
@@ -44,7 +47,8 @@ def verify_joint_handoff(root):
         if r['selected_response'] != selected_response(r['readout'],r['prompt']): raise ValueError('Selected history answer disagrees with scores')
         from y1.cache.cache import verify_record
         for ref in r['archive_records']:
-            archive=root/'recordings'/r['id']
+            from y1.handoff import archive_location
+            archive=archive_location(root,r['id'],'joint')
             record_path=archive/'records'/(( 'exploratory-' if ref['id'].startswith('exploratory-') else '')+digest(ref['id'])+'.json')
             obj=read_json(record_path)
             if obj['sha256']!=digest(obj['record']) or digest(obj['record'])!=ref['sha256']: raise ValueError('Joint recording join mismatch')

@@ -1,3 +1,5 @@
+# Wiring: Dispatches y1.cli build into stimuli.generate; produces accepted stimulus manifests
+# consumed by collection.
 """Run from an installed package or directly from this checkout."""
 import sys
 from pathlib import Path

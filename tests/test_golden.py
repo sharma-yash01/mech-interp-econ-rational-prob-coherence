@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.stimuli.lotteries, y1.stimuli.profile_items via scripts/validate_local.py
+# and unittest discovery; checks this part of the experiment before target acceptance.
 import math
 from pathlib import Path
 import unittest

@@ -1,3 +1,5 @@
+# Wiring: Merged by config.resolve_run into experiment settings for the aws target;
+# collectors/preflight enforce these device, precision and resource settings.
 # Execution overrides; merge with a resolved RunConfig using --set/CLI.
 # One visible NVIDIA GPU. Acceptance remains pending until target preflight.
 device: cuda:0

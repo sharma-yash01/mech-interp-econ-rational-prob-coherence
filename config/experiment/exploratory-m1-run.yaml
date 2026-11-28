@@ -1,3 +1,6 @@
+# Wiring: Resolved as RunConfig by step02_behavior.py/config.py; connects model, stimuli,
+# readout, recording and output paths for explicit exploratory/configuration runs subject to
+# preflight.
 # Explicit engineering example; run preflight before collection. No scientific
 # thresholds, primary-study precision choice or full-family coverage are implied.
 schema_version: 1

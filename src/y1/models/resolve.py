@@ -1,3 +1,5 @@
+# Wiring: Pins model/tokenizer metadata and verifies label conventions before collection;
+# invoked by setup without loading model weights. Called by y1.cli.
 """User-invoked checkpoint/tokenizer resolution; never loads model weights."""
 from pathlib import Path
 import yaml

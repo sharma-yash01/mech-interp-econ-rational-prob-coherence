@@ -1,3 +1,6 @@
+# Wiring: Defines prompt/all-candidate replay metadata and residual sessions; connects
+# collection forwards to archives, score references and replay checks. Called by y1.collection,
+# y1.components, among other consumers.
 """Bounded collection-time residual recording and apparatus checks only."""
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -43,7 +46,7 @@ def prepare_trajectories(records, encodings, candidates, tokenizer, model_config
 
 class ResidualSession:
     def __init__(self, root, output, model, config, run, identity, metadata, per_prompt, *, extra_output_bytes=0):
-        self.metadata=metadata; self.per_prompt=per_prompt; self.model=model
+        self.run=run; self.metadata=metadata; self.per_prompt=per_prompt; self.model=model
         self.boundaries=boundaries(config.architecture,config.n_layers,config.layer_module_path)
         settings=run.recording
         trajectory_list=[{"id":r["id"],"length":len(r["input_ids"]),
@@ -54,11 +57,16 @@ class ResidualSession:
         rows_per_chunk=settings.shard_bytes//(config.d_model*bytes_per_value)
         if rows_per_chunk<1:
             raise ValueError("Shard limit is smaller than one residual row")
+        if run.storage:
+            rows_per_chunk=min(rows_per_chunk,run.storage.chunk_tokens,(run.storage.max_object_bytes-4096)//(config.d_model*bytes_per_value))
+            if rows_per_chunk<1: raise ValueError('Storage object is smaller than one residual row')
         chunks=sum((t["length"]+rows_per_chunk-1)//rows_per_chunk for t in trajectory_list)*len(self.boundaries)
-        overhead=4*len(canonical(metadata))+chunks*4096+settings.metadata_bytes+extra_output_bytes
+        overhead=4*len(canonical(metadata))+chunks*(16384 if run.storage else 4096)+settings.metadata_bytes+extra_output_bytes
         report=estimate([t["length"] for t in trajectory_list],[b.name for b in self.boundaries],
                         config.d_model,settings.shard_bytes,overhead,settings.temporary_bytes,
                         settings.io_bytes_per_second,dtype=settings.storage_dtype)
+        from y1.storage import storage_budget, contained
+        report=storage_budget(report, run.storage, metadata_bytes=overhead, temporary_bytes=settings.temporary_bytes)
         report=authorize(output,report)
         archive_identity={"run_identity":digest(identity),"model_revision":config.revision,
                           "tokenizer_revision":config.tokenizer_revision,
@@ -66,7 +74,11 @@ class ResidualSession:
                           "compute_dtype":run.precision,"trajectories":trajectory_list,
                           "requested_components":["residual"],"captured_components":["residual"],
                           "sites":[asdict(b) for b in self.boundaries]}
-        self.archive=Archive(output,archive_identity,report,study_root=root)
+        if run.storage: archive_identity["archive_schema"]=3
+        if run.parallel:
+            from y1.config import PARALLEL_ARCHIVE_SCHEMA
+            archive_identity['archive_schema']=PARALLEL_ARCHIVE_SCHEMA
+        self.archive=Archive(output,archive_identity,report,study_root=root,storage=run.storage,object_pool=contained(root,run.output_path)/'objects',asynchronous=bool(run.parallel and run.parallel['asynchronous_storage']),pooled_transport=bool(run.parallel))
 
     @contextmanager
     def capture(self, prompt_id, candidate_id=None):
@@ -80,8 +92,11 @@ class ResidualSession:
             yield
             return
         self.archive.begin(expected)
-        with Capture(self.model,self.boundaries,self.archive):
-            yield
+        try:
+            with Capture(self.model,self.boundaries,self.archive):
+                yield
+        finally:
+            if self.archive.objects and not self.archive.asynchronous: self.archive.objects.drain()
         self.archive.finish({"prompt_id":prompt_id,"candidate_id":candidate_id,
                              "score_join":"scores record with this prompt_id"})
 

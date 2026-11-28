@@ -1,3 +1,6 @@
+# Wiring: Exposes study-owned scorer capability/provenance to config and Stage 0; the historical
+# plans template is not a runtime dependency. Called by y1.config, y1.profile.adapter, among
+# other consumers.
 """Compatibility entrypoint for study-owned scorer capability/provenance discovery.
 
 The November 19 amendment retires the unavailable-original requirement. No

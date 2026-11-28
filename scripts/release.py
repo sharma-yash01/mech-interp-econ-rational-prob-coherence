@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Wiring: Dispatches y1.release bundling/readiness/verification so deployment remains
+# self-contained.
 import argparse
 import json
 from pathlib import Path

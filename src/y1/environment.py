@@ -1,3 +1,5 @@
+# Wiring: Checks installed versions and runtime capabilities for Stage 0 environment evidence;
+# consumed by lock/setup commands. Called by y1.stage0.
 """User-invoked environment verification. Never installs dependencies."""
 from pathlib import Path
 import importlib.metadata

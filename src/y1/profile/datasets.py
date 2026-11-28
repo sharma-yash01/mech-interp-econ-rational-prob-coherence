@@ -1,3 +1,5 @@
+# Wiring: Builds scorer-ready budget/belief datasets from declared designs and saved behavior
+# for Stage 0 profiles. Called by y1.stage0.
 from fractions import Fraction
 import numpy as np
 from y1.stimuli.profile_items import afriat_bundle

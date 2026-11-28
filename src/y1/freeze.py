@@ -1,3 +1,5 @@
+# Wiring: Assembles Stage 0 artifacts and source/config hashes for HUMAN-2; finalizes only the
+# signed preregistration candidate. Called by y1.stage0.
 """Prepare a reviewable preregistration bundle; finalize only a signed hash."""
 from pathlib import Path
 import subprocess

@@ -1,3 +1,5 @@
+# Wiring: Exercises y1_mechanistic.path_patching, y1.guards via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO

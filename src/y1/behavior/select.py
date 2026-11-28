@@ -1,3 +1,5 @@
+# Wiring: Turns held-out fit comparisons into C2 decisions consumed by Stage 0 reports and
+# freeze review. Called by y1.stage0.
 """C2 decisions from paired held-out behavior, with unresolved states retained."""
 import numpy as np
 from y1.analysis.bootstrap import interval

@@ -1,3 +1,5 @@
+# Wiring: Scheduler-facing supervisor for setup and eligible collection phases; forwards capture
+# settings to the existing launchers.
 """Bootstrap and supervise complete behavioral phases inside one CARC allocation.
 
 Standard library only: this runs before the isolated environment exists. Scientific

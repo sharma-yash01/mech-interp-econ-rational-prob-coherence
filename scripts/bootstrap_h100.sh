@@ -56,6 +56,11 @@ else
     "$py" -m pip install -r requirements/linux-nvidia.in
 fi
 "$py" -m pip install --no-deps -e "$Y1_ROOT"
+"$py" - <<'PY'
+import subprocess,sys
+from y1.config import PARALLEL_DEPENDENCIES
+subprocess.check_call([sys.executable,'-m','pip','install',*[f'{k}=={v}' for k,v in PARALLEL_DEPENDENCIES.items()]])
+PY
 "$py" -m pip check
 if [[ -f release-manifest.json ]]; then
     "$py" scripts/release.py verify-bundle --root .

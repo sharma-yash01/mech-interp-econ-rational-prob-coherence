@@ -1,3 +1,5 @@
+# Wiring: Compiles the declared Step 1a coverage design into formal task families consumed by
+# generate.py and construction tests.
 """Reproducible compiler for the user-authorized full Step 1a coverage design.
 
 The emitted YAML is the execution/freeze input. This module never queries models.

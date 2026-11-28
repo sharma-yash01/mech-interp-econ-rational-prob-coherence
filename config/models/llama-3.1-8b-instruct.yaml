@@ -1,3 +1,5 @@
+# Wiring: Loaded as ModelConfig by collection/model resolution; pins
+# meta-llama/Llama-3.1-8B-Instruct tokenizer, labels and adapter dimensions for capture/readout.
 name: llama-3.1-8b-instruct
 hf_id: meta-llama/Llama-3.1-8B-Instruct
 revision: 0e9e39f249a16976918f6564b8830bc894c89659

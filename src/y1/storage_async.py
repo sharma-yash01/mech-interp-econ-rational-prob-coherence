@@ -1,0 +1,421 @@
+"""Durable producer/consumer upload ledger. GPU producers never call S3.
+
+SQLite is local to a host; only file locators cross process boundaries. The
+uploader can outlive GPU workers and recover after any upload/receipt transition.
+"""
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, closing
+from pathlib import Path
+import base64
+import json
+import os
+import random
+import shutil
+import sqlite3
+import threading
+import time
+
+from y1.io import canonical, digest, file_hash, read_json, write_json, atomic_bytes
+from y1.storage import StoragePolicy, ObjectWriter, S3, contained
+
+
+def options():
+    from y1.config import UPLOAD_DEFAULTS
+    value=dict(UPLOAD_DEFAULTS)
+    for name in ('workers','verification_workers','audit_workers','attempts','http_pool_connections','maximum_host_requests','audit_page_objects'):
+        if type(value[name]) is not int or value[name]<=0:raise ValueError('Invalid upload control: '+name)
+    if not 0<=value['reserved_completion_requests']<value['maximum_host_requests']:
+        raise ValueError('Completion request reserve must fit the host request budget')
+    if not 0<value['spool_low_fraction']<value['spool_high_fraction']<1:
+        raise ValueError('Spool watermarks must be ordered fractions')
+    return value
+
+
+class SDK(S3):
+    """Thread-safe low-level client, created in its owning process; no nested pool."""
+    def __init__(self, policy, client=None):
+        super().__init__(policy)
+        if client is None:
+            import boto3
+            from botocore.config import Config
+            cfg = options()
+            client = boto3.session.Session().client('s3', region_name=policy.region,
+                config=Config(max_pool_connections=cfg['http_pool_connections'],
+                    connect_timeout=cfg['request_timeout_seconds'], read_timeout=cfg['request_timeout_seconds'],
+                    retries={'total_max_attempts': cfg['sdk_request_attempts']}))
+        self.client = client
+        self.io_ledger=UploadLedger(Path(os.environ['Y1_ROOT'])/options()['ledger_path']) if os.environ.get('Y1_ROOT') else None
+
+    def call(self, operation, *args):
+        key=args[args.index('--key')+1] if '--key' in args else ''
+        kind='payload' if operation=='put-object' and '/objects/' in key else 'completion'
+        with request_slot(self.io_ledger,kind):return self._call(operation,*args)
+
+    def _call(self, operation, *args):
+        # Keep the established transport contract, including versioned GETs.
+        flags = dict(zip(args[::2], args[1::2])) if operation != 'get-object' else dict(zip(args[:-1:2], args[1:-1:2]))
+        kwargs = {'Bucket': self.policy.bucket, 'ExpectedBucketOwner': self.policy.owner}
+        mapping = {'--key': 'Key', '--version-id': 'VersionId', '--checksum-mode': 'ChecksumMode',
+            '--if-none-match': 'IfNoneMatch', '--checksum-algorithm': 'ChecksumAlgorithm',
+            '--checksum-sha256': 'ChecksumSHA256', '--server-side-encryption': 'ServerSideEncryption',
+            '--ssekms-key-id': 'SSEKMSKeyId'}
+        kwargs.update({mapping[k]: v for k, v in flags.items() if k in mapping})
+        try:
+            if operation == 'put-object':
+                with open(flags['--body'], 'rb') as body:
+                    return self.client.put_object(**kwargs, Body=body)
+            response = getattr(self.client, operation.replace('-', '_'))(**kwargs)
+            if operation == 'get-object':
+                with response['Body'] as stream, open(args[-1], 'wb') as out:
+                    shutil.copyfileobj(stream, out)
+                response.pop('Body', None)
+            return response
+        except Exception as exc:
+            error = getattr(exc, 'response', {}).get('Error', {}).get('Code')
+            if error in {'404', 'NoSuchKey', 'NotFound'}: raise FileNotFoundError('Missing S3 object') from exc
+            if error in {'412', 'PreconditionFailed'}: raise FileExistsError('Immutable S3 object exists') from exc
+            raise
+
+    def check_private(self):
+        config = self.call('get-public-access-block')['PublicAccessBlockConfiguration']
+        if not config or not all(config.get(k) is True for k in ('BlockPublicAcls','IgnorePublicAcls','BlockPublicPolicy','RestrictPublicBuckets')):
+            raise ValueError('All S3 public-access blocks must be enabled')
+        region = self.call('get-bucket-location').get('LocationConstraint') or 'us-east-1'
+        if ('eu-west-1' if region == 'EU' else region) != self.policy.region: raise ValueError('S3 region mismatch')
+        return {'private_access_verified': True, 'transport': 'sdk'}
+
+    def put(self,path,key):
+        self.validate_key(key);size=Path(path).stat().st_size
+        if size>self.policy.max_object_bytes:raise ValueError('Object exceeds bounded PUT policy')
+        sha=file_hash(path);ref={'schema_version':self.policy.schema_version,'key':key,'sha256':sha,'size_bytes':size}
+        try:
+            self.call('put-object','--key',key,'--body',str(path),'--if-none-match','*',
+                '--checksum-algorithm','SHA256','--checksum-sha256',base64.b64encode(bytes.fromhex(sha)).decode(),
+                '--server-side-encryption',self.policy.encryption,
+                *(['--ssekms-key-id',self.policy.kms_key_id] if self.policy.kms_key_id else []))
+        except FileExistsError:pass
+        except Exception as original:
+            # A timed-out response does not establish whether PUT committed.
+            try:h=self.verify(ref)
+            except Exception:raise original
+            return {**ref,'version_id':h.get('VersionId')}
+        h=self.verify(ref)
+        return {**ref,'version_id':h.get('VersionId')}
+
+
+_CLIENTS={}
+_CLIENTS_LOCK=threading.Lock()
+
+
+def transport(policy):
+    key=(os.getpid(),options()['transport'],digest(policy.model_dump()))
+    with _CLIENTS_LOCK:
+        if key not in _CLIENTS:
+            client=SDK(policy) if options()['transport']=='sdk' else S3(policy)
+            client.check_private()
+            _CLIENTS[key]=client
+        return _CLIENTS[key]
+
+
+class UploadLedger:
+    def __init__(self, path):
+        self.path = Path(path).resolve(); self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.db() as db:
+            db.execute('PRAGMA journal_mode=WAL')
+            db.execute('CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, path TEXT NOT NULL, policy TEXT NOT NULL, ref TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL, due REAL NOT NULL, lease REAL NOT NULL, error TEXT, created REAL NOT NULL, updated REAL NOT NULL, evict INTEGER NOT NULL)')
+            db.execute('CREATE TABLE IF NOT EXISTS reservations (id TEXT PRIMARY KEY, bytes INTEGER NOT NULL, pid INTEGER NOT NULL, birth REAL NOT NULL)')
+            db.execute('CREATE INDEX IF NOT EXISTS upload_state_due ON uploads(state,due,lease)')
+            db.execute('CREATE TABLE IF NOT EXISTS io_leases (id TEXT PRIMARY KEY, expires REAL NOT NULL, kind TEXT NOT NULL)')
+
+    @contextmanager
+    def db(self):
+        with closing(sqlite3.connect(self.path, timeout=options()['sqlite_timeout_seconds'])) as db, db:
+            db.row_factory = sqlite3.Row
+            db.execute('PRAGMA synchronous=FULL')
+            yield db
+
+    def enqueue(self, path, policy, ref, evict=False):
+        path = Path(path).resolve()
+        if not path.is_file() or file_hash(path) != ref['sha256'] or path.stat().st_size != ref['size_bytes']:
+            raise ValueError('Only sealed checksummed files can enter upload ledger')
+        ident = digest([policy.bucket, ref['key']]); now = time.time()
+        with self.db() as db:
+            db.execute('INSERT OR IGNORE INTO uploads VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                (ident, str(path), canonical(policy.model_dump()).decode(), canonical(ref).decode(),
+                 'LOCAL_SEALED', 0, now, 0, None, now, now, int(evict)))
+            old = db.execute('SELECT * FROM uploads WHERE id=?', (ident,)).fetchone()
+            original = json.loads(old['ref'])
+            if (original['sha256'], original['size_bytes']) != (ref['sha256'], ref['size_bytes']) or old['policy'] != canonical(policy.model_dump()).decode():
+                raise ValueError('Upload key/policy collision')
+        return ident
+
+    def reserve(self, ident, size, policy):
+        import psutil
+        if size < 0: raise ValueError('Negative spool reservation')
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for row in db.execute('SELECT id,pid,birth FROM reservations').fetchall():
+                try:alive=psutil.Process(row['pid']).create_time()==row['birth']
+                except psutil.NoSuchProcess:alive=False
+                if not alive:db.execute('DELETE FROM reservations WHERE id=?',(row['id'],))
+            other = db.execute('SELECT COALESCE(SUM(bytes),0) FROM reservations WHERE id!=?', (ident,)).fetchone()[0]
+            pending = sum(json.loads(r['ref'])['size_bytes'] for r in db.execute("SELECT ref FROM uploads WHERE state!='LOCAL_EVICTABLE'"))
+            free = shutil.disk_usage(self.path.parent).free
+            if size+other+pending > policy.spool_bytes or free < size+other+policy.reserve_bytes:
+                return False
+            db.execute('INSERT OR REPLACE INTO reservations VALUES (?,?,?,?)', (ident, size,os.getpid(),psutil.Process().create_time()))
+        return True
+
+    def release(self, ident):
+        with self.db() as db: db.execute('DELETE FROM reservations WHERE id=?', (ident,))
+
+    def acquire_io(self,ident,kind):
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE');db.execute('DELETE FROM io_leases WHERE expires<?',(time.time(),))
+            total=db.execute('SELECT COUNT(*) FROM io_leases').fetchone()[0]
+            payload=db.execute("SELECT COUNT(*) FROM io_leases WHERE kind='payload'").fetchone()[0]
+            cfg=options()
+            if total>=cfg['maximum_host_requests'] or kind=='payload' and payload>=cfg['maximum_host_requests']-cfg['reserved_completion_requests']:return False
+            db.execute('INSERT OR REPLACE INTO io_leases VALUES (?,?,?)',(ident,time.time()+cfg['lease_seconds'],kind))
+        return True
+
+    def release_io(self,ident):
+        with self.db() as db:db.execute('DELETE FROM io_leases WHERE id=?',(ident,))
+
+    def lookup(self, policy, ref):
+        with self.db() as db:
+            row = db.execute('SELECT * FROM uploads WHERE id=?', (digest([policy.bucket, ref['key']]),)).fetchone()
+        if row is None: return None
+        value = dict(row); value['ref'] = json.loads(value['ref'])
+        if value['ref']['sha256'] != ref['sha256'] or value['ref']['size_bytes'] != ref['size_bytes']:
+            raise ValueError('Ledger checksum mismatch')
+        return value
+
+    def claim(self, stage):
+        now = time.time()
+        with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
+            # Expired tasks resume the same immutable operation, never infer success.
+            allowed = ('LOCAL_SEALED', 'UPLOADING') if stage == 'upload' else ('REMOTE_VERIFIED', 'MANIFEST_COMMITTED')
+            row = db.execute('SELECT * FROM uploads WHERE state IN (?,?) AND due<=? AND lease<=? ORDER BY created LIMIT 1', (*allowed, now, now)).fetchone()
+            if row is None: return None
+            db.execute('UPDATE uploads SET lease=?, updated=? WHERE id=?', (now+options()['lease_seconds'], now, row['id']))
+            return dict(row)
+
+    def update(self, ident, state, ref=None, release=True):
+        with self.db() as db:
+            lease = 0 if release else time.time()+options()['lease_seconds']
+            if ref is None:
+                db.execute('UPDATE uploads SET state=?, lease=?, updated=?, error=NULL WHERE id=?', (state, lease, time.time(), ident))
+            else:
+                db.execute('UPDATE uploads SET state=?, ref=?, lease=?, updated=?, error=NULL WHERE id=?', (state, canonical(ref).decode(), lease, time.time(), ident))
+
+    def failed(self, row, exc):
+        count = row['attempts']+1; cfg = options()
+        code = getattr(exc, 'response', {}).get('Error', {}).get('Code')
+        terminal = isinstance(exc, (ValueError, PermissionError)) or code in {'AccessDenied', 'InvalidAccessKeyId', 'InvalidRequest', 'BadDigest'} or count >= cfg['attempts']
+        delay = random.uniform(0, min(cfg['retry_max_seconds'], cfg['retry_base_seconds']*2**row['attempts']))
+        with self.db() as db:
+            db.execute('UPDATE uploads SET state=CASE WHEN ? THEN ? ELSE state END, attempts=?, due=?, lease=0, error=?, updated=? WHERE id=?',
+                (terminal, 'FAILED', count, time.time()+delay, type(exc).__name__, time.time(), row['id']))
+
+    def status(self,scope=None):
+        with self.db() as db:
+            if scope is None: rows=list(db.execute('SELECT state,ref,created,error FROM uploads'))
+            else:
+                prefix=str(Path(scope).resolve())+os.sep
+                rows=list(db.execute('SELECT state,ref,created,error FROM uploads WHERE substr(path,1,?)=?',(len(prefix),prefix)))
+        counts = {}; pending = 0; oldest = None
+        for row in rows:
+            counts[row['state']] = counts.get(row['state'], 0)+1
+            if row['state'] != 'LOCAL_EVICTABLE':
+                pending += json.loads(row['ref'])['size_bytes']
+                oldest = row['created'] if oldest is None else min(oldest, row['created'])
+        return {'states': counts, 'pending_bytes': pending, 'oldest_pending_seconds': time.time()-oldest if oldest else None,
+                'status': 'FAILED' if counts.get('FAILED') else 'REMOTE_VERIFIED' if not pending else 'UPLOADS_PENDING'}
+
+    def pending(self):
+        with self.db() as db:
+            rows=db.execute("SELECT state,ref FROM uploads WHERE state IN ('LOCAL_SEALED','UPLOADING','REMOTE_VERIFIED','MANIFEST_COMMITTED','FAILED')")
+            size=0;failed=False
+            for row in rows:
+                size+=json.loads(row['ref'])['size_bytes'];failed=failed or row['state']=='FAILED'
+        return size,failed
+
+    def wait(self, timeout=None,scope=None):
+        deadline = time.monotonic()+(options()['wait_timeout_seconds'] if timeout is None else timeout)
+        while True:
+            value = self.status(scope)
+            if value['status'] == 'FAILED': raise OSError('Upload ledger contains terminal failures; inspect status')
+            if value['status'] == 'REMOTE_VERIFIED': return value
+            if time.monotonic() >= deadline: raise TimeoutError('Uploads are still pending')
+            time.sleep(options()['poll_seconds'])
+
+
+class UploadService:
+    def __init__(self, ledger, factory=transport):
+        self.ledger = ledger; self.factory = factory; self.clients = {}; self.lock = threading.Lock()
+
+    def client(self, policy):
+        key = digest(policy.model_dump())
+        with self.lock:
+            if key not in self.clients:
+                client = self.factory(policy); client.check_private(); self.clients[key] = client
+            return self.clients[key]
+
+    def step(self, stage):
+        row = self.ledger.claim(stage)
+        if row is None: return False
+        try:
+            policy = StoragePolicy.model_validate(json.loads(row['policy'])); ref = json.loads(row['ref'])
+            remote = self.client(policy); path = Path(row['path'])
+            if stage == 'upload':
+                self.ledger.update(row['id'], 'UPLOADING', release=False)
+                if not path.exists():
+                    # Crash after remote publication/local eviction: reconcile by HEAD.
+                    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+                else:
+                    result = remote.put(path, ref['key']); ref.update(result)
+                # The established put() contract includes service checksum HEAD.
+                self.ledger.update(row['id'], 'REMOTE_VERIFIED', ref)
+            else:
+                remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+                receipt = path.parent/(digest(ref['key'])+'.receipt.json')
+                write_json(receipt, {k:v for k,v in ref.items() if k!='receipt_key'})
+                remote.put(receipt, ref['receipt_key'])
+                self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
+                if row['evict']: path.unlink(missing_ok=True)
+                self.ledger.update(row['id'], 'LOCAL_EVICTABLE', ref)
+            return True
+        except BaseException as exc:
+            if isinstance(exc, (KeyboardInterrupt, SystemExit)): raise
+            self.ledger.failed(row, exc)
+            return True
+
+    def run(self, stop):
+        cfg = options()
+        def loop(stage):
+            while not stop.is_set():
+                if not self.step(stage): stop.wait(cfg['poll_seconds'])
+        with ThreadPoolExecutor(max_workers=cfg['workers']+cfg['verification_workers']) as pool:
+            futures = [pool.submit(loop, stage) for stage, n in [('upload',cfg['workers']),('verify',cfg['verification_workers'])] for _ in range(n)]
+            for future in futures: future.result()
+
+
+class AsyncObjectWriter(ObjectWriter):
+    """Same archive API; persistent ledger, not network futures, owns the uploads."""
+    asynchronous = True
+
+    def __init__(self, root, policy, namespace, *, study_root, object_pool=None):
+        super().__init__(root, policy, namespace, object_pool)
+        self.remote = None  # Parent only serializes locally.
+        self.ledger = UploadLedger(Path(study_root)/options()['ledger_path'])
+        value = read_json(self.root/'storage.json')
+        value['async_ledger'] = str(self.ledger.path)
+        write_json(self.root/'storage.json', value)
+
+    def begin(self): pass
+
+    def room(self):
+        pending,failed = self.ledger.pending()
+        if failed: raise OSError('Background upload failed; sealed local data retained')
+        if not getattr(self,'reservation_id',None) and pending+self.policy.max_object_bytes > self.policy.spool_bytes*options()['spool_high_fraction']:
+            deadline = time.monotonic()+options()['wait_timeout_seconds']
+            while self.ledger.pending()[0] > self.policy.spool_bytes*options()['spool_low_fraction']:
+                if time.monotonic() >= deadline: raise TimeoutError('Upload spool remains full')
+                if self.ledger.pending()[1]: raise OSError('Upload failed while applying backpressure')
+                time.sleep(options()['poll_seconds'])
+        if shutil.disk_usage(self.root).free<self.policy.reserve_bytes+self.policy.max_object_bytes:
+            raise OSError('Reserved local disk headroom exhausted')
+
+    def tensor(self, tensor, name='activation'):
+        ref = super().tensor(tensor, name)
+        if 'object' not in ref:
+            from y1.io import sync_directory
+            sync_directory(self.root/'shards')
+            remote = {'schema_version': self.policy.schema_version, 'key': f'{self.policy.prefix}/objects/{self.namespace}/{ref["sha256"]}',
+                      'sha256': ref['sha256'], 'size_bytes': ref['size_bytes'],
+                      'receipt_key': f'{self.policy.prefix}/receipts/{self.namespace}/{ref["sha256"]}.json'}
+            ref['object'] = remote
+            self.ledger.enqueue(self.root/ref['file'], self.policy, remote, evict=True)
+            if cached_verification(self.root,remote): (self.root/ref['file']).unlink(missing_ok=True)
+        return ref
+
+    def drain(self): self.ledger.wait(scope=self.root)
+    def flush_local(self): pass  # tensor(), indexes and enqueue() fsync before return.
+
+    def publish(self, path, kind):
+        # Object receipts protect chunks before trajectory closure. The model
+        # handoff later publishes canonical score/index files after dependency audit.
+        return {'local_path': str(path), 'sha256': file_hash(path), 'remote_pending': True}
+
+
+def cached_verification(root, ref):
+    value = read_json(Path(root)/'storage.json')
+    path = value.get('async_ledger')
+    if not path or not Path(path).is_file(): return False
+    row = UploadLedger(path).lookup(StoragePolicy.model_validate(value['policy']), ref)
+    return row is not None and row['state'] in {'MANIFEST_COMMITTED', 'LOCAL_EVICTABLE'}
+
+
+@contextmanager
+def request_slot(ledger,kind):
+    from y1.config import FLEET_DEFAULTS
+    import uuid
+    ident=uuid.uuid4().hex;client=None;global_slot=False;local_slot=False
+    endpoint=os.environ.get(FLEET_DEFAULTS['endpoint_environment'])
+    if endpoint:
+        from y1.fleet import Client
+        client=Client(endpoint,os.environ[FLEET_DEFAULTS['token_environment']])
+    deadline=time.monotonic()+options()['request_timeout_seconds']
+    try:
+        while True:
+            local_slot=ledger is None or ledger.acquire_io(ident,kind)
+            global_slot=local_slot and (client is None or client.call('acquire-io',ident=ident,kind=kind))
+            if global_slot:break
+            if local_slot and ledger:ledger.release_io(ident);local_slot=False
+            if time.monotonic()>=deadline:raise TimeoutError('S3 request concurrency budget is busy')
+            time.sleep(options()['poll_seconds'])
+        yield
+    finally:
+        if global_slot and client:
+            try:client.call('release-io',ident=ident)
+            except OSError:pass  # Expiring lease recovers a lost release.
+        if local_slot and ledger:ledger.release_io(ident)
+
+
+def audit_objects(remote,db):
+    """Bounded unique-object audit; versioned receipts are journaled for recovery."""
+    db.execute('CREATE TABLE IF NOT EXISTS audit (key TEXT PRIMARY KEY, ref TEXT NOT NULL, verified REAL NOT NULL)')
+    def check(serialized):
+        ref=json.loads(serialized)
+        result=remote.resolve_ref(ref)
+        remote.verify(result)
+        receipt=None
+        if ref.get('receipt_key'):
+            h=remote.head(ref['receipt_key'])
+            receipt={'schema_version':options()['schema_version'],'key':ref['receipt_key'],
+                'size_bytes':h['ContentLength'],'sha256':base64.b64decode(h['ChecksumSHA256']).hex(),'version_id':h.get('VersionId')}
+        return result,receipt
+    last=''
+    with ThreadPoolExecutor(max_workers=options()['audit_workers']) as pool:
+        while True:
+            rows=list(db.execute('SELECT key,ref FROM objects WHERE key>? ORDER BY key LIMIT ?', (last,options()['audit_page_objects'])))
+            if not rows: break
+            cached={};pending=[]
+            for key,serialized in rows:
+                audit_key=digest([remote.policy.model_dump(),key,json.loads(serialized)])
+                old=db.execute('SELECT ref,verified FROM audit WHERE key=?',(audit_key,)).fetchone()
+                if old and options()['audit_revalidate_after_seconds']>0 and time.time()-old[1]<options()['audit_revalidate_after_seconds']:
+                    value=json.loads(old[0])
+                    if value.get('object',{}).get('version_id') and (not value.get('receipt') or value['receipt'].get('version_id')):
+                        cached[key]=(value['object'],value.get('receipt'));continue
+                pending.append((key,serialized))
+            checked=dict(zip((r[0] for r in pending),pool.map(check,[r[1] for r in pending])))
+            for key,serialized in rows:
+                ref,receipt=cached.get(key) or checked[key]
+                audit_key=digest([remote.policy.model_dump(),key,json.loads(serialized)])
+                if key not in cached:db.execute('INSERT OR REPLACE INTO audit VALUES (?,?,?)',(audit_key,canonical({'object':ref,'receipt':receipt}).decode(),time.time()))
+                yield ref
+                if receipt: yield receipt
+            db.commit(); last=rows[-1][0]

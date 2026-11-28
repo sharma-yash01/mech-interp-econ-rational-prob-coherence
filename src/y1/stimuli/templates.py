@@ -1,3 +1,5 @@
+# Wiring: Renders formal tasks/frames into prompts with character spans; consumed by generation,
+# token alignment and collection. Called by y1.adaptive, y1.stimuli.generate.
 import re
 from y1.io import digest
 from y1.stimuli.frames import describe

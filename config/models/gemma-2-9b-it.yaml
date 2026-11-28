@@ -1,3 +1,5 @@
+# Wiring: Loaded as ModelConfig by collection/model resolution; pins google/gemma-2-9b-it
+# tokenizer, labels and adapter dimensions for capture/readout.
 name: gemma-2-9b-it
 hf_id: google/gemma-2-9b-it
 revision: 11c9b309abf73637e4b6f9a3fa1e92e615547819

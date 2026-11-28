@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.stimuli.generate, y1.stimuli.templates, y1.models.adapters via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 from types import SimpleNamespace
 import unittest
 from support import ByteTokenizer,fixture_config

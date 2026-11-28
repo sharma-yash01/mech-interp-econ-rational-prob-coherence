@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.guards, y1.cli, y1.stage0 via scripts/validate_local.py and unittest
+# discovery; checks this part of the experiment before target acceptance.
 """Execution switches must stop work without substituting for input evidence."""
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO

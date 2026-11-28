@@ -3,6 +3,15 @@ Repo for running mech-interp workflows to interpret economic rationality &amp; p
 
 ## Standalone cloud deployment
 
+v2.2 adds opt-in prompt/candidate/joint batching, durable asynchronous uploads and
+fenced fleets through eight GPUs, including multiple manually configured hosts.
+New controls and SDK pins live in `src/y1/config.py`. After bootstrap and the
+existing storage setup, launch one eligible phase with
+`bash scripts/run_experiment.sh pilot-inference --parallel --gpus 8 --capture components --storage-env`.
+Use `scripts/run_sweep.py --help` for fleet/status/recovery actions and the optional
+operator [execution guide](../plans/v2.2-exec.md). Offline fixtures do not establish
+H100/S3 acceptance. Existing invocations retain serial behavior.
+
 This repository contains both `y1` and `y1_mechanistic`, the configuration, tests,
 and verified study-contract snapshots. No sibling checkout, `plans/`, or `context/`
 is required to install, validate, or run it. Links to external authoring guides

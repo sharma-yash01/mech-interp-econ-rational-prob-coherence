@@ -1,3 +1,5 @@
+# Wiring: Implements study-owned economic indices called by profile adapters/indices; numerical
+# evidence feeds rationality reports. Called by y1.profile.choice_indices, y1.profile.vendor.
 """Study-owned economic indices, version 1. No runtime dependency on plans/.
 
 Definitions and numerical conventions: ../context/SCORERS.md (workspace root).

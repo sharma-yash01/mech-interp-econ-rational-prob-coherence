@@ -1,3 +1,6 @@
+# Wiring: Dispatches saved-behavior fits, profiles, pair construction, benchmarks and freeze
+# from per-step CLIs under execution guards. Called by scripts/lock_environment.py,
+# scripts/step00_benchmark.py, among other consumers.
 """Explicit Stage 0 commands. No phase transitions happen automatically."""
 import argparse
 from collections import defaultdict

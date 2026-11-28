@@ -1,3 +1,5 @@
+# Wiring: Calculates and logs residual-cache size before archive construction; refuses
+# insufficient local capacity. Called by y1.components, y1.recording.
 from pathlib import Path
 import shutil
 from y1.io import digest, write_json

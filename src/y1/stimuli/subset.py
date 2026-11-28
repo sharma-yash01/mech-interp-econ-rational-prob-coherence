@@ -1,3 +1,5 @@
+# Wiring: Selects whole dependency units before scoring; used by collection and diagnostics to
+# preserve linked prompts/splits. Called by y1.collection.
 """Select whole dependency units before model scoring, never individual rows."""
 from y1.io import digest
 

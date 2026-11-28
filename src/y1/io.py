@@ -1,3 +1,6 @@
+# Wiring: Provides canonical hashes, atomic files, resumable RecordStore records and Parquet I/O
+# across collection, storage and reporting. Called by scripts/joint_analysis.py,
+# scripts/make_joint_schedule.py, among other consumers.
 """Content-addressed artifacts. Completion manifests are written last."""
 import hashlib
 import json
@@ -33,8 +36,15 @@ def atomic_bytes(path, data):
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, path)
+        sync_directory(path.parent)
     finally:
         Path(tmp).unlink(missing_ok=True)
+
+
+def sync_directory(path):
+    descriptor=os.open(path,os.O_RDONLY)
+    try:os.fsync(descriptor)
+    finally:os.close(descriptor)
 
 
 def write_json(path, value):

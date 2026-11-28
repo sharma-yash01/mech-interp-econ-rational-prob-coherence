@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.config, y1.diagnostics, y1.guards via scripts/validate_local.py and
+# unittest discovery; checks this part of the experiment before target acceptance.
 """Offline regressions for the user-approved iteration-4 prompt variant."""
 import argparse
 from contextlib import ExitStack, redirect_stdout

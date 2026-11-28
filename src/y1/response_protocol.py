@@ -1,3 +1,6 @@
+# Wiring: Resolves adopted choice/CE formats and validates token/menu mappings shared by
+# construction, diagnostics and collection. Called by y1.adaptive, y1.behavior.data, among other
+# consumers.
 """Versioned response formats shared by diagnostics and normal collection."""
 from fractions import Fraction
 from y1.guards import Blocked

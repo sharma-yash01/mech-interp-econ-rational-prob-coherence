@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.runtime, y1.cache.cache, y1.cache.estimate via scripts/validate_local.py
+# and unittest discovery; checks this part of the experiment before target acceptance.
 """Opt-in user-run CPU/MPS acceptance on a tiny random Qwen decoder.
 
 No model downloads or study observations. A skipped test is not MPS acceptance.

@@ -1,3 +1,5 @@
+# Wiring: Builds formal tasks, rendered prompts, coverage evidence and design manifests consumed
+# by collection inputs. Called by y1.cli, y1.stimuli.audit.
 """Seeded selection within declared strata, with complete invocation ledger."""
 import itertools
 import math

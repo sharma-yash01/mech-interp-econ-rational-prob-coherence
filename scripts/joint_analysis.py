@@ -1,3 +1,5 @@
+# Wiring: Operator CLI for secondary saved-history fitting through y1.joint_analysis; writes
+# analysis outputs under explicit grouping/configuration.
 import argparse
 from pathlib import Path
 import yaml

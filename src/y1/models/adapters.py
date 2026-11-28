@@ -1,3 +1,6 @@
+# Wiring: Loads pinned HF models/tokenizers and maps prompt offsets/labels to architecture hooks
+# used by collection and interventions. Called by y1.adaptive, y1.benchmark, among other
+# consumers.
 from y1.models.registry import boundaries
 from y1.models.continuations import validate_continuation
 

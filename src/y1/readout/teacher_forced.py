@@ -1,3 +1,6 @@
+# Wiring: Scores every token of complete candidate menus with fixed prefixes; capture callbacks
+# record the same trajectories for collection. Called by y1.ce_diagnostic, y1.collection, among
+# other consumers.
 from y1.io import digest
 from y1.models.continuations import CONTINUATION_TOKENIZATION, encode_continuation
 

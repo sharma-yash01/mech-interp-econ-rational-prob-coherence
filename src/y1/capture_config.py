@@ -1,3 +1,6 @@
+# Wiring: Supplies central capture modes, component coverage and recording allowances to
+# CLI/config resolution and the sweep. Called by scripts/run_carc_collection.py,
+# scripts/run_sweep.py, among other consumers.
 """Central capture policy selected by --capture; no model loading or I/O.
 
 Buffer allowances are engineering settings, not scientific gates. The I/O rate

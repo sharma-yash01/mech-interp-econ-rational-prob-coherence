@@ -1,3 +1,6 @@
+# Wiring: Appends candidate tokens to an immutable prompt prefix; keeps teacher-forced scoring
+# and activation recording token-identical. Called by y1.models.adapters,
+# y1.readout.teacher_forced, among other consumers.
 """Continuation tokens appended to an immutable, already-tokenized prompt.
 
 Never re-tokenize prompt+answer: BPE can change the last prompt token at that

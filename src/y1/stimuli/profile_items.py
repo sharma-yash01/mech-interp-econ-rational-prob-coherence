@@ -1,3 +1,6 @@
+# Wiring: Constructs formal budget/belief/choice task structures used by stimulus generation,
+# profile datasets and golden tests. Called by y1.ce_diagnostic, y1.profile.datasets, among
+# other consumers.
 """Algebraic constructions. Scientific domains are supplied by the design."""
 from fractions import Fraction as F
 from decimal import Decimal, ROUND_HALF_EVEN

@@ -1,3 +1,5 @@
+# Wiring: Loaded as Sweep by scripts/run_sweep.py; connects the model roster, run template,
+# runtime profile and per-phase joint policies to collection/storage barriers.
 # All six distinct checkpoints explicitly named in proposal section 4.
 # Qwen14B participates in both the behavioral screen and scale sweep; collect once.
 # Joint policies must contain the resolved scientific history design before launch.

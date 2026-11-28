@@ -1,3 +1,5 @@
+# Wiring: Maps value functions to choice probabilities under the configured noise law; shared by
+# fitting and pair construction. Called by y1.behavior.fit, y1.stage0, among other consumers.
 """Explicit contextual and random-parameter mappings; no default noise law.
 
 The random-parameter implementation integrates deterministic rankings under

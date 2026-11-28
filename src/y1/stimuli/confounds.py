@@ -1,3 +1,5 @@
+# Wiring: Audits declared stimulus confounds for Stage 0 pair construction and preregistration
+# review. Called by y1.stage0.
 """Behavior-independent confound audits on declared dissociation features."""
 import numpy as np
 from sklearn.linear_model import LogisticRegression

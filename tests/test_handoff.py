@@ -1,3 +1,5 @@
+# Wiring: Exercises y1.handoff, y1.io via scripts/validate_local.py and unittest discovery;
+# checks this part of the experiment before target acceptance.
 from copy import deepcopy
 from pathlib import Path
 import tempfile

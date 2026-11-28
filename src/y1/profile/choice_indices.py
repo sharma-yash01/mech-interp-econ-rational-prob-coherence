@@ -1,3 +1,5 @@
+# Wiring: Computes linked-menu behavioral profile indices from saved choices for Stage 0
+# rationality reports. Called by y1.stage0.
 """Descriptive profile indices on complete, linked menus."""
 import numpy as np
 from y1.stimuli.lotteries import Lottery, fosd

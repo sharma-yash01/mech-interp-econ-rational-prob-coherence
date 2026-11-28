@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.choice_validation, y1.config, y1.diagnostics via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 """Offline tests of complete pilot-choice coverage without CE collection."""
 import argparse
 from contextlib import ExitStack, redirect_stdout

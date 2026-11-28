@@ -1,3 +1,5 @@
+# Wiring: Loaded as StimuliConfig by step01a_build.py; builds the exploratory stimulus manifest
+# referenced by matching local run configs.
 # Local rehearsal only. Cloud launches use full-sweep.yaml.
 schema_version: 1
 purpose: exploratory

@@ -1,3 +1,6 @@
+# Wiring: Exercises y1.config, y1.stimuli.generate, y1.stimuli.audit via
+# scripts/validate_local.py and unittest discovery; checks this part of the experiment before
+# target acceptance.
 """Full declared design: exact quotas, controlled contrasts and pilot histories."""
 from collections import Counter,defaultdict
 from copy import deepcopy
