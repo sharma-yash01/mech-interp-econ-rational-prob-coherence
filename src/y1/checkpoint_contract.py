@@ -102,7 +102,7 @@ def bind_launch(root, cfg, args, sweep, *, resolved_legacy=False):
     value['capture_remote_bound'] = 0
     if args.fleet_plan:
         value['capture_remote_bound'] = (read_json(Path(root)/args.fleet_plan).get('capacity') or {}).get('raw_fallback_bytes', 0)
-    if sweep.storage and sweep.storage.backend == 's3' and sweep.capture != 'off' and not args.fleet_plan:
+    if sweep.storage and sweep.storage.remote and sweep.capture != 'off' and not args.fleet_plan:
         from y1.storage_estimate import estimate_sweep
         estimate = estimate_sweep(root, sweep, cfg.phase)
         value['capture_remote_bound'] = sum(row[k]['raw_required_bytes'] for row in estimate['models']
@@ -286,7 +286,7 @@ def phase_contract(root, cfg):
             if row.get('id', '').endswith('/remote_handoff'):
                 if row['sha256'] != digest(row['record']): raise ValueError('Corrupt sweep handoff record')
                 handoffs[row['id'].removesuffix('/remote_handoff')] = row['record']
-    remote = sweep.storage is not None and sweep.storage.backend == 's3'
+    remote = sweep.storage is not None and sweep.storage.remote
     return {'expected_jobs': expected, 'remote_required': remote,
             'policy': sweep.storage.model_dump() if remote else None, 'handoffs': handoffs}
 

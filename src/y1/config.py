@@ -461,6 +461,8 @@ def add_collection_arguments(parser):
     import argparse
     parser.add_argument("--config", type=Path)
     parser.add_argument("--runtime-profile", type=Path)
+    parser.add_argument("--storage-env", action="store_true",
+                        help="Resolve local/S3/filesystem policy from Y1_STORAGE_* arguments")
     parser.add_argument("--adaptive-config", type=Path, help="Exploratory finite-grid controller configuration")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--print-config", action="store_true")
@@ -498,6 +500,9 @@ def add_collection_arguments(parser):
 
 def run_from_arguments(args):
     overrides = {key: value for key, value in vars(args).items() if key in RunConfig.model_fields}
+    if getattr(args, 'storage_env', False):
+        from y1.storage import policy_from_env
+        overrides['storage'] = policy_from_env().model_dump()
     return resolve_run(args.config, overrides, args.dotted, runtime_profile=args.runtime_profile)
 
 

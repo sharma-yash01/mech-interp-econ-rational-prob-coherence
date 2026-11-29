@@ -16,7 +16,7 @@ import threading
 import time
 
 from y1.io import canonical, digest, file_hash, read_json, write_json, atomic_bytes
-from y1.storage import StoragePolicy, ObjectWriter, S3, contained
+from y1.storage import StoragePolicy, ObjectWriter, S3, contained, destination
 
 
 def options():
@@ -127,7 +127,8 @@ def transport(policy):
     key=(os.getpid(),options()['transport'],digest(policy.model_dump()))
     with _CLIENTS_LOCK:
         if key not in _CLIENTS:
-            client=SDK(policy) if options()['transport']=='sdk' else S3(policy)
+            client=(destination(policy) if policy.backend == 'filesystem' else
+                    SDK(policy) if options()['transport']=='sdk' else S3(policy))
             client.check_private()
             _CLIENTS[key]=client
         return _CLIENTS[key]
@@ -154,16 +155,36 @@ class UploadLedger:
         path = Path(path).resolve()
         if not path.is_file() or file_hash(path) != ref['sha256'] or path.stat().st_size != ref['size_bytes']:
             raise ValueError('Only sealed checksummed files can enter upload ledger')
-        ident = digest([policy.bucket, ref['key']]); now = time.time()
+        ident = self.object_id(policy, ref); now = time.time()
+        due = now + (policy.transfer_interval_seconds or 0)
         with self.db() as db:
             db.execute('INSERT OR IGNORE INTO uploads VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
                 (ident, str(path), canonical(policy.model_dump()).decode(), canonical(ref).decode(),
-                 'LOCAL_SEALED', 0, now, 0, None, now, now, int(evict)))
+                 'LOCAL_SEALED', 0, due, 0, None, now, now, int(evict)))
             old = db.execute('SELECT * FROM uploads WHERE id=?', (ident,)).fetchone()
             original = json.loads(old['ref'])
             if (original['sha256'], original['size_bytes']) != (ref['sha256'], ref['size_bytes']) or old['policy'] != canonical(policy.model_dump()).decode():
                 raise ValueError('Upload key/policy collision')
         return ident
+
+    @staticmethod
+    def object_id(policy, ref):
+        # Preserve historical S3 IDs, but isolate different filesystem mounts.
+        owner = ['filesystem', policy.filesystem_root] if policy.backend == 'filesystem' else policy.bucket
+        return digest([owner, ref['key']])
+
+    def expedite(self, scope=None):
+        """Drain/pressure may start newly sealed transfers before their timer.
+
+        Failed attempts retain retry backoff; this never clears terminal errors.
+        """
+        with self.db() as db:
+            sql = "UPDATE uploads SET due=MIN(due,?) WHERE state='LOCAL_SEALED' AND attempts=0"
+            args = [time.time()]
+            if scope is not None:
+                prefix = str(Path(scope).resolve())+os.sep
+                sql += ' AND substr(path,1,?)=?'; args += [len(prefix), prefix]
+            db.execute(sql, args)
 
     def reserve(self, ident, size, policy):
         extra = 0
@@ -211,7 +232,7 @@ class UploadLedger:
 
     def lookup(self, policy, ref):
         with self.db() as db:
-            row = db.execute('SELECT * FROM uploads WHERE id=?', (digest([policy.bucket, ref['key']]),)).fetchone()
+            row = db.execute('SELECT * FROM uploads WHERE id=?', (self.object_id(policy, ref),)).fetchone()
         if row is None: return None
         value = dict(row); value['ref'] = json.loads(value['ref'])
         if value['ref']['sha256'] != ref['sha256'] or value['ref']['size_bytes'] != ref['size_bytes']:
@@ -271,6 +292,7 @@ class UploadLedger:
         return size,failed
 
     def wait(self, timeout=None,scope=None):
+        self.expedite(scope)
         deadline = time.monotonic()+(options()['wait_timeout_seconds'] if timeout is None else timeout)
         while True:
             value = self.status(scope)
@@ -307,7 +329,12 @@ class UploadService:
                     # Crash after remote publication/local eviction: reconcile by HEAD.
                     remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
                 else:
-                    result = remote.put(path, ref['key']); ref.update(result)
+                    if path.stat().st_size != ref['size_bytes'] or file_hash(path) != ref['sha256']:
+                        raise ValueError('Sealed source changed before transfer')
+                    result = remote.put(path, ref['key'])
+                    if any(result[k] != ref[k] for k in ('key', 'sha256', 'size_bytes')):
+                        raise ValueError('Transfer result differs from queued object')
+                    ref.update(result)
                 # The established put() contract includes service checksum HEAD.
                 self.ledger.update(row['id'], 'REMOTE_VERIFIED', ref)
             else:
@@ -347,6 +374,8 @@ class AsyncObjectWriter(ObjectWriter):
     asynchronous = True
 
     def __init__(self, root, policy, namespace, *, study_root, object_pool=None):
+        if policy.backend == 'filesystem' and Path(study_root).resolve().is_relative_to(Path(policy.filesystem_root).resolve()):
+            raise ValueError('Live upload ledger must remain outside the destination filesystem')
         previous=read_json(Path(root)/'storage.json').get('async_ledger') if (Path(root)/'storage.json').exists() else None
         super().__init__(root, policy, namespace, object_pool)
         self.remote = None  # Parent only serializes locally.
@@ -362,6 +391,7 @@ class AsyncObjectWriter(ObjectWriter):
         pending,failed = self.ledger.pending()
         if failed: raise OSError('Background upload failed; sealed local data retained')
         if not getattr(self,'reservation_id',None) and pending+self.policy.max_object_bytes > self.policy.spool_bytes*options()['spool_high_fraction']:
+            self.ledger.expedite()
             deadline = time.monotonic()+options()['wait_timeout_seconds']
             while self.ledger.pending()[0] > self.policy.spool_bytes*options()['spool_low_fraction']:
                 if time.monotonic() >= deadline: raise TimeoutError('Upload spool remains full')
@@ -389,6 +419,17 @@ class AsyncObjectWriter(ObjectWriter):
     def publish(self, path, kind):
         # Object receipts protect chunks before trajectory closure. The model
         # handoff later publishes canonical score/index files after dependency audit.
+        if self.policy.transfer_interval_seconds is not None:
+            # Immutable trajectory indexes travel with the payload stream. Full
+            # scores/source/input closure is published by the final handoff.
+            path = Path(path)
+            if path.stat().st_size > self.policy.max_object_bytes:
+                raise ValueError('Trajectory metadata exceeds the transfer object bound')
+            sha = file_hash(path)
+            ref = {'schema_version': 1, 'key': f'{self.policy.prefix}/{kind}/{self.namespace}/{sha}.json',
+                   'sha256': sha, 'size_bytes': path.stat().st_size,
+                   'receipt_key': f'{self.policy.prefix}/receipts/{self.namespace}/{sha}.json'}
+            self.ledger.enqueue(path, self.policy, ref)
         return {'local_path': str(path), 'sha256': file_hash(path), 'remote_pending': True}
 
 

@@ -20,7 +20,8 @@ class Archive:
         self.fixture=fixture
         self.identity=identity
         self.objects = None
-        self.asynchronous = asynchronous and storage is not None and storage.backend=='s3'
+        from y1.storage_runtime import periodic_active
+        self.asynchronous = (asynchronous or periodic_active()) and storage is not None and storage.remote
         if not (self.root/"cache_estimate.json").is_file() or read_json(self.root/"cache_estimate.json")!=estimate:
             raise ValueError("A printed and logged cache estimate is required")
         if estimate["required_bytes"]>estimate["available_bytes"]:
@@ -41,7 +42,7 @@ class Archive:
                 from y1.storage_async import AsyncObjectWriter
                 self.objects=AsyncObjectWriter(self.root,storage,namespace,study_root=study_root,object_pool=object_pool)
             else: self.objects = ObjectWriter(self.root, storage, namespace, object_pool=object_pool)
-            if pooled_transport and storage.backend=='s3' and not self.asynchronous:
+            if pooled_transport and storage.remote and not self.asynchronous:
                 from y1.storage_async import transport
                 self.objects.remote=transport(storage)
         (self.root/"shards").mkdir(exist_ok=True)

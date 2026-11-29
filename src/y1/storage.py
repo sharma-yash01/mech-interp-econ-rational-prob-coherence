@@ -23,14 +23,14 @@ import subprocess
 import threading
 import time
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serializer
 from y1.io import canonical, digest, file_hash, read_json, write_json
 
 
 class StoragePolicy(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     schema_version: Literal[1] = 1
-    backend: Literal['local', 's3']
+    backend: Literal['local', 's3', 'filesystem']
     representation: Literal['exact_chunks_v1'] = 'exact_chunks_v1'
     chunk_tokens: int = Field(gt=0)
     max_object_bytes: int = Field(gt=4096, le=5_000_000_000)
@@ -50,9 +50,33 @@ class StoragePolicy(BaseModel):
     prefix: str | None = None
     encryption: Literal['AES256', 'aws:kms'] | None = None
     kms_key_id: str | None = None
+    filesystem_root: str | None = None
+    transfer_interval_seconds: float | None = Field(default=None, gt=0, allow_inf_nan=False)
+
+    @model_serializer(mode='wrap')
+    def legacy_identity(self, handler):
+        value = handler(self)
+        # Existing local/S3 archives keep their exact policy identity.
+        for name in ('filesystem_root', 'transfer_interval_seconds'):
+            if value[name] is None: value.pop(name)
+        return value
+
+    @property
+    def remote(self):
+        return self.backend in {'s3', 'filesystem'}
 
     @model_validator(mode='after')
     def validate_policy(self):
+        if self.backend == 'filesystem':
+            if not self.filesystem_root or not Path(self.filesystem_root).is_absolute():
+                raise ValueError('Filesystem storage requires an absolute mounted filesystem_root')
+            if not self.prefix or self.transfer_interval_seconds is None:
+                raise ValueError('Filesystem storage requires prefix and explicit transfer_interval_seconds')
+            safe_relative(self.prefix)
+        elif self.filesystem_root is not None:
+            raise ValueError('filesystem_root is only valid for filesystem storage')
+        if self.backend == 'local' and self.transfer_interval_seconds is not None:
+            raise ValueError('Periodic transfer requires a durable destination')
         if self.queue_objects < self.workers:
             raise ValueError('queue_objects must cover workers')
         if self.spool_bytes < (self.queue_objects + 1)*self.max_object_bytes:
@@ -120,7 +144,25 @@ def policy_from_env(environ=None):
     if value['backend'] == 's3':
         for name in ('bucket', 'partition', 'region', 'owner', 'prefix', 'encryption', 'kms_key_id'):
             value[name] = env.get('Y1_S3_' + name.upper())
+    if value['backend'] == 'filesystem':
+        value['filesystem_root'] = env.get('Y1_STORAGE_FILESYSTEM_ROOT')
+        value['prefix'] = env.get('Y1_STORAGE_PREFIX')
+    if env.get('Y1_STORAGE_TRANSFER_INTERVAL_SECONDS'):
+        value['transfer_interval_seconds'] = float(env['Y1_STORAGE_TRANSFER_INTERVAL_SECONDS'])
     return StoragePolicy.model_validate(value)
+
+
+def destination(policy):
+    if policy.backend == 'filesystem':
+        from y1.storage_filesystem import Filesystem
+        return Filesystem(policy)
+    if policy.backend == 's3': return S3(policy)
+    raise ValueError('Local storage has no transfer destination')
+
+
+def destination_uri(policy, key):
+    return (str(contained(policy.filesystem_root, key)) if policy.backend == 'filesystem'
+            else f's3://{policy.bucket}/{key}')
 
 
 class S3:
@@ -254,10 +296,16 @@ def storage_budget(report, policy, *, metadata_bytes, temporary_bytes):
     result = {**report, 'storage_policy': p.resolved(), 'raw_required_bytes': report['required_bytes'],
               'assumed_deduplication_savings_bytes': 0, 'remote_budget_bytes': p.remote_budget_bytes,
               'metadata_retained_bytes': metadata_bytes}
-    if p.backend == 's3':
+    if p.remote:
         if report['required_bytes'] > p.remote_budget_bytes:
             raise OSError('Raw fallback bound exceeds declared remote storage allowance')
         result['required_bytes'] = metadata_bytes + temporary_bytes + p.spool_bytes + p.reader_cache_bytes + p.reserve_bytes + report.get('checkpoint_pending_allowance_bytes',0)
+        if p.backend == 'filesystem':
+            target = destination(p)
+            target.check_private()
+            result['destination_available_bytes'] = shutil.disk_usage(p.filesystem_root).free
+            if report['required_bytes'] > result['destination_available_bytes']:
+                raise OSError('Filesystem destination cannot hold the raw capture bound')
     return result
 
 
@@ -282,7 +330,9 @@ class ObjectWriter:
         self.object_pool=Path(object_pool) if object_pool is not None and policy.backend=="local" else None
         self.policy = policy
         self.namespace = namespace
-        self.remote = S3(policy) if policy.backend == 's3' else None
+        self.remote = destination(policy) if policy.remote else None
+        if policy.backend == 'filesystem' and self.root.resolve().is_relative_to(Path(policy.filesystem_root).resolve()):
+            raise ValueError('Active archive and transfer state must remain outside the destination filesystem')
         self.pending = []
         self.objects = OrderedDict()
         self.recovered = False
@@ -459,14 +509,14 @@ def verify_object(root, ref):
         if remote.get('schema_version') != 1 or remote['sha256'] != ref['sha256'] or remote['size_bytes'] != ref['size_bytes']:
             raise ValueError('Invalid remote object reference')
         policy=object_policy(root)
-        if policy.backend != 's3': raise ValueError('Remote reference with non-S3 policy')
+        if not policy.remote: raise ValueError('Remote reference with local-only policy')
         if not path.is_file():
             from y1.storage_async import cached_verification
             if not cached_verification(root,remote):
                 if read_json(Path(root)/'storage.json').get('async_ledger'):
                     from y1.storage_async import transport
                     transport(policy).verify(remote)
-                else:S3(policy).verify(remote)
+                else:destination(policy).verify(remote)
     elif not path.is_file():
         raise ValueError('Missing local object')
     try:
@@ -498,7 +548,7 @@ def materialized_object(root, ref):
             if read_json(Path(root)/'storage.json').get('async_ledger'):
                 from y1.storage_async import transport
                 transport(policy).get(ref['object'],path)
-            else:S3(policy).get(ref['object'], path)
+            else:destination(policy).get(ref['object'], path)
             yield path
         finally:
             path.unlink(missing_ok=True)
@@ -524,14 +574,20 @@ def reserve_remote(output, report, policy):
     This is an operator allowance, not a claim to have queried an AWS quota.
     Actual S3 retained bytes and billing still require deployment acceptance.
     """
-    if policy is None or policy.backend!='s3': return
+    if policy is None or not policy.remote: return
     output=Path(output).resolve()
-    owner=next((p for p in [output,*output.parents] if (p/'_supervisor.lock').exists()),output)
-    path=owner/'remote-reservations.json'
-    old=read_json(path) if path.exists() else {'policy_sha256':digest(policy.model_dump()),'jobs':{}}
-    if old['policy_sha256']!=digest(policy.model_dump()): raise ValueError('Reservation policy changed')
-    jobs={**old['jobs'],str(output.relative_to(owner)):report['raw_required_bytes']}
-    required=sum(jobs.values())
-    if required>policy.remote_budget_bytes:
-        raise OSError('Cumulative raw-fallback storage reservations exceed remote allowance')
-    write_json(path,{'policy_sha256':old['policy_sha256'],'jobs':jobs,'reserved_bytes':required})
+    owner=next((p for p in [output,*output.parents] if (p/'_supervisor.lock').exists()),None)
+    if owner is None:
+        # Preflight must leave the future run directory empty/unbound. Direct
+        # collectors share a reservation ledger beside their sibling run roots.
+        owner = output.parent
+        path = owner/'.storage-reservations'/(digest(policy.model_dump())+'.json')
+    else: path=owner/'remote-reservations.json'
+    with single_writer(path.with_suffix('.lock')):
+        old=read_json(path) if path.exists() else {'policy_sha256':digest(policy.model_dump()),'jobs':{}}
+        if old['policy_sha256']!=digest(policy.model_dump()): raise ValueError('Reservation policy changed')
+        jobs={**old['jobs'],str(output.relative_to(owner)):report['raw_required_bytes']}
+        required=sum(jobs.values())
+        if required>policy.remote_budget_bytes:
+            raise OSError('Cumulative raw-fallback storage reservations exceed remote allowance')
+        write_json(path,{'policy_sha256':old['policy_sha256'],'jobs':jobs,'reserved_bytes':required})

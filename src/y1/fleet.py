@@ -145,7 +145,7 @@ def plan(root,sweep,phase,gpus):
     check=inspect(root,sweep,phase)
     if check['gaps']: raise Blocked('Fleet inputs are unresolved: '+str(check['gaps']))
     capacity=None
-    if sweep.storage is not None and sweep.storage.backend=='s3' and sweep.capture!='off':
+    if sweep.storage is not None and sweep.storage.remote and sweep.capture!='off':
         from y1.storage_estimate import estimate_sweep
         estimate=estimate_sweep(root,sweep,phase)
         required=sum(row[k]['raw_required_bytes'] for row in estimate['models'] for k in ('independent','joint_context_upper_bound'))
@@ -406,7 +406,7 @@ def run_task(root,client,task,device,session):
         for job in jobs:
             result=client.call('result',ident=task['model']+'/'+job['condition']+'-reduce')
             if result['bundle']: import_files(root,result['bundle'])
-        if jobs[0]['run'].storage and jobs[0]['run'].storage.backend=='s3':
+        if jobs[0]['run'].storage and jobs[0]['run'].storage.remote:
             ledger=root/settings()['ledger_path']/'handoff'/digest(task['id']); ledger.mkdir(parents=True,exist_ok=True)
             return sync_model(root,jobs[0]['run'].storage,source_hash(),jobs[0]['phase'],task['model'],jobs,ledger)
         return {'status':'MODEL_LOCAL_HANDOFF_COMPLETE','scientific_gate_evidence':False}
@@ -430,7 +430,7 @@ def task_lock(path):
 def finalize_collection(root,task,result):
     from y1.storage_async import UploadLedger,options
     run=RunConfig.model_validate(result['run']);report=result['report']
-    if run.storage and run.storage.backend=='s3':
+    if run.storage and run.storage.remote:
         UploadLedger(root/options()['ledger_path']).wait(scope=root/run.output_path)
         report['storage_status']='REMOTE_VERIFIED';write_json(root/run.output_path/'complete.json',report)
         from y1.storage_handoff import job_closure
@@ -485,7 +485,7 @@ def reduce_job(root,client,task):
     write_json(output/'fleet-archives.json',locations)
     report={'status':'PASS','identity':store.identity,'condition':run.context_mode,'model':config.model_dump(),
         'prompt_count':len(rows),'scientific_gate_evidence':False,'fleet_shards':manifests,'results_sha256':{},
-        'runtime':numerical_profile,'storage_status':'SHARDS_REMOTE_VERIFIED' if run.storage and run.storage.backend=='s3' else 'LOCAL_COMPLETE'}
+        'runtime':numerical_profile,'storage_status':'SHARDS_REMOTE_VERIFIED' if run.storage and run.storage.remote else 'LOCAL_COMPLETE'}
     for exploratory in (False,True):
         selected=[r for r in rows if (r['analysis']=='exploratory')==exploratory]
         if selected:
@@ -505,7 +505,7 @@ def reduce_job(root,client,task):
         schedule=schedule_from_baseline(output,run.output_path,**policy.model_dump(exclude={'schema_version'}))
         schedule_path=Path(payload['base'])/'sequence_manifest.json'; write_json(root/schedule_path,schedule); files.add(str(schedule_path))
     files.update(str(p.relative_to(root)) for p in output.rglob('*') if p.is_file())
-    bundle=export_files(root,files,run.storage,digest(task['id'])) if run.storage and run.storage.backend=='s3' else None
+    bundle=export_files(root,files,run.storage,digest(task['id'])) if run.storage and run.storage.remote else None
     baseline_bundle=None
     if bundle and run.context_mode=='independent':
         names={str(Path(run.output_path)/name) for name in ('complete.json',*report['results_sha256'])}

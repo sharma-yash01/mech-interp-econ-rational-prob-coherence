@@ -365,11 +365,14 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
                 else: rows=collect_sequences(records,schedule,tokenizer,config,run,store,evaluate,committed,rng_directory)
             except BaseException as exc:
                 write_json(work/'progress.json',{'status':'INTERRUPTED','completed':completed,'reason':str(exc)}); raise
+            from y1.storage_runtime import periodic_active
+            pending_storage = run.storage and run.storage.remote and not preflight and (
+                run.parallel and run.parallel['asynchronous_storage'] or periodic_active())
             report={'status':'PASS' if preflight else 'COMPLETE_EXPLORATORY' if run.purpose=='exploratory' else 'PASS',
                 'identity':run_id,'condition':'joint','prompt_count':len(rows),'seconds':time.monotonic()-start,
                 'model':config.model_dump(),'runtime':identity['runtime'],'capture':run.capture,
                 'apparatus_checks':checks,'scientific_gate_evidence':False,'analysis_grouping':schedule.analysis_grouping,
-                'storage_status':'UPLOADS_PENDING' if run.parallel and run.parallel['asynchronous_storage'] and run.storage and run.storage.backend=='s3' and not preflight else 'LOCAL_COMPLETE'}
+                'storage_status':'UPLOADS_PENDING' if pending_storage else 'LOCAL_COMPLETE'}
             if preflight: write_json(report_path,report)
             else:
                 name='scores_exploratory.parquet' if run.purpose=='exploratory' else 'scores_secondary.parquet'

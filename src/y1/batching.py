@@ -70,7 +70,7 @@ def resource_batches(model, config, run, items, length, limit):
     maximum = settings['maximum_capture_bytes']
     if maximum is None:
         maximum = int(max(0, available-run.minimum_free_memory_bytes)*settings['memory_fraction'])
-    if run.capture!='off' and run.storage and run.storage.backend=='s3' and settings['asynchronous_storage']:
+    if run.capture!='off' and run.storage and run.storage.remote and settings['asynchronous_storage']:
         from y1.storage_async import options
         maximum=min(maximum,int(run.storage.spool_bytes*options()['spool_high_fraction']))
     def cost(count, width):

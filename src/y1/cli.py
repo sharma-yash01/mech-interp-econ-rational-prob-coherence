@@ -103,7 +103,7 @@ def main(step):
         else: print(result)
         if result.get("status")=="BLOCKED": return 2
         return 0
-    except (Blocked,ValueError,FileNotFoundError) as exc:
+    except (Blocked,ValueError,OSError,RuntimeError) as exc:
         print(f"BLOCKED: {exc}",file=sys.stderr)
         if step=="collect" and not (args.diagnose_next_token or args.audit_label_spacing or args.diagnose_ce_single_token):
             write_json(args.root/"reports/collection_failure.json",{"status":"BLOCKED","reason":str(exc)})

@@ -225,9 +225,9 @@ def preflight(root, sweep, phase):
     from y1.collection import execute as collect
     require_step('collect.'+phase)
     root = Path(root).resolve()
-    if sweep.storage is not None and sweep.storage.backend=='s3':
-        from y1.storage import S3
-        S3(sweep.storage).check_private()
+    if sweep.storage is not None and sweep.storage.remote:
+        from y1.storage import destination
+        destination(sweep.storage).check_private()
     report = inspect(root, sweep, phase, target=True)
     write_json(root/'reports/readiness'/('sweep-'+phase+'.json'), report)
     if report['gaps']:
@@ -278,7 +278,7 @@ def _execute(root, sweep, phase):
     identity['source_sha256']=continuation_source(root,identity['source_sha256'])
     store = RecordStore(inside(root, str(output_root(sweep)))/'_sweep'/phase, identity)
     from y1.collection import execute as collect
-    remote = sweep.storage is not None and sweep.storage.backend == 's3'
+    remote = sweep.storage is not None and sweep.storage.remote
     from y1.storage_handoff import job_closure, sync_model
     for index,j in enumerate(expanded):
         run = j['run']
@@ -312,12 +312,12 @@ def _execute(root, sweep, phase):
 
 
 def execute(root,sweep,phase):
-    from y1.storage import single_writer,S3
+    from y1.storage import single_writer,destination
     if sweep.storage is None:
         return _execute(root,sweep,phase)
     with single_writer(inside(root,str(output_root(sweep)))/'_supervisor.lock'):
-        if sweep.storage.backend=='s3':
-            access=S3(sweep.storage).check_private()
+        if sweep.storage.remote:
+            access=destination(sweep.storage).check_private()
             write_json(inside(root,str(output_root(sweep)))/'storage-access.json',access)
         return _execute(root,sweep,phase)
 

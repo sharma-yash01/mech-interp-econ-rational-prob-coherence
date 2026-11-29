@@ -1,0 +1,15 @@
+record_type: user_instruction_amendment
+recorded_date: '2026-11-29'
+source: explicit user instruction in this workspace
+instruction: >-
+  Lets make the corresponding changes to allow for this periodic filesystem
+  transfer. this should also be applicable for S3 uploads
+implementation_scope:
+  - Periodic verified transfer of sealed capture chunks to a mounted filesystem or S3.
+  - Local operational state, bounded staging, receipts before eviction, and exact readback.
+  - Explicit single-model residual collection CLI integration and final dependency handoff.
+  - Preserve existing local/S3 archive identities when new settings are absent.
+limitations:
+  - No cloud resources, credentials, storage budgets, or transfer intervals are selected by this record.
+  - No scientific stage gate, target apparatus acceptance, or study-model execution.
+  - Periodic payload transfer does not itself establish unfinished-run host-loss recovery.

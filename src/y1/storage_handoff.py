@@ -141,18 +141,20 @@ def job_closure(root, run, object_sink=None, *, verify_current_inputs=True):
             'files':files,'objects':list(objects.values())}
 
 
-def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db):
+def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db, *, single_job=False):
     """A failed closure/upload never advances the next model or deletes metadata."""
-    root=Path(root).resolve(); remote=S3(policy)
+    from y1.storage import destination, destination_uri
+    root=Path(root).resolve(); remote=destination(policy) if policy.backend == 'filesystem' else S3(policy)
     parallel=any(getattr(j['run'],'parallel',None) is not None for j in jobs)
-    if parallel:
+    if parallel or policy.transfer_interval_seconds is not None:
         from y1.storage_async import transport
         remote=transport(policy)
     key=f'{policy.prefix}/{sweep_identity}/{phase}/{model}/handoff.json'
     state_path=Path(ledger)/f'{model}-sync.json'
     def state(status, **extra):
+        if single_job: status = status.replace('MODEL_', 'JOB_', 1)
         write_json(state_path,{'schema_version':1,'model':model,'phase':phase,'status':status,
-                               'uri':f's3://{policy.bucket}/{key}',**extra})
+                               'uri':destination_uri(policy,key),**extra})
     # The object graph can contain millions of refs; keep its deduplication
     # index on disk rather than retaining the whole graph in Python memory.
     db.execute('CREATE TABLE IF NOT EXISTS objects (key TEXT PRIMARY KEY, ref TEXT NOT NULL, size INTEGER NOT NULL)')
@@ -166,7 +168,7 @@ def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db):
     except BaseException:
         db.close()
         raise
-    if [c['condition'] for c in closure]!=['independent','joint']:
+    if not single_job and [c['condition'] for c in closure]!=['independent','joint']:
         raise ValueError('Model handoff requires independent then joint')
     state('MODEL_COLLECTION_COMPLETE')
     state('MODEL_SYNCING')
@@ -227,7 +229,7 @@ def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db):
     index=Path(ledger)/f'{model}-object-index.jsonl'
     try:
         with index.open('wb') as output:
-            if parallel:
+            if parallel or policy.transfer_interval_seconds is not None:
                 from y1.storage_async import audit_objects
                 count=0;total=0
                 for ref in audit_objects(remote,db):
@@ -248,7 +250,7 @@ def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db):
             tmp=Path(ledger)/'index.part'; atomic_bytes(tmp,payload)
             try: index_parts.append(remote.put(tmp,f'{policy.prefix}/indexes/{sweep_identity}/{file_hash(tmp)}'))
             finally: tmp.unlink(missing_ok=True)
-    manifest={'schema_version':1,'kind':'y1.remote_model_handoff','sweep_identity':sweep_identity,
+    manifest={'schema_version':1,'kind':'y1.remote_job_handoff' if single_job else 'y1.remote_model_handoff','sweep_identity':sweep_identity,
               'phase':phase,'model':model,'policy':policy.resolved(),
               'jobs':[{k:v for k,v in c.items() if k not in {'files','objects'}} for c in closure],
               'files':uploaded,'object_index':{'sha256':file_hash(index),'size_bytes':index.stat().st_size,'parts':index_parts},
@@ -267,12 +269,12 @@ def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db):
             try: parts.append(remote.put(tmp,f'{policy.prefix}/manifests/{sweep_identity}/{sha}'))
             finally: tmp.unlink(missing_ok=True)
     marker_file=Path(ledger)/f'{model}-remote-marker.json'
-    write_json(marker_file,{'schema_version':1,'kind':'y1.remote_model_marker',
+    write_json(marker_file,{'schema_version':1,'kind':'y1.remote_job_marker' if single_job else 'y1.remote_model_marker',
         'sweep_identity':sweep_identity,'phase':phase,'model':model,'policy':policy.resolved(),
         'manifest':{'sha256':file_hash(local),'size_bytes':local.stat().st_size,'parts':parts}})
     marker=remote.put(marker_file,key)
     state('MODEL_HANDOFF_COMMITTED',marker=marker,objects=count,bytes=total)
-    return {'status':'MODEL_HANDOFF_COMMITTED','uri':f's3://{policy.bucket}/{key}',
+    return {'status':'JOB_HANDOFF_COMMITTED' if single_job else 'MODEL_HANDOFF_COMMITTED','uri':destination_uri(policy,key),
             'marker':marker,'identities':[c['identity'] for c in closure],
             'objects':count,'bytes':total}
 
@@ -286,13 +288,30 @@ def sync_model(root, policy, sweep_identity, phase, model, jobs, ledger):
         return _sync_model(root,policy,sweep_identity,phase,model,jobs,ledger,db)
 
 
+def sync_job(root, run):
+    """The same verified closure for an explicitly selected single collection job."""
+    import sqlite3
+    from contextlib import closing
+    output = contained(root, run.output_path)
+    identity = read_json(output/'complete.json')['identity']
+    ledger = Path(root)/'reports/transfers'/identity
+    ledger.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(ledger/'job-objects.sqlite')) as db:
+        result = _sync_model(root, run.storage, identity, run.phase, 'single-job',
+                            [{'run': run}], ledger, db, single_job=True)
+    write_json(ledger/'complete.json', result)
+    return result
+
+
 def materialize_handoff(manifest_path, destination):
     """Recover files and tensor objects into an empty, portable offline package."""
     manifest=read_json(manifest_path)
-    if manifest.get('schema_version')==1 and manifest.get('kind')=='y1.remote_model_marker':
+    if manifest.get('schema_version')==1 and manifest.get('kind') in {'y1.remote_model_marker','y1.remote_job_marker'}:
         import tempfile
         data=dict(manifest['policy']); data.pop('bucket_arn'); data.pop('object_arn')
-        remote=S3(StoragePolicy.model_validate(data))
+        from y1.storage import destination as storage_destination
+        policy=StoragePolicy.model_validate(data)
+        remote=storage_destination(policy) if policy.backend == 'filesystem' else S3(policy)
         with tempfile.TemporaryDirectory() as work:
             path=Path(work)/'manifest.json'
             with path.open('wb') as output:
@@ -303,16 +322,20 @@ def materialize_handoff(manifest_path, destination):
             if path.stat().st_size!=manifest['manifest']['size_bytes'] or file_hash(path)!=manifest['manifest']['sha256']:
                 raise ValueError('Remote manifest checksum mismatch')
             decoded=read_json(path)
+            if decoded.get('kind') != manifest['kind'].replace('_marker','_handoff'):
+                raise ValueError('Remote marker/handoff kind mismatch')
             if any(decoded.get(k)!=manifest.get(k) for k in ('sweep_identity','phase','model','policy')):
                 raise ValueError('Remote marker identity mismatch')
             return materialize_handoff(path,destination)
-    if manifest.get('schema_version')!=1 or manifest.get('kind')!='y1.remote_model_handoff':
+    if manifest.get('schema_version')!=1 or manifest.get('kind') not in {'y1.remote_model_handoff','y1.remote_job_handoff'}:
         raise ValueError('Unsupported remote handoff schema')
     destination=Path(destination)
     if destination.exists() and any(destination.iterdir()): raise ValueError('Materialize requires an empty destination')
     destination.mkdir(parents=True,exist_ok=True)
     data=dict(manifest['policy']); data.pop('bucket_arn'); data.pop('object_arn')
-    policy=StoragePolicy.model_validate(data); remote=S3(policy)
+    from y1.storage import destination as storage_destination
+    policy=StoragePolicy.model_validate(data)
+    remote=storage_destination(policy) if policy.backend == 'filesystem' else S3(policy)
     for part in manifest.get('object_index',{}).get('parts',[]): remote.verify(part)
     for name,ref in manifest['files'].items():
         path=contained(destination,name); path.parent.mkdir(parents=True,exist_ok=True)

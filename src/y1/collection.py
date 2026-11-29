@@ -146,6 +146,15 @@ def selected_response(result, record):
 
 def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_session=None):
     require_step(f"collect.{run.phase}")
+    if (run.storage and run.storage.remote and run.storage.transfer_interval_seconds is not None
+            and run.capture != 'off' and not run.parallel and not preflight and not dry_run):
+        from y1.storage_runtime import collect
+        return collect(root, run, _execute, provenance=provenance, model_session=model_session)
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+
+
+def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_session=None):
+    require_step(f"collect.{run.phase}")
     if run.context_mode == "joint":
         from y1.joint import execute_joint
         return execute_joint(root, run, preflight, dry_run, provenance=provenance,model_session=model_session)
