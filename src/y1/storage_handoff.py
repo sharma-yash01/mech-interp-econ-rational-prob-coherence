@@ -11,7 +11,7 @@ def dependencies(chunk):
     return chunk['recipe']['inputs'] if 'recipe' in chunk else [chunk]
 
 
-def job_closure(root, run, object_sink=None):
+def job_closure(root, run, object_sink=None, *, verify_current_inputs=True):
     """Verify configured units and score/index joins without running inference."""
     root=Path(root); output=contained(root,run.output_path)
     complete=read_json(output/'complete.json')
@@ -20,7 +20,7 @@ def job_closure(root, run, object_sink=None):
         raise ValueError('Completed job identity is corrupt')
     if identity['inputs'].get('run') != run.model_dump(exclude={'resume'}):
         raise ValueError('Completed identity configuration changed')
-    if run.purpose=='study':
+    if run.purpose=='study' and verify_current_inputs:
         from y1.collection import inputs
         _,_,current=inputs(root,run)  # metadata/eligibility only; no model load
         for field,value in current.items():
@@ -51,7 +51,7 @@ def job_closure(root, run, object_sink=None):
             child=RunConfig.model_validate(value)
             if child.context_mode!=run.context_mode or child.model_config_path!=run.model_config_path or child.phase!=run.phase:
                 raise ValueError('Fleet reducer crosses model/condition/phase')
-            closure=job_closure(root,child,object_sink)
+            closure=job_closure(root,child,object_sink,verify_current_inputs=verify_current_inputs)
             files.update(closure['files'])
             for obj in closure['objects']: objects[obj['key']]=obj
             child_output=contained(root,child.output_path)

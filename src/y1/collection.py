@@ -281,7 +281,10 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sessi
                         print(f"Collection {status}: {len(results)}/{len(records)} prompts complete",flush=True)
             progress()
             from y1.checkpoint import units
-            batched_iterator = ((i,None) for i in units(indices))
+            from y1.checkpoint_rng import bind_numerics
+            if not preflight: bind_numerics(root, work, run, model)
+            rng_directory = None if preflight else work
+            batched_iterator = ((i,None) for i in units(indices, rng_directory))
             if run.parallel is not None:
                 from y1.batching import resource_batches, evaluate_batch
                 plan_path = work/'batch-plan.json'
@@ -293,7 +296,7 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sessi
                 if sorted(i for batch in plan for i in batch) != sorted(indices):
                     raise Blocked('Batch plan coverage mismatch')
                 def batch_iterator():
-                    for batch in units(plan):
+                    for batch in units(plan, rng_directory):
                         if model_session is not None: model_session.check()
                         keys=[('exploratory-' if run.purpose=='exploratory' and not records[i]['id'].startswith('exploratory-') else '')+records[i]['id'] for i in batch]
                         old=[store.get(k) if store else None for k in keys]

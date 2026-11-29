@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from y1.checkpoint import (Objects, Ownership, Checkpoints, restore, source_digest,
                            validate_frontier, sqlite_backup, read_checkpoint)
-from y1.config import CheckpointConfig
+from y1.config import CheckpointConfig, RunConfig
 from y1.io import write_json, read_json, RecordStore, digest, file_hash
 
 
@@ -19,9 +19,44 @@ def fixture(base):
     root = base/'run'; root.mkdir()
     (root/'src').mkdir(); (root/'src'/'fixture.py').write_text('# fixture source\n')
     (root/'requirements.lock').write_text('fixture==1\n')
+    # Exercise the real launch/dependency contract with synthetic inputs. These
+    # files are deliberately not accepted study designs or runnable models.
+    from y1.sweep import Sweep
+    from y1.checkpoint_contract import bind_launch, launch_arguments
+    run = RunConfig(schema_version=1, phase='pilot-inference', capture='off',
+        model_config_path='config/models/fixture-0.yaml', stimuli_path='artifacts/design',
+        output_path='artifacts/job', batch_size=1, candidate_batch_size=1,
+        device='cpu', precision='bfloat16', split_manifest=None)
+    write_json(root/'config/experiment/base.json', run.model_dump())
+    write_json(root/'config/runtime/fixture.json', {})
+    write_json(root/'config/design.json', {'purpose': 'fixture'})
+    write_json(root/'config/gates.yaml', {'purpose': 'fixture'})
+    write_json(root/'artifacts/design/prompts.json', [{'id': 'p0'}, {'id': 'p1'}])
+    design = {'purpose': 'fixture', 'prompt_files': ['prompts.json'],
+              'files': {'prompts.json': file_hash(root/'artifacts/design/prompts.json')}}
+    write_json(root/'artifacts/design/design_manifest.json', design)
+    members = []
+    for index in range(4):
+        name = f'fixture-{index}'
+        model_path = f'config/models/{name}.yaml'
+        write_json(root/model_path, {'purpose': 'fixture', 'id': name})
+        members.append({'id': name, 'model_config_path': model_path, 'roles': ['screen', 'scale']})
+    phases = []
+    for phase in ('pilot-inference', 'profile-inference', 'train-validation-inference'):
+        policy = f'config/joint/{phase}.json'
+        write_json(root/policy, {'purpose': 'fixture'})
+        phases.append({'name': phase, 'joint_policy': policy,
+                       'split_manifest': 'artifacts/{model}/splits.json' if phase == 'train-validation-inference' else None})
+    sweep = Sweep(schema_version=1, scope='proposal_behavioral_sweep',
+        study_design='config/design.json', run_template='config/experiment/base.json',
+        runtime_profile='config/runtime/fixture.json', output_path='artifacts/sweep',
+        capture='off', models=members, phases=phases, conditions=['independent', 'joint'],
+        required_families=['gain'])
+    write_json(root/'config/experiment/full-sweep.yaml', sweep.model_dump())
     row = {'id':'p0','split':'pilot','condition':'independent','readout':{'logit_gap':1.25},
            'archive_records':[], 'prompt':{'labels':['A','B'],'candidates':[]}}
-    identity = {'run':{'phase':'pilot-inference','capture':'off'},'selection':{'selected_prompt_ids':['p0','p1']}}
+    identity = {'run':run.model_dump(exclude={'resume'}), 'stimuli_manifest': digest(design),
+                'selection':{'selected_prompt_ids':['p0','p1']}}
     store = RecordStore(root/'artifacts'/'job'/'records', identity); store.put('p0',row)
     (root/'artifacts'/'pending.bin').write_bytes(b'pending capture')
     db = sqlite3.connect(root/'artifacts'/'upload.sqlite')
@@ -39,11 +74,29 @@ def fixture(base):
         interval_seconds=60.,safe_point_seconds=2.,shutdown_seconds=5.,lease_seconds=30.,
         maximum_pending_generations=2,maximum_pending_bytes=10**7,maximum_manifest_bytes=10**6,
         path_mapping={},relaunch=['python','{root}/scripts/run_sweep.py','collect','--phase','pilot-inference'])
+    bind_launch(root, cfg, launch_arguments(cfg.relaunch, root), sweep)
     owner = Ownership(Objects(cfg.ownership),cfg.run_id,cfg.maximum_manifest_bytes); owner.acquire(cfg.lease_seconds)
     return root,cfg,owner
 
 
 class CheckpointTests(unittest.TestCase):
+    def test_missing_launch_contract_still_blocks_publication(self):
+        from y1.checkpoint_contract import CONTRACT
+        with tempfile.TemporaryDirectory() as tmp:
+            root, cfg, owner = fixture(Path(tmp))
+            (root/CONTRACT).unlink()
+            with self.assertRaisesRegex(ValueError, 'Missing effective launch contract'):
+                Checkpoints(root, cfg, owner=owner).checkpoint()
+            self.assertIsNone(owner.read()[0]['latest'])
+
+    def test_changed_bound_input_still_blocks_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, cfg, owner = fixture(Path(tmp))
+            write_json(root/'config/models/fixture-0.yaml', {'purpose': 'fixture', 'changed': True})
+            with self.assertRaisesRegex(ValueError, 'Saved phase input/configuration changed'):
+                Checkpoints(root, cfg, owner=owner).checkpoint()
+            self.assertIsNone(owner.read()[0]['latest'])
+
     def test_filesystem_restore_without_any_original_state(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp); root,cfg,owner=fixture(base)
@@ -216,14 +269,19 @@ class LiveBarrierTests(unittest.TestCase):
         from y1.joint import validate_schedule,collect_sequences
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root,cfg,owner=fixture(base)
-            records,raw=fixtures();schedule=validate_schedule(raw,records)
+            records,raw=fixtures();raw['independent_baseline']='artifacts/job'
+            schedule=validate_schedule(raw,records)
             model=SimpleNamespace(chat_template='instruct',leading_space=False,revision='a'*40,tokenizer_revision='b'*40)
             run=SimpleNamespace(purpose='exploratory');calls=[]
             def evaluate(r,e,menus,key,existing):
                 if existing:return
                 calls.append(key)
                 return ({'label_logits':[1.,0.],'conditional_probabilities':[.7,.3],'valid_label_mass':1.} if r['labels'] else {'summed_log_probabilities':[-2.,-1.],'probabilities':[.3,.7]}),[]
-            identity={'run':{'phase':'pilot-inference','capture':'off'},'selection':{'selected_prompt_ids':['p0','p1']}}
+            identity=read_json(root/'artifacts/job/records/identity.json')['inputs']
+            joint_run=RunConfig.model_validate({**identity['run'], 'context_mode':'joint',
+                'output_path':'artifacts/joint', 'sequence_manifest':'artifacts/sequence.json'})
+            identity={**identity, 'run':joint_run.model_dump(exclude={'resume'})}
+            write_json(root/'artifacts/sequence.json', raw)
             expected=collect_sequences(records,schedule,ChatTokenizer(),model,run,RecordStore(base/'reference',identity),evaluate)
             store=RecordStore(root/'artifacts/joint/records',identity)
             def interrupted(count):
@@ -253,7 +311,9 @@ class FleetRecoveryTests(unittest.TestCase):
             with patch.dict(os.environ,{FLEET_DEFAULTS['token_environment']:'fixture'}),patch('y1.fleet.Client.call',side_effect=OSError('outage')):
                 self.assertEqual(coordinator.host_frontiers(False),{'host-a':pointer})
                 with self.assertRaisesRegex(ValueError,'shutdown'):coordinator.host_frontiers(True)
-            owner.update(cfg.lease_seconds,host_frontiers={})
+            # Updates merge host entries to avoid losing concurrent registrations.
+            # A new epoch with no host export history exercises the missing case.
+            owner.release();owner.acquire(cfg.lease_seconds)
             with patch.dict(os.environ,{FLEET_DEFAULTS['token_environment']:'fixture'}),patch('y1.fleet.Client.call',side_effect=OSError('outage')):
                 with self.assertRaisesRegex(ValueError,'no previously verified'):coordinator.host_frontiers(False)
 

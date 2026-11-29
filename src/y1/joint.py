@@ -100,7 +100,7 @@ def turn_key(sequence_id,turn,prompt_id):
     return 'exploratory-joint-'+digest([sequence_id,turn,prompt_id])
 
 
-def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_commit=None):
+def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_commit=None,rng_directory=None):
     """Common engine: evaluator receives the exact prefix; candidates stay private.
 
     A committed record includes the next history. Resume recomputes all prefix and
@@ -109,7 +109,7 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
     by_id={r['id']:r for r in records}; rows=[]
     for sequence in schedule.sequences:
         history=[]; parent=None; gap=False
-        for turn,prompt_id in units(enumerate(sequence.prompt_ids)):
+        for turn,prompt_id in units(enumerate(sequence.prompt_ids), rng_directory):
             record=by_id[prompt_id]; key=turn_key(sequence.id,turn,prompt_id)
             encoding=tokenize(tokenizer,record,config,assistant_prefill=None if record.get('response_protocol')==PROTOCOL else 'Answer:',history=history)
             menus=encode_candidates(tokenizer,encoding['text'],record['candidates'],config.leading_space) if record['candidates'] else []
@@ -149,11 +149,11 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
     return rows
 
 
-def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evaluator,evaluate_many,on_commit=None,plan_directory=None):
+def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evaluator,evaluate_many,on_commit=None,plan_directory=None,rng_directory=None):
     """Deterministic rounds: one ready turn per conversation, durable parents first."""
     by_id={r['id']:r for r in records}; rows=[]
     states={s.id:{'history':[],'parent':None,'gap':False} for s in schedule.sequences}
-    for turn in units(range(max(len(s.prompt_ids) for s in schedule.sequences))):
+    for turn in units(range(max(len(s.prompt_ids) for s in schedule.sequences)), rng_directory):
         ready=[]; bindings=[]
         for sequence in schedule.sequences:
             if turn>=len(sequence.prompt_ids): continue
@@ -357,9 +357,12 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
                 write_json(work/'progress.json',{'status':'RUNNING','completed':completed})
                 print(f'Joint collection: {completed} committed turns',flush=True)
             try:
+                from y1.checkpoint_rng import bind_numerics
+                if not preflight: bind_numerics(root, work, run, model)
+                rng_directory = None if preflight else work
                 if run.parallel:
-                    rows=collect_sequences_batched(records,schedule,tokenizer,config,run,store,evaluate,evaluate_many,committed,work/'joint-batch-plan')
-                else: rows=collect_sequences(records,schedule,tokenizer,config,run,store,evaluate,committed)
+                    rows=collect_sequences_batched(records,schedule,tokenizer,config,run,store,evaluate,evaluate_many,committed,work/'joint-batch-plan',rng_directory)
+                else: rows=collect_sequences(records,schedule,tokenizer,config,run,store,evaluate,committed,rng_directory)
             except BaseException as exc:
                 write_json(work/'progress.json',{'status':'INTERRUPTED','completed':completed,'reason':str(exc)}); raise
             report={'status':'PASS' if preflight else 'COMPLETE_EXPLORATORY' if run.purpose=='exploratory' else 'PASS',

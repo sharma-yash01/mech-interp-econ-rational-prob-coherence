@@ -22,6 +22,8 @@ def file_hash(path):
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            from y1.checkpoint import deadline_check
+            deadline_check()
             h.update(chunk)
     return h.hexdigest()
 

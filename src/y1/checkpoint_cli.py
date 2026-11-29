@@ -26,7 +26,7 @@ def recovery_dispatch(args):
         return Client(args.endpoint, token(),timeout=args.timeout).call('checkpoint', stop=args.action=='checkpoint-and-stop')
     if args.action == 'checkpoint-status':
         if not args.checkpoint: raise ValueError('Specify --checkpoint')
-        return checkpoint_status(args.checkpoint, cfg)
+        return checkpoint_status(args.checkpoint, cfg, args.root)
     if not args.destination or bool(args.checkpoint) == bool(args.from_run):
         raise ValueError('restore requires --destination and exactly one of --checkpoint/--from-run')
     if args.from_run: return import_run(args.from_run, args.destination, cfg, args.root)
@@ -34,7 +34,7 @@ def recovery_dispatch(args):
 
 
 @contextmanager
-def execution_context(args):
+def execution_context(args, sweep=None):
     path = args.checkpoint_config or os.environ.get('Y1_CHECKPOINT_CONFIG')
     if not path:
         yield; return
@@ -45,6 +45,9 @@ def execution_context(args):
     if args.endpoint:
         from y1.config import FLEET_DEFAULTS
         os.environ[FLEET_DEFAULTS['endpoint_environment']] = args.endpoint
+    if sweep is not None:
+        from y1.checkpoint_contract import bind_launch
+        bind_launch(args.root, cfg, args, sweep)
     if args.action in {'fleet-worker','fleet-agent','sync-only'}:
         service=bind_runtime(args.root, cfg)
         if args.action=='fleet-agent':

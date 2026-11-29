@@ -41,12 +41,16 @@ class AsyncStorage(unittest.TestCase):
             self.assertEqual(UploadLedger(writer.ledger.path).status()['pending_bytes'],0)
 
     def test_failure_retains_local_capture_and_retries_without_inference(self):
+        import random
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);archive=root/'a';archive.mkdir()
             writer=AsyncObjectWriter(archive,policy('s3'),'scope',study_root=root)
             ref=writer.tensor(torch.arange(3));service=UploadService(writer.ledger,MemoryS3)
             MemoryS3.fail=True
-            with patch('random.uniform',return_value=0): service.step('upload')
+            experimental_rng = random.getstate()
+            with patch('y1.storage_async.random.SystemRandom.uniform',return_value=0):
+                service.step('upload')
+            self.assertEqual(random.getstate(), experimental_rng)
             self.assertTrue((archive/ref['file']).exists())
             MemoryS3.fail=False
             service=UploadService(UploadLedger(writer.ledger.path),MemoryS3)

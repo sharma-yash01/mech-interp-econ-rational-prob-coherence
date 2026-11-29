@@ -35,11 +35,13 @@ class SDK(S3):
     """Thread-safe low-level client, created in its owning process; no nested pool."""
     def __init__(self, policy, client=None):
         super().__init__(policy)
+        self.session = None
         if client is None:
             import boto3
             from botocore.config import Config
             cfg = options()
-            client = boto3.session.Session().client('s3', region_name=policy.region,
+            self.session = boto3.session.Session()
+            client = self.session.client('s3', region_name=policy.region,
                 config=Config(max_pool_connections=cfg['http_pool_connections'],
                     connect_timeout=cfg['request_timeout_seconds'], read_timeout=cfg['request_timeout_seconds'],
                     retries={'total_max_attempts': cfg['sdk_request_attempts']}))
@@ -60,21 +62,35 @@ class SDK(S3):
             '--checksum-sha256': 'ChecksumSHA256', '--server-side-encryption': 'ServerSideEncryption',
             '--ssekms-key-id': 'SSEKMSKeyId'}
         kwargs.update({mapping[k]: v for k, v in flags.items() if k in mapping})
+        from y1.checkpoint import remaining_seconds, deadline_check, copy_stream, _local
+        deadline_check()
+        client = self.client
+        if self.session is not None and getattr(_local, 'deadline', None) is not None:
+            from botocore.config import Config
+            remaining = remaining_seconds(options()['request_timeout_seconds'])
+            client = self.session.client('s3', region_name=self.policy.region,
+                config=Config(connect_timeout=remaining, read_timeout=remaining,
+                              retries={'total_max_attempts': 1}, max_pool_connections=1))
         try:
             if operation == 'put-object':
                 with open(flags['--body'], 'rb') as body:
-                    return self.client.put_object(**kwargs, Body=body)
-            response = getattr(self.client, operation.replace('-', '_'))(**kwargs)
+                    response = client.put_object(**kwargs, Body=body)
+                    deadline_check()
+                    return response
+            response = getattr(client, operation.replace('-', '_'))(**kwargs)
             if operation == 'get-object':
                 with response['Body'] as stream, open(args[-1], 'wb') as out:
-                    shutil.copyfileobj(stream, out)
+                    copy_stream(stream, out)
                 response.pop('Body', None)
+            deadline_check()
             return response
         except Exception as exc:
             error = getattr(exc, 'response', {}).get('Error', {}).get('Code')
             if error in {'404', 'NoSuchKey', 'NotFound'}: raise FileNotFoundError('Missing S3 object') from exc
             if error in {'412', 'PreconditionFailed'}: raise FileExistsError('Immutable S3 object exists') from exc
             raise
+        finally:
+            if client is not self.client: client.close()
 
     def check_private(self):
         config = self.call('get-public-access-block')['PublicAccessBlockConfiguration']
@@ -150,6 +166,14 @@ class UploadLedger:
         return ident
 
     def reserve(self, ident, size, policy):
+        extra = 0
+        if os.environ.get('Y1_CHECKPOINT_CONFIG'):
+            from y1.checkpoint import load_config
+            extra = load_config(os.environ['Y1_CHECKPOINT_CONFIG']).maximum_pending_bytes
+        return self.reserve_bytes(ident, size, policy.spool_bytes+extra, policy.reserve_bytes,
+                                  capture_capacity=policy.spool_bytes)
+
+    def reserve_bytes(self, ident, size, capacity, reserve_bytes, *, capture_capacity=None):
         import psutil
         if size < 0: raise ValueError('Negative spool reservation')
         with self.db() as db:
@@ -160,8 +184,11 @@ class UploadLedger:
                 if not alive:db.execute('DELETE FROM reservations WHERE id=?',(row['id'],))
             other = db.execute('SELECT COALESCE(SUM(bytes),0) FROM reservations WHERE id!=?', (ident,)).fetchone()[0]
             pending = sum(json.loads(r['ref'])['size_bytes'] for r in db.execute("SELECT ref FROM uploads WHERE state!='LOCAL_EVICTABLE'"))
+            if capture_capacity is not None:
+                capture = db.execute("SELECT COALESCE(SUM(bytes),0) FROM reservations WHERE id!=? AND id NOT LIKE 'checkpoint:%'", (ident,)).fetchone()[0]
+                if size+capture+pending > capture_capacity: return False
             free = shutil.disk_usage(self.path.parent).free
-            if size+other+pending > policy.spool_bytes or free < size+other+policy.reserve_bytes:
+            if size+other+pending > capacity or free < size+other+reserve_bytes:
                 return False
             db.execute('INSERT OR REPLACE INTO reservations VALUES (?,?,?,?)', (ident, size,os.getpid(),psutil.Process().create_time()))
         return True
@@ -214,7 +241,8 @@ class UploadLedger:
         count = row['attempts']+1; cfg = options()
         code = getattr(exc, 'response', {}).get('Error', {}).get('Code')
         terminal = isinstance(exc, (ValueError, PermissionError)) or code in {'AccessDenied', 'InvalidAccessKeyId', 'InvalidRequest', 'BadDigest'} or count >= cfg['attempts']
-        delay = random.uniform(0, min(cfg['retry_max_seconds'], cfg['retry_base_seconds']*2**row['attempts']))
+        # Infrastructure jitter must not advance the experimental Python RNG.
+        delay = random.SystemRandom().uniform(0, min(cfg['retry_max_seconds'], cfg['retry_base_seconds']*2**row['attempts']))
         with self.db() as db:
             db.execute('UPDATE uploads SET state=CASE WHEN ? THEN ? ELSE state END, attempts=?, due=?, lease=0, error=?, updated=? WHERE id=?',
                 (terminal, 'FAILED', count, time.time()+delay, type(exc).__name__, time.time(), row['id']))
@@ -381,12 +409,14 @@ def request_slot(ledger,kind):
     import uuid
     ident=uuid.uuid4().hex;client=None;global_slot=False;local_slot=False
     endpoint=os.environ.get(FLEET_DEFAULTS['endpoint_environment'])
-    if endpoint:
+    from y1.checkpoint import runtime, remaining_seconds, deadline_check
+    if endpoint and runtime() is not None:
         from y1.fleet import Client
-        client=Client(endpoint,os.environ[FLEET_DEFAULTS['token_environment']])
-    deadline=time.monotonic()+options()['request_timeout_seconds']
+        client=Client(endpoint,os.environ[FLEET_DEFAULTS['token_environment']], timeout=remaining_seconds(FLEET_DEFAULTS['request_timeout_seconds']))
+    deadline=time.monotonic()+remaining_seconds(options()['request_timeout_seconds'])
     try:
         while True:
+            deadline_check()
             local_slot=ledger is None or ledger.acquire_io(ident,kind)
             global_slot=local_slot and (client is None or client.call('acquire-io',ident=ident,kind=kind))
             if global_slot:break

@@ -3,7 +3,7 @@
 No cloud provisioning. One authenticated coordinator owns SQLite on local disk;
 remote hosts exchange immutable artifacts through the configured S3 backend.
 """
-from contextlib import contextmanager, closing
+from contextlib import contextmanager, closing, nullcontext
 from pathlib import Path
 import hmac
 import json
@@ -37,9 +37,9 @@ class Ledger:
                 db.execute('INSERT OR IGNORE INTO metadata VALUES (?,?)',('identity',value))
 
     @contextmanager
-    def db(self):
+    def db(self, admission_required=True):
         from y1.checkpoint import admission
-        with admission(), closing(sqlite3.connect(self.path,timeout=settings()['sqlite_timeout_seconds'])) as db, db:
+        with (admission() if admission_required else nullcontext()), closing(sqlite3.connect(self.path,timeout=settings()['sqlite_timeout_seconds'])) as db, db:
             db.row_factory=sqlite3.Row; db.execute('PRAGMA synchronous=FULL'); yield db
 
     def add(self, ident, model, kind, payload, dependencies, cost):
@@ -50,7 +50,7 @@ class Ledger:
             if any(old[k]!=values[i] for i,k in enumerate(('id','model','kind','payload','dependencies','cost'))):
                 raise ValueError('Fleet task definition changed')
 
-    def claim(self, owner, resident=None, kinds=None):
+    def claim(self, owner, resident=None, kinds=None, recovery_host=None):
         from y1.checkpoint import runtime
         if runtime() is not None and runtime().stopped: return None
         now=time.time()
@@ -64,8 +64,13 @@ class Ledger:
             active=db.execute("SELECT COUNT(*) FROM tasks WHERE state='RUNNING' AND kind='collect'").fetchone()[0]
             complete={r[0] for r in db.execute("SELECT id FROM tasks WHERE state='COMPLETE'")}
             active_models={r[0] for r in db.execute("SELECT model FROM tasks WHERE state='RUNNING' AND kind='collect'")}
+            placements = {}
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='recovery_task_hosts'").fetchone():
+                placements = {r[0]: json.loads(r[1]) for r in db.execute('SELECT task_id,hosts FROM recovery_task_hosts')}
+            recovery_host = 'host:'+recovery_host if recovery_host is not None else 'coordinator'
             ready=[dict(r) for r in db.execute("SELECT * FROM tasks WHERE state='READY'")
                    if set(json.loads(r['dependencies']))<=complete and (kinds is None or r['kind'] in kinds)
+                   and (r['id'] not in placements or recovery_host in placements[r['id']])
                    and (r['kind']!='collect' or active<capacity)]
             if not ready: return None
             # Remaining work first, with affinity as deterministic tie breaker.
@@ -113,7 +118,9 @@ class Ledger:
 
     def acquire_io(self,ident,kind):
         if kind not in {'payload','completion'}:raise ValueError('Unknown S3 request kind')
-        with self.db() as db:
+        # Authenticated transport accounting must remain available while the
+        # collection barrier is held; fencing it would recursively request S3.
+        with self.db(admission_required=False) as db:
             db.execute('BEGIN IMMEDIATE');db.execute('DELETE FROM io_leases WHERE expires<?',(time.time(),))
             total=db.execute('SELECT COUNT(*) FROM io_leases').fetchone()[0]
             payload=db.execute("SELECT COUNT(*) FROM io_leases WHERE kind='payload'").fetchone()[0]
@@ -123,7 +130,7 @@ class Ledger:
         return True
 
     def release_io(self,ident):
-        with self.db() as db:db.execute('DELETE FROM io_leases WHERE id=?',(ident,))
+        with self.db(admission_required=False) as db:db.execute('DELETE FROM io_leases WHERE id=?',(ident,))
 
 
 def plan(root,sweep,phase,gpus):
@@ -316,7 +323,9 @@ def worker(root,client,owner,device,kind='gpu'):
                 if failed:raise OSError('Host uploader failed; refusing new tasks')
                 if pending_bytes>policy['spool_bytes']*options()['spool_high_fraction']:
                     time.sleep(settings()['poll_seconds']);continue
-            task=client.call('claim',owner=owner,resident=resident,kinds=['collect'] if kind=='gpu' else ['reduce','handoff'])
+            from y1.checkpoint import runtime
+            recovery_host = runtime().cfg.host_id if runtime() is not None else None
+            task=client.call('claim',owner=owner,resident=resident,kinds=['collect'] if kind=='gpu' else ['reduce','handoff'],recovery_host=recovery_host)
             if task is None:
                 time.sleep(settings()['poll_seconds']); continue
             stop=threading.Event(); lost=threading.Event()

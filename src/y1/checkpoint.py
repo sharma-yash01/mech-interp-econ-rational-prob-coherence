@@ -75,7 +75,8 @@ def sqlite_backup(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     # The backup API includes committed WAL pages, never a raw copy of a live WAL.
     with closing(sqlite3.connect(f'{source.as_uri()}?mode=ro', uri=True)) as old, closing(sqlite3.connect(target)) as new:
-        old.backup(new)
+        old.backup(new, pages=1, progress=lambda *args: deadline_check(), sleep=0)
+        new.set_progress_handler(lambda: int(deadline_expired()), 1000)
         if new.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
             raise ValueError('SQLite snapshot integrity failure')
         new.commit()
@@ -97,8 +98,6 @@ class Objects:
             if remote is None:
                 from y1.storage_async import SDK
                 self.remote = SDK(p)
-                self.remote.io_ledger = None
-                self.remote.call = self.remote._call
                 self.remote.check_private()
             else: self.remote = remote
             self.remote.validate_key(self.prefix+'/probe')
@@ -119,7 +118,7 @@ class Objects:
             fd, tmp = tempfile.mkstemp(dir=target.parent, prefix='.partial-')
             try:
                 with os.fdopen(fd, 'wb') as out, open(path, 'rb') as source:
-                    shutil.copyfileobj(source, out); out.flush(); os.fsync(out.fileno())
+                    copy_stream(source, out); out.flush(); os.fsync(out.fileno()); deadline_check()
                 os.link(tmp, target)  # atomic no-replace; same-directory temp, never a cross-mount link
                 sync_directory(target.parent)
             except FileExistsError:
@@ -136,7 +135,7 @@ class Objects:
     def get(self, ref, target):
         self.verify(ref)
         if self.remote: self.remote.get(ref, target)
-        else: shutil.copyfile(checked_path(self.root, ref['key']), target)
+        else: copy_file(checked_path(self.root, ref['key']), target)
 
     def read(self, name, maximum, version=None):
         if not self.remote:
@@ -194,15 +193,16 @@ class Ownership:
 
     def read(self): return self.objects.read(self.name, self.maximum)
 
-    def acquire(self, lease, expected_epoch=None):
+    def acquire(self, lease, expected_epoch=None, minimum_epoch=0):
         with self.lock:
             old, etag = self.read()
             if old and old['expires'] > time.time(): raise ValueError('Previous writer still owns an unexpired lease')
             if expected_epoch is not None and (old or {}).get('epoch', 0) != expected_epoch:
                 raise ValueError('Ownership epoch changed during restore')
-            value = {'schema_version': SCHEMA, 'run_id': self.run_id, 'epoch': (old or {}).get('epoch', 0)+1,
+            value = {'schema_version': SCHEMA, 'run_id': self.run_id, 'epoch': max((old or {}).get('epoch', 0), minimum_epoch)+1,
                 'owner': uuid.uuid4().hex, 'expires': time.time()+lease, 'latest': (old or {}).get('latest'),
-                'previous': (old or {}).get('previous')}
+                'previous': (old or {}).get('previous'),
+                'checkpoint_reserved_bytes': (old or {}).get('checkpoint_reserved_bytes', 0)}
             self.etag = self.objects.cas(self.name, value, etag); self.value = value
             return value
 
@@ -213,19 +213,62 @@ class Ownership:
         self.value, self.etag = current, etag
         return current
 
-    def update(self, lease, latest=None, **fields):
+    def update(self, lease, latest=None, transform=None, **fields):
         with self.lock:
-            self.check()
-            value = {**self.value, **fields, 'expires': time.time()+lease}
-            if latest is not None: value.update(previous=value['latest'], latest=latest)
-            self.etag = self.objects.cas(self.name, value, self.etag); self.value = value
-            return value
+            deadline = time.monotonic()+lease
+            parent = self.value.get('latest') if self.value else None
+            while True:
+                deadline_check()
+                self.check()
+                if latest is not None and self.value['latest'] != parent:
+                    if self.value['latest'] == latest: return self.value
+                    raise ValueError('Checkpoint parent changed during publication')
+                merged = dict(fields)
+                if transform is not None: merged.update(transform(self.value))
+                if 'restored_hosts' in merged:
+                    merged['restored_hosts'] = sorted(set(self.value.get('restored_hosts', [])) | set(merged['restored_hosts']))
+                if 'host_frontiers' in merged:
+                    merged['host_frontiers'] = {**self.value.get('host_frontiers', {}), **merged['host_frontiers']}
+                value = {**self.value, **merged, 'expires': time.time()+lease}
+                if latest is not None: value.update(previous=value['latest'], latest=latest)
+                try:
+                    self.etag = self.objects.cas(self.name, value, self.etag)
+                    self.value = value
+                    return value
+                except FileExistsError:
+                    if time.monotonic() >= deadline: raise TimeoutError('Ownership update contention exceeded lease budget')
+                    time.sleep(min(FLEET_DEFAULTS['poll_seconds'], max(0, deadline-time.monotonic())))
 
     def release(self):
         with self.lock:
             self.check()
             value = {**self.value, 'expires': 0}
             self.etag = self.objects.cas(self.name, value, self.etag); self.value = value
+
+    def reserve_checkpoint(self, lease, charge, capture_bound, budget):
+        def reserve(current):
+            total = current.get('checkpoint_reserved_bytes', 0)+charge
+            if total+capture_bound > budget:
+                raise ValueError('Combined capture/checkpoint retention exceeds declared remote budget')
+            return {'checkpoint_reserved_bytes': total}
+        return self.update(lease, transform=reserve)
+
+    def register_restore(self, lease, host, checkpoint, installation):
+        def register(current):
+            if current.get('restoring_checkpoint') != checkpoint:
+                raise ValueError('Restore registration belongs to another checkpoint')
+            key = 'host:'+host if host is not None else 'coordinator'
+            installed = dict(current.get('restored_installations', {}))
+            if key in installed and installed[key] != installation:
+                raise ValueError('This host already registered a different installed recovery')
+            if host is not None and host not in current.get('expected_hosts', []):
+                raise ValueError('Unexpected restored host')
+            installed[key] = installation
+            result = {'restored_installations': installed}
+            if host is None: result['coordinator_ready'] = True
+            else: result['restored_hosts'] = sorted(set(current.get('restored_hosts', [])) | {host})
+            return result
+        return self.update(lease, transform=register)
 
 
 @contextmanager
@@ -255,10 +298,11 @@ def admission(root=None, exclusive=False, timeout=None):
             _local.depth = 0; fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def units(iterable):
+def units(iterable, rng_directory=None):
     """Keep admitted forward(s), captures and their score commits in one safe unit."""
     for value in iterable:
-        with admission(): yield value
+        from y1.checkpoint_rng import safe_unit
+        with admission(), safe_unit(rng_directory): yield value
 
 
 def guarded(function):
@@ -292,6 +336,8 @@ def files(root, includes):
 def validate_frontier(root):
     """Verify partial score/capture closure and exact committed joint parent chains."""
     root = Path(root).resolve(); frontier = {}; remote = {}; stores = {}
+    if any(root.rglob('recovery-state/rng-unresolved.json')):
+        raise ValueError('Unresolved stochastic state cannot enter a recovery checkpoint')
     for identity_path in sorted(root.rglob('records/identity.json')):
         identity = read_json(identity_path)
         if identity['hash'] != digest(identity['inputs']): raise ValueError('Corrupt record identity')
@@ -431,15 +477,18 @@ class Checkpoints:
 
     def seal(self, stop=False):
         cfg = self.cfg
+        from y1.storage_async import UploadLedger, options
+        ledger = UploadLedger(self.root/options()['ledger_path'])
         pending = self.root/'.recovery'/'pending'; pending.mkdir(parents=True, exist_ok=True)
         if len(list(pending.iterdir())) >= cfg.maximum_pending_generations: raise ValueError('Pending checkpoint generation budget exhausted')
         generation = uuid.uuid4().hex; stage = pending/generation
         deadline=time.monotonic()+cfg.safe_point_seconds
         control_json(self.root/'.recovery'/'pause.json', {'until': time.time()+cfg.safe_point_seconds})
-        with admission(self.root, exclusive=True, timeout=cfg.safe_point_seconds):
+        with deadline_scope(deadline), admission(self.root, exclusive=True, timeout=cfg.safe_point_seconds):
             self.owner.check()
             required = [name for name in ('src','scripts','config','decisions','prereg','requirements','requirements.lock','requirements.in','pyproject.toml','PLAN.md','AGENTS.md') if (self.root/name).exists()]
-            inputs = files(self.root, [*cfg.include,*required])
+            from y1.checkpoint_contract import inventory, completed_jobs, phase_contract
+            inputs = {**files(self.root, [*cfg.include,*required]), **inventory(self.root, cfg)}
             if source_digest(self.root) != read_json(cfg.acceptance)['source_sha256'] and source_digest(self.root) not in read_json(cfg.acceptance).get('adopted_source_sha256', []):
                 raise ValueError('Unaccepted checkpoint source release')
             size = cfg.maximum_manifest_bytes
@@ -455,15 +504,19 @@ class Checkpoints:
             write_json(self.root/'.recovery'/'cache_estimate.json', estimate)
             used = sum(p.stat().st_size for p in pending.rglob('*') if p.is_file())
             if size+used > cfg.maximum_pending_bytes or size > estimate['available_bytes']: raise ValueError('Checkpoint capacity exceeded')
-            stage.mkdir()
+            policy = StoragePolicy.model_validate(cfg.storage) if cfg.storage else None
+            capacity = cfg.maximum_pending_bytes+(policy.spool_bytes if policy else 0)
+            if not ledger.reserve_bytes('checkpoint:'+generation, size+used, capacity, policy.reserve_bytes if policy else 0):
+                raise ValueError('Combined capture/checkpoint reservation exceeds local capacity')
             try:
+                stage.mkdir()
                 entries = {}
                 for name, path in inputs.items():
                     if time.monotonic()>deadline: raise TimeoutError('Checkpoint sealing exceeded safe-point deadline')
                     out = checked_path(stage, name); out.parent.mkdir(parents=True, exist_ok=True)
                     if path.suffix == '.sqlite': sqlite_backup(path, out)
                     else:
-                        shutil.copyfile(path, out)
+                        copy_file(path, out)
                         with out.open('rb') as handle: os.fsync(handle.fileno())
                     entries[name] = {'sha256': file_hash(out), 'size_bytes': out.stat().st_size, 'mode': path.stat().st_mode & 0o777}
                 if source_digest(stage) != source_digest(self.root): raise ValueError('Checkpoint include list omits source files')
@@ -477,12 +530,15 @@ class Checkpoints:
                         if '/records/' in name and (name not in entries or entries[name]['sha256']!=entry['sha256']):
                             raise ValueError('Local state conflicts with committed checkpoint branch: '+name)
                 if time.monotonic()>deadline: raise TimeoutError('Checkpoint validation exceeded safe-point deadline')
+                completion = completed_jobs(stage)
                 manifest = {'schema_version': SCHEMA, 'kind': 'y1.checkpoint', 'run_id': cfg.run_id,
                     'phase': cfg.phase, 'generation': generation, 'parent': self.owner.value['latest'],
                     'epoch': self.owner.value['epoch'], 'timestamp': time.time(), 'original_root': str(self.root),
                     'source_sha256': source_digest(stage), 'lock_sha256': file_hash(stage/'requirements.lock'),
                     'profile_sha256': read_json(cfg.acceptance)['profile_sha256'],
                     'files': entries, 'frontier': frontier, 'remote_objects': refs,
+                    'completed_jobs': completion,
+                    'phase_contract': phase_contract(stage, cfg),
                     'relaunch': cfg.relaunch, 'phase_complete': False,
                     'host_id': cfg.host_id, 'hosts': {},
                     'prior_roots': read_json(self.root/'.recovery/relocation.json')['prior_roots'] if (self.root/'.recovery/relocation.json').exists() else [],
@@ -495,7 +551,8 @@ class Checkpoints:
                 (self.root/'.recovery'/'pause.json').unlink(missing_ok=True)
                 return stage, manifest
             except BaseException:
-                shutil.rmtree(stage); raise
+                ledger.release('checkpoint:'+generation)
+                shutil.rmtree(stage, ignore_errors=True); raise
 
     def publish(self, stage, manifest, commit=True):
         from y1.storage_async import transport
@@ -504,10 +561,9 @@ class Checkpoints:
         if self.objects.remote:
             self.owner.check()
             charge=sum(v['size_bytes'] for v in manifest['files'].values())+cfg.maximum_manifest_bytes
-            reserved=self.owner.value.get('checkpoint_reserved_bytes',0)+charge
-            if reserved>self.objects.remote.policy.remote_budget_bytes:
-                raise ValueError('Checkpoint remote reservation exceeds declared remote budget')
-            self.owner.update(cfg.lease_seconds,checkpoint_reserved_bytes=reserved)
+            from y1.checkpoint_contract import CONTRACT
+            capture_bound = read_json(stage/CONTRACT)['capture_remote_bound']
+            self.owner.reserve_checkpoint(cfg.lease_seconds, charge, capture_bound, self.objects.remote.policy.remote_budget_bytes)
         local_by_hash = {v['sha256']: stage/name for name,v in manifest['files'].items()}
         verified_remote = []
         for value in manifest['remote_objects']:
@@ -539,39 +595,67 @@ class Checkpoints:
         pointer = {'destination': self.objects.locator, 'manifest': ref, 'generation': manifest['generation']}
         if not commit:
             self.owner.check()
-            self.owner.update(cfg.lease_seconds,host_frontiers={**self.owner.value.get('host_frontiers',{}),cfg.host_id:pointer})
+            self.owner.update(cfg.lease_seconds,host_frontiers={cfg.host_id:pointer})
+            control_json(self.root/'.recovery/last-checkpoint.json', pointer)
+            control_json(self.root/'.recovery/checkpoint-status.json', {
+                'generation': manifest['generation'], 'timestamp': manifest['timestamp'],
+                'recoverable_observations': sum(map(len, manifest['frontier'].values())),
+                'source': 's3' if self.objects.remote else 'filesystem',
+                'frontier': manifest['frontier'], 'phase_complete': False, 'hosts': {}})
             shutil.rmtree(stage)
+            from y1.storage_async import UploadLedger, options
+            UploadLedger(self.root/options()['ledger_path']).release('checkpoint:'+manifest['generation'])
             return {'status':'HOST_CHECKPOINT_SEALED','checkpoint':pointer}
         # A manifest is committed only by this owner-checked CAS. No independent latest race.
         self.owner.check()
         if self.owner.value['latest'] != manifest['parent']: raise ValueError('Conflicting checkpoint branch')
-        self.owner.update(cfg.lease_seconds, pointer, host_frontiers=manifest['hosts'],stop_admission=self.stopped)
+        tree = verified_tree(pointer, cfg, objects=self.objects)
+        frontier, hosts, complete = tree_progress(tree)
+        self.owner.update(cfg.lease_seconds, pointer, stop_admission=self.stopped)
         if not self.objects.remote:
             control_json(self.objects.root/'generations'/manifest['generation']/'commit.json', pointer)
         control_json(self.root/'.recovery'/'last-checkpoint.json', pointer)
         control_json(self.root/'.recovery'/'checkpoint-status.json', {
             'generation':manifest['generation'],'timestamp':manifest['timestamp'],
-            'recoverable_observations':sum(map(len,manifest['frontier'].values())),
-            'source':'s3' if self.objects.remote else 'filesystem','frontier':manifest['frontier']})
+            'recoverable_observations':sum(map(len,frontier.values())), 'hosts': hosts, 'phase_complete': complete,
+            'source':'s3' if self.objects.remote else 'filesystem','frontier':frontier})
         shutil.rmtree(stage)
+        from y1.storage_async import UploadLedger, options
+        UploadLedger(self.root/options()['ledger_path']).release('checkpoint:'+manifest['generation'])
         return {'status': 'CHECKPOINT_COMMITTED', 'checkpoint': pointer,
-                'recoverable_observations': sum(map(len, manifest['frontier'].values())),
-                'phase_complete': False, 'scientific_gate_evidence': False}
+                'recoverable_observations': sum(map(len, frontier.values())),
+                'phase_complete': complete, 'scientific_gate_evidence': False}
 
     def status(self):
         pending=self.root/'.recovery/pending'
         path=self.root/'.recovery/checkpoint-status.json'
         last=read_json(path) if path.exists() else None
-        local=sum(1 for p in self.root.rglob('records/*.json') if '.recovery' not in p.parts
-                  and p.name!='identity.json' and 'readout' in read_json(p).get('record',{}))
+        local_ids = set()
+        for identity_path in self.root.rglob('records/identity.json'):
+            if '.recovery' in identity_path.parts: continue
+            identity = read_json(identity_path)['inputs']
+            if identity.get('run', {}).get('phase') != self.cfg.phase or identity.get('fleet_shards'): continue
+            for path in identity_path.parent.glob('*.json'):
+                if path.name == 'identity.json': continue
+                row = read_json(path)
+                if 'readout' in row.get('record', {}):
+                    local_ids.add((str(identity_path.parent.parent.relative_to(self.root)), row['id']))
+        local = len(local_ids)
         protected=last['recoverable_observations'] if last else 0
+        saved = {(name, ident) for name, ids in (last or {}).get('frontier', {}).items() for ident in ids}
+        from y1.storage_async import UploadLedger, options
+        upload_pending, failed = UploadLedger(self.root/options()['ledger_path']).pending()
         return {'local_progress':local,'pending_bytes':sum(p.stat().st_size for p in pending.rglob('*') if p.is_file()),
             'last_verified_generation':last['generation'] if last else None,
             'last_verified_age_seconds':time.time()-last['timestamp'] if last else None,
             'filesystem_checkpoint_progress':last['frontier'] if last and last['source']=='filesystem' else None,
             's3_checkpoint_progress':last['frontier'] if last and last['source']=='s3' else None,
-            'recoverable_observations':protected,'unprotected_work':max(0,local-protected),
-            'owner_epoch':self.owner.value['epoch'],'admission_stopped':self.stopped,'phase_complete':False}
+            'recoverable_observations':protected,'unprotected_work':len(local_ids-saved),
+            'local_progress_scope': 'this_host', 'upload_pending_bytes': upload_pending, 'upload_failed': failed,
+            'hosts': (last or {}).get('hosts', {}),
+            'unknowns': ['Other hosts live unprotected work requires their journals'] if self.cfg.host_endpoints else [],
+            'owner_epoch':self.owner.value['epoch'],'admission_stopped':self.stopped,
+            'phase_complete': bool(last and last.get('phase_complete')), 'scientific_gate_evidence': False}
 
     def host_frontiers(self, stop):
         from concurrent.futures import ThreadPoolExecutor, wait
@@ -597,7 +681,9 @@ class Checkpoints:
                 store,manifest,_=read_checkpoint(pointer,self.cfg)
                 if manifest['host_id']!=name or manifest['epoch']>self.owner.value['epoch']:
                     raise ValueError('Host checkpoint identity/epoch mismatch')
-                if manifest['source_sha256'] != source_digest(self.root): raise ValueError('Host source differs from coordinator')
+                accepted = read_json(self.cfg.acceptance)
+                sources = {source_digest(self.root), *accepted.get('adopted_source_sha256', [])}
+                if manifest['source_sha256'] not in sources: raise ValueError('Host source differs from accepted coordinator releases')
                 for entry in manifest['files'].values():
                     for ref in file_objects(entry): store.verify(ref)
                 result[name]=pointer
@@ -611,7 +697,7 @@ class Checkpoints:
         if not self.mutex.acquire(blocking=False): raise ValueError('Checkpoint already pending')
         try:
             _local.internal = True
-            _local.deadline = time.monotonic()+self.cfg.shutdown_seconds if stop else None
+            _local.deadline = time.monotonic()+self.cfg.shutdown_seconds
             stage, manifest = self.seal(stop=stop)
             if not local_only and self.cfg.host_endpoints:
                 manifest['hosts'] = self.host_frontiers(stop)
@@ -662,11 +748,22 @@ def read_checkpoint(reference, cfg, objects=None):
 
 @internal_operation
 def restore(reference, destination, cfg, *, objects=None, owner=None, apparatus_root=None):
+    from y1.storage import single_writer
     destination = Path(destination).absolute()
-    if destination.is_symlink() or destination.exists() and any(destination.iterdir()): raise ValueError('Restore destination must be empty')
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with single_writer(destination.parent/('.restore-'+digest(str(destination))+'.lock')):
+        return _restore(reference, destination, cfg, objects=objects, owner=owner, apparatus_root=apparatus_root)
+
+
+def _restore(reference, destination, cfg, *, objects=None, owner=None, apparatus_root=None):
+    destination = Path(destination).absolute()
+    if destination.is_symlink(): raise ValueError('Restore destination cannot be a symlink')
     store, manifest, pointer = read_checkpoint(reference, cfg, objects)
     aggregate_pointer = pointer
+    aggregate_hosts = manifest.get('hosts', {})
     expected_hosts = sorted(manifest.get('hosts', {}))
+    if sorted(cfg.host_endpoints) != expected_hosts:
+        raise ValueError('Restore must preserve the saved host topology')
     if cfg.host_id is not None:
         if cfg.host_id not in manifest.get('hosts', {}): raise ValueError('Selected checkpoint has no verified frontier for host')
         store, manifest, pointer = read_checkpoint(manifest['hosts'][cfg.host_id],cfg)
@@ -675,12 +772,43 @@ def restore(reference, destination, cfg, *, objects=None, owner=None, apparatus_
         raise ValueError('Unaccepted runtime migration')
     owner = owner or Ownership(Objects(cfg.ownership, cfg.storage), cfg.run_id, cfg.maximum_manifest_bytes)
     old, _ = owner.read()
+    installed = destination/'.recovery/installed.json'
+    if destination.exists() and any(destination.iterdir()):
+        if not installed.is_file(): raise ValueError('Restore destination must be empty or the same installed recovery')
+        receipt = read_json(installed)
+        if receipt['checkpoint_sha256'] != digest(aggregate_pointer) or receipt['host_id'] != cfg.host_id:
+            raise ValueError('Installed recovery belongs to another checkpoint/host')
+        owner.value = read_json(destination/'.recovery/owner-session.json')
+        owner.check()
+        for name, sha in receipt['files'].items():
+            if file_hash(checked_path(destination, name)) != sha:
+                raise ValueError('Installed recovery changed before readiness registration')
+        owner.register_restore(cfg.lease_seconds, cfg.host_id, digest(aggregate_pointer), digest(receipt))
+        return receipt['result']
     joining = cfg.host_id is not None and old and old.get('restoring_checkpoint') == digest(aggregate_pointer)
     if old and old['expires'] > time.time() and not joining: raise ValueError('Stop previous writers and let their ownership lease expire')
-    if joining and cfg.host_id in old.get('restored_hosts', []): raise ValueError('Host was already restored in this epoch')
+    if joining and cfg.host_id in old.get('restored_hosts', []): raise ValueError('Host was already installed elsewhere in this epoch')
     destination.parent.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='.restore-', dir=destination.parent))
+    lease_stop = threading.Event(); lease_errors = []; lease_thread = None
     try:
+        if joining:
+            owner.value = old
+            owner.update(cfg.lease_seconds)
+            def renew_restore():
+                while not lease_stop.wait(cfg.lease_seconds/3):
+                    try:
+                        with deadline_scope(time.monotonic()+cfg.lease_seconds/3):
+                            owner.update(cfg.lease_seconds)
+                    except Exception as exc:
+                        lease_errors.append(exc); return
+            lease_thread = threading.Thread(target=renew_restore, daemon=True)
+            lease_thread.start()
+        local_bytes = sum(entry['size_bytes'] for entry in manifest['files'].values() if not entry.get('remote_payload'))
+        part_bytes = max((ref['size_bytes'] for entry in manifest['files'].values()
+                          if not entry.get('remote_payload') for ref in file_objects(entry)), default=0)
+        if local_bytes+part_bytes > shutil.disk_usage(stage).free:
+            raise ValueError('Insufficient destination capacity for restored metadata and temporary parts')
         for name, entry in manifest['files'].items():
             if private_name(name): raise ValueError('Forbidden checkpoint path')
             target = checked_path(stage, name); target.parent.mkdir(parents=True, exist_ok=True)
@@ -694,11 +822,22 @@ def restore(reference, destination, cfg, *, objects=None, owner=None, apparatus_
             target.chmod(entry['mode'] & 0o777)
         if source_digest(stage) != manifest['source_sha256'] or file_hash(stage/'requirements.lock') != manifest['lock_sha256']:
             raise ValueError('Restored source/lock mismatch')
+        from y1.checkpoint_contract import CONTRACT, adopt_launch
+        if not (stage/CONTRACT).exists():
+            if manifest['source_sha256'] not in evidence.get('adopted_source_sha256', []):
+                raise ValueError('Legacy checkpoint requires explicit source adoption before binding its launch')
+            adopt_launch(stage, cfg, manifest['relaunch'], manifest['original_root'])
         frontier, refs = validate_frontier(stage)
         validate_saved_plans(stage, cfg.phase)
         if frontier != manifest['frontier'] or refs != manifest['remote_objects']: raise ValueError('Restored frontier mismatch')
         from y1.storage_async import transport
         for value in manifest['verified_remote_objects']: transport(StoragePolicy.model_validate(value['policy'])).verify(value['ref'])
+        from y1.checkpoint_contract import reconcile_tasks, relaunch_command, completed_jobs
+        if 'completed_jobs' in manifest and completed_jobs(stage) != manifest['completed_jobs']:
+            raise ValueError('Restored completion proofs differ from manifest')
+        tree = verified_tree(aggregate_pointer, cfg, objects=objects)
+        tree_progress(tree)  # Reject conflicting host branches before installation.
+        reconcile_tasks(stage, [value[1] for value in tree])
         adopted_sources = {manifest['source_sha256'], *evidence.get('adopted_source_sha256', [])}
         if manifest.get('adoption'):
             if not set(manifest['adoption']['adopted_source_sha256']) <= adopted_sources:
@@ -723,37 +862,43 @@ def restore(reference, destination, cfg, *, objects=None, owner=None, apparatus_
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='uploads'").fetchone():
                     for ident, name in db.execute('SELECT id,path FROM uploads').fetchall():
                         db.execute('UPDATE uploads SET path=? WHERE id=?', (str(destination/Path(name).relative_to(stage)), ident))
-        command = [arg.replace('{root}', str(destination)) for arg in manifest['relaunch']]
-        if '--root' in command: command[command.index('--root')+1]=str(destination)
-        else: command.extend(['--root',str(destination)])
-        # Restored runs must keep epoch fencing enabled on their first forward.
-        command.extend(['--checkpoint-config',str(destination/'.recovery/config.json')])
-        if '--parallel' in command:
-            plans = list(stage.rglob('plan.json'))
-            plans = [p for p in plans if read_json(p).get('phase')==cfg.phase and read_json(p).get('plan_sha256')]
-            if len(plans)!=1: raise ValueError('Restored parallel launch needs one unambiguous saved fleet plan')
-            if '--fleet-plan' in command: command[command.index('--fleet-plan')+1]=str(destination/plans[0].relative_to(stage))
-            else: command.extend(['--fleet-plan',str(destination/plans[0].relative_to(stage))])
-        control_json(stage/'.recovery/config.json',cfg.model_dump())
+        command = [arg.replace(str(stage), str(destination)) for arg in relaunch_command(stage, manifest, cfg)]
+        control_json(stage/'.recovery/config.json', {**cfg.model_dump(), 'relaunch': command})
         if '--phase' in command and command[command.index('--phase')+1] != cfg.phase:
             raise ValueError('Relaunch command crosses phase')
         if joining:
-            owner.value = old; owner.check()
-            owner.update(cfg.lease_seconds, restored_hosts=sorted([*old.get('restored_hosts', []),cfg.host_id]))
+            if lease_errors: raise lease_errors[0]
+            owner.check()
         else:
             if cfg.host_id is not None: raise ValueError('Restore the coordinator first to acquire the new fleet epoch')
-            owner.acquire(cfg.lease_seconds, (old or {}).get('epoch', 0))
-            owner.update(cfg.lease_seconds,aggregate_pointer)
-            if expected_hosts: owner.update(cfg.lease_seconds, restoring_checkpoint=digest(aggregate_pointer),expected_hosts=expected_hosts,restored_hosts=[])
+            owner.acquire(cfg.lease_seconds, (old or {}).get('epoch', 0),
+                          minimum_epoch=max(value[1]['epoch'] for value in tree))
+            owner.update(cfg.lease_seconds,aggregate_pointer,
+                restoring_checkpoint=digest(aggregate_pointer),expected_hosts=expected_hosts,restored_hosts=[],
+                coordinator_ready=False,host_frontiers=aggregate_hosts)
         write_json(stage/'.recovery'/'owner-session.json', owner.value)
         write_json(stage/'.recovery'/'restored.json', {'checkpoint': pointer, 'profile_sha256': evidence['profile_sha256']})
+        result = {'status': 'RESTORED', 'destination': str(destination), 'owner_epoch': owner.value['epoch'],
+            'recoverable_observations': sum(map(len, frontier.values())), 'relaunch_argv': command,
+            'phase_complete': False, 'scientific_gate_evidence': False}
+        receipt = {
+            'checkpoint_sha256': digest(aggregate_pointer), 'host_id': cfg.host_id, 'result': result,
+            'files': {str(p.relative_to(stage)): file_hash(p) for p in stage.rglob('*')
+                      if p.is_file() and '.recovery' not in p.relative_to(stage).parts
+                      and not private_name(str(p.relative_to(stage)))}}
+        control_json(stage/'.recovery/installed.json', receipt)
+        for directory in sorted((p for p in stage.rglob('*') if p.is_dir()), reverse=True): sync_directory(directory)
+        sync_directory(stage)
         if destination.exists(): destination.rmdir()
         os.replace(stage, destination); sync_directory(destination.parent)
-        return {'status': 'RESTORED', 'destination': str(destination), 'owner_epoch': owner.value['epoch'],
-                'recoverable_observations': sum(map(len, frontier.values())), 'relaunch_argv': command,
-                'phase_complete': False, 'scientific_gate_evidence': False}
+        # Readiness is published only after installation and directory durability.
+        owner.register_restore(cfg.lease_seconds, cfg.host_id, digest(aggregate_pointer), digest(receipt))
+        return result
     except BaseException:
         shutil.rmtree(stage, ignore_errors=True); raise
+    finally:
+        lease_stop.set()
+        if lease_thread is not None: lease_thread.join(cfg.shutdown_seconds)
 
 
 def bind_runtime(root, cfg, acquire=False):
@@ -780,6 +925,8 @@ def bind_runtime(root, cfg, acquire=False):
         service.owner.value = read_json(session)
         service.owner.check()
     value=service.owner.value
+    if value.get('restoring_checkpoint') and not value.get('coordinator_ready'):
+        raise ValueError('Coordinator recovery must be durably installed before launch')
     if set(value.get('expected_hosts', [])) != set(value.get('restored_hosts', [])):
         raise ValueError('Restore all saved fleet hosts before launching any forward')
     _runtime = service
@@ -825,20 +972,95 @@ def supervision(root, cfg):
         _runtime = None
 
 
-def checkpoint_status(reference, cfg):
-    store, manifest, pointer = read_checkpoint(reference, cfg)
+def verified_tree(reference, cfg, objects=None, seen=None):
+    """Verify every selected host generation and all its referenced dependencies."""
+    from y1.storage_async import transport
+    from y1.checkpoint_contract import verify_completed_jobs
+    seen = set() if seen is None else seen
+    store, manifest, pointer = read_checkpoint(reference, cfg, objects)
+    key = digest(pointer)
+    if key in seen: raise ValueError('Repeated/cyclic checkpoint host reference')
+    seen.add(key)
+    verify_completed_jobs(manifest)
     for entry in manifest['files'].values():
         for ref in file_objects(entry): store.verify(ref)
+    for value in manifest['verified_remote_objects']:
+        transport(StoragePolicy.model_validate(value['policy'])).verify(value['ref'])
+    result = [(store, manifest, pointer)]
+    for host, child in manifest.get('hosts', {}).items():
+        branch = verified_tree(child, cfg, seen=seen)
+        child_manifest = branch[0][1]
+        if child_manifest.get('host_id') != host or child_manifest['epoch'] > manifest['epoch']:
+            raise ValueError('Host generation differs from selected fleet identity')
+        if child_manifest['source_sha256'] != manifest['source_sha256']:
+            evidence = read_json(cfg.acceptance)
+            sources = {evidence['source_sha256'], *evidence.get('adopted_source_sha256', [])}
+            if not {child_manifest['source_sha256'], manifest['source_sha256']} <= sources:
+                raise ValueError('Host source differs from explicitly accepted fleet releases')
+        result.extend(branch)
+    return result
+
+
+def tree_progress(tree):
     from y1.storage_async import transport
-    for value in manifest['verified_remote_objects']: transport(StoragePolicy.model_validate(value['policy'])).verify(value['ref'])
+    frontier = {}; proofs = {}; record_hashes = {}; hosts = {}
+    for store, manifest, pointer in tree:
+        label = 'host:'+manifest['host_id'] if manifest.get('host_id') is not None else 'coordinator'
+        hosts[label] = {'generation': manifest['generation'], 'timestamp': manifest['timestamp'],
+                        'frontier': manifest['frontier'], 'source': 's3' if store.remote else 'filesystem'}
+        for name, ids in manifest['frontier'].items():
+            frontier.setdefault(name, set()).update(ids)
+            for ident in ids:
+                filename = ('exploratory-' if ident.startswith('exploratory-') else '')+digest(ident)+'.json'
+                entry = manifest['files'].get(str(Path(name)/'records'/filename))
+                if entry is None: raise ValueError('Frontier record absent from manifest')
+                key = (name, ident)
+                if key in record_hashes and record_hashes[key] != entry['sha256']:
+                    raise ValueError('Conflicting host observation branches')
+                record_hashes[key] = entry['sha256']
+        proofs.update(manifest.get('completed_jobs', {}))
+    contract = tree[0][1].get('phase_contract')
+    complete = bool(contract and contract['expected_jobs'] and set(contract['expected_jobs']) <= proofs.keys())
+    if complete and contract['remote_required']:
+        remote = transport(StoragePolicy.model_validate(contract['policy']))
+        for model in set(contract['expected_jobs'].values()):
+            handoff = contract['handoffs'].get(model)
+            expected = {proofs[name]['identity'] for name, member in contract['expected_jobs'].items() if member == model}
+            if not handoff or set(handoff.get('identities', [])) != expected:
+                complete = False; break
+            remote.verify(handoff['marker'])
+    return {name: sorted(ids) for name, ids in frontier.items()}, hosts, complete
+
+
+def checkpoint_status(reference, cfg, root=None):
+    tree = verified_tree(reference, cfg)
+    store, manifest, pointer = tree[0]
+    frontier, hosts, complete = tree_progress(tree)
     owner = Ownership(Objects(cfg.ownership, cfg.storage), cfg.run_id, cfg.maximum_manifest_bytes)
     state, _ = owner.read()
-    return {'status': 'CHECKPOINT_VERIFIED', 'checkpoint': pointer, 'generation': manifest['generation'],
-        'age_seconds': max(0, time.time()-manifest['timestamp']), 'recoverable_observations': sum(map(len, manifest['frontier'].values())),
-        'filesystem_checkpoint_progress': manifest['frontier'] if not store.remote else None,
-        's3_checkpoint_progress': manifest['frontier'] if store.remote else None,
+    result = {'status': 'CHECKPOINT_VERIFIED', 'checkpoint': pointer, 'generation': manifest['generation'],
+        'age_seconds': max(0, time.time()-manifest['timestamp']), 'recoverable_observations': sum(map(len, frontier.values())),
+        'filesystem_checkpoint_progress': frontier if not store.remote else None,
+        's3_checkpoint_progress': frontier if store.remote else None,
+        'hosts': hosts, 'frontier': frontier,
         'local_progress': None, 'pending_bytes': None, 'unprotected_work': None,
-        'ownership': state, 'phase_complete': False, 'scientific_gate_evidence': False}
+        'unknowns': ['Live local progress, pending bytes and unprotected work require the active host journals'],
+        'ownership': state, 'phase_complete': complete, 'scientific_gate_evidence': False}
+    if root is not None:
+        root = Path(root)
+        session = root/'.recovery/owner-session.json'
+        if state is not None and session.exists() and read_json(session).get('run_id') == cfg.run_id:
+            owner.value = state
+            live = Checkpoints(root, cfg, objects=store, owner=owner).status()
+            for key in ('local_progress', 'local_progress_scope', 'pending_bytes', 'upload_pending_bytes', 'upload_failed'):
+                result[key] = live[key]
+            selected = root/'.recovery/last-checkpoint.json'
+            local_pointer = manifest.get('hosts', {}).get(cfg.host_id, pointer) if cfg.host_id else pointer
+            if selected.exists() and digest(read_json(selected)) == digest(local_pointer):
+                result['unprotected_work'] = live['unprotected_work']
+                result['unknowns'] = live['unknowns']
+            else: result['unknowns'] = ['Unprotected work is unknown for a checkpoint other than the live host latest reference']
+    return result
 
 
 @internal_operation
@@ -849,6 +1071,9 @@ def import_run(source, destination, cfg, apparatus_root):
     # Older writers do not participate in v2.3 fencing; explicit stopped-writer evidence
     # is required for adoption, rather than mistaking a local lock for remote fencing.
     if evidence.get('stopped_run_root') != str(source): raise ValueError('Import needs acceptance naming the stopped original run root')
+    from y1.checkpoint_contract import CONTRACT, adopt_launch
+    if not (source/CONTRACT).exists():
+        adopt_launch(source, cfg, cfg.relaunch)
     owner = Ownership(Objects(cfg.ownership, cfg.storage), cfg.run_id, cfg.maximum_manifest_bytes)
     owner.acquire(cfg.lease_seconds)
     service = Checkpoints(source, cfg, owner=owner)
@@ -908,12 +1133,24 @@ def capacity_allowance(report):
 def validate_saved_plans(root, phase):
     """Reject lost or conflicting task definitions and changed persisted batches."""
     for path in Path(root).rglob('records/identity.json'):
-        run=read_json(path)['inputs'].get('run')
+        identity=read_json(path)['inputs']
+        run=identity.get('run')
         if run and run.get('phase') != phase: raise ValueError('Checkpoint input selection crosses phase')
         if run:
+            if str(path.parent.parent.relative_to(root)) != run['output_path']:
+                raise ValueError('Saved run output path differs from its record location')
             for field in ('model_config_path','dependency_lock_path','split_manifest','sequence_manifest'):
                 if run.get(field) and not checked_path(root,run[field]).is_file():
                     raise ValueError('Missing checkpoint input dependency: '+run[field])
+            from y1.config import load, ModelConfig
+            if 'model' in identity and load(checked_path(root, run['model_config_path']), ModelConfig).model_dump() != identity['model']:
+                raise ValueError('Saved model/tokenizer revision or configuration changed')
+            bindings = [('dependency_lock_path', 'dependency_lock_sha256'), ('split_manifest', 'splits_sha256')]
+            for field, binding in bindings:
+                if identity.get(binding) and file_hash(checked_path(root, run[field])) != identity[binding]:
+                    raise ValueError('Saved dependency binding changed: '+field)
+            if identity.get('gates_sha256') and file_hash(checked_path(root, 'config/gates.yaml')) != identity['gates_sha256']:
+                raise ValueError('Checkpoint study gates differ from observation identity')
             if run.get('stimuli_path'):
                 inputs=checked_path(root,run['stimuli_path'])
                 manifest_path=inputs/'design_manifest.json'
@@ -1001,10 +1238,42 @@ def continuation_source(root, current):
     return binding['observation_source_sha256']
 
 
-def deadline_check():
+def deadline_expired():
     deadline=getattr(_local,'deadline',None)
-    if deadline is not None and time.monotonic()>=deadline:
+    return deadline is not None and time.monotonic()>=deadline
+
+
+@contextmanager
+def deadline_scope(deadline):
+    previous = getattr(_local, 'deadline', None)
+    _local.deadline = min(previous, deadline) if previous is not None else deadline
+    try: yield
+    finally: _local.deadline = previous
+
+
+def deadline_check():
+    if deadline_expired():
         raise TimeoutError('Checkpoint-and-stop deadline exceeded; prior committed checkpoint retained')
+
+
+def remaining_seconds(maximum):
+    deadline_check()
+    deadline = getattr(_local, 'deadline', None)
+    return maximum if deadline is None else min(maximum, deadline-time.monotonic())
+
+
+def copy_stream(source, target):
+    while True:
+        deadline_check()
+        chunk = source.read(1024*1024)
+        if not chunk: break
+        target.write(chunk)
+    deadline_check()
+
+
+def copy_file(source, target):
+    with open(source, 'rb') as src, open(target, 'wb') as dst:
+        copy_stream(src, dst)
 
 
 def file_objects(entry):
@@ -1021,6 +1290,7 @@ def publish_file(store, path, entry):
             part=Path(tmp)/'part';remaining=store.remote.policy.max_object_bytes
             with part.open('wb') as out:
                 while remaining:
+                    deadline_check()
                     data=source.read(min(remaining,1024*1024))
                     if not data:break
                     out.write(data);remaining-=len(data)
@@ -1036,7 +1306,7 @@ def restore_file(store, entry, target):
         with tempfile.TemporaryDirectory(dir=target.parent) as tmp, target.open('wb') as out:
             for ref in refs:
                 part=Path(tmp)/'part';store.get(ref,part)
-                with part.open('rb') as source:shutil.copyfileobj(source,out)
+                with part.open('rb') as source:copy_stream(source,out)
     if target.stat().st_size!=entry['size_bytes'] or file_hash(target)!=entry['sha256']:
         raise ValueError('Restored file checksum mismatch')
     with target.open('rb') as handle:os.fsync(handle.fileno())

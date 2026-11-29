@@ -43,6 +43,8 @@ def initialize(root,resolved):
     path=directory/'plan.json'
     if path.exists() and read_json(path)!=resolved: raise ValueError('Stored fleet plan changed')
     write_json(path,resolved)
+    from y1.checkpoint_contract import bind_fleet_plan
+    bind_fleet_plan(root, path, resolved)
     ledger=Ledger(directory/'tasks.sqlite',resolved['identity'],resolved['gpus'])
     for task in resolved['tasks']:
         ledger.add(task['id'],task['model'],task['kind'],task['payload'],task['dependencies'],task['cost'])
