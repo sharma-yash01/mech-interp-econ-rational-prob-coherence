@@ -38,7 +38,8 @@ class Ledger:
 
     @contextmanager
     def db(self):
-        with closing(sqlite3.connect(self.path,timeout=settings()['sqlite_timeout_seconds'])) as db, db:
+        from y1.checkpoint import admission
+        with admission(), closing(sqlite3.connect(self.path,timeout=settings()['sqlite_timeout_seconds'])) as db, db:
             db.row_factory=sqlite3.Row; db.execute('PRAGMA synchronous=FULL'); yield db
 
     def add(self, ident, model, kind, payload, dependencies, cost):
@@ -50,6 +51,8 @@ class Ledger:
                 raise ValueError('Fleet task definition changed')
 
     def claim(self, owner, resident=None, kinds=None):
+        from y1.checkpoint import runtime
+        if runtime() is not None and runtime().stopped: return None
         now=time.time()
         with self.db() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -96,6 +99,10 @@ class Ledger:
             meta=json.loads(db.execute('SELECT value FROM metadata WHERE key=?',('identity',)).fetchone()[0])
         result={'status':'FAILED' if counts.get('FAILED') else 'PHASE_COMPLETE' if counts and counts.get('COMPLETE')==sum(counts.values()) else 'RUNNING',
                 'counts':counts,'scientific_gate_evidence':False,'storage_policy':meta['identity'].get('sweep',{}).get('storage')}
+        from y1.checkpoint import runtime
+        if runtime() is not None:
+            result['recovery']=runtime().status()
+            if runtime().stopped: result['status']='CHECKPOINT_STOPPED'
         if detail:result['tasks']=rows
         return result
 
@@ -248,11 +255,13 @@ def import_files(root,bundle):
 
 
 class Client:
-    def __init__(self,endpoint,token): self.endpoint=endpoint.rstrip('/'); self.token=token
+    def __init__(self,endpoint,token,timeout=None):
+        self.endpoint=endpoint.rstrip('/'); self.token=token
+        self.timeout=settings()['request_timeout_seconds'] if timeout is None else timeout
     def call(self,action,**kwargs):
         request=urllib.request.Request(self.endpoint+'/'+action,data=canonical(kwargs),
             headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'})
-        with urllib.request.urlopen(request,timeout=settings()['request_timeout_seconds']) as response: return json.load(response)
+        with urllib.request.urlopen(request,timeout=self.timeout) as response: return json.load(response)
 
 
 def serve(ledger,host,port,token):
@@ -267,9 +276,16 @@ def serve(ledger,host,port,token):
                 length=int(self.headers['Content-Length'])
                 if not 0<length<=settings()['http_max_body_bytes']: raise ValueError('Coordinator request exceeds configured bound')
                 arguments=json.loads(self.rfile.read(length))
-                method={'claim':ledger.claim,'heartbeat':ledger.heartbeat,'produced':ledger.produced,'finish':ledger.finish,'status':ledger.status,'result':ledger.result,'acquire-io':ledger.acquire_io,'release-io':ledger.release_io}.get(self.path.lstrip('/'))
+                from y1.checkpoint import runtime
+                recovery=runtime()
+                methods={} if recovery is None else {'checkpoint':recovery.checkpoint,'recovery-owner':recovery.owner.check}
+                method={**methods,'claim':ledger.claim,'heartbeat':ledger.heartbeat,'produced':ledger.produced,'finish':ledger.finish,'status':ledger.status,'result':ledger.result,'acquire-io':ledger.acquire_io,'release-io':ledger.release_io}.get(self.path.lstrip('/'))
                 if method is None: raise ValueError('Unknown coordinator action')
-                result=method(**arguments); value=canonical(result)
+                from y1.checkpoint import _local
+                _local.status_read=self.path in {'/status','/release-io','/acquire-io'}
+                try: result=method(**arguments)
+                finally: _local.status_read=False
+                value=canonical(result)
                 self.send_response(200); self.send_header('Content-Length',str(len(value))); self.end_headers(); self.wfile.write(value)
             except (ValueError,KeyError,TypeError) as exc:
                 value=canonical({'error':str(exc)}); self.send_response(409); self.send_header('Content-Length',str(len(value))); self.end_headers(); self.wfile.write(value)
@@ -285,12 +301,14 @@ def worker(root,client,owner,device,kind='gpu'):
     pool=ThreadPoolExecutor(max_workers=settings()['maximum_pending_finalizations'])
     try:
         while True:
+            from y1.checkpoint import stop_requested
+            if stop_requested():return {'status':'CHECKPOINT_STOPPED'}
             for future in list(pending):
                 if future.done():future.result();pending.remove(future)
             if len(pending)>=settings()['maximum_pending_finalizations']:
                 pending.pop(0).result()
             status=client.call('status',detail=False)
-            if status['status'] in {'FAILED','PHASE_COMPLETE'}: return status
+            if status['status'] in {'FAILED','PHASE_COMPLETE','CHECKPOINT_STOPPED'}: return status
             if kind=='gpu' and status.get('storage_policy'):
                 from y1.storage_async import UploadLedger,options
                 policy=status['storage_policy']
@@ -331,6 +349,8 @@ def worker(root,client,owner,device,kind='gpu'):
                 else:client.call('finish',ident=task['id'],owner=owner,attempt=task['attempt'],result=result)
                 resident=task['model']
             except BaseException as exc:
+                from y1.checkpoint import stop_requested
+                if stop_requested(): return {'status':'CHECKPOINT_STOPPED'}
                 try: client.call('finish',ident=task['id'],owner=owner,attempt=task['attempt'],error=type(exc).__name__)
                 except Exception: pass
                 raise
@@ -338,7 +358,9 @@ def worker(root,client,owner,device,kind='gpu'):
                 if not delegated:stop.set();thread.join()
     finally:
         session.close();pool.shutdown(wait=True)
-        for future in pending:future.result()
+        from y1.checkpoint import stop_requested
+        if not stop_requested():
+            for future in pending:future.result()
 
 
 def run_task(root,client,task,device,session):
@@ -346,7 +368,7 @@ def run_task(root,client,task,device,session):
     from y1.storage_async import UploadLedger,options
     payload=task['payload']
     if task['kind']=='collect':
-        if payload['source_sha256']!=source_hash(): raise ValueError('Worker source differs from fleet plan')
+        if not __import__('y1.checkpoint',fromlist=['compatible_source']).compatible_source(root,payload['source_sha256']): raise ValueError('Worker source differs from fleet plan')
         from y1.collection import inputs
         _,_,binding=inputs(root,RunConfig.model_validate(payload['full_run']))
         if digest({k:v for k,v in binding.items() if k!='git_commit'})!=payload['input_binding']:

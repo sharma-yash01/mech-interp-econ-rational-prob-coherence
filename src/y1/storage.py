@@ -195,6 +195,8 @@ class S3:
         return value
 
     def put(self, path, key):
+        from y1.checkpoint import commit_guard
+        commit_guard()
         self.validate_key(key)
         p = self.policy
         size = Path(path).stat().st_size
@@ -244,6 +246,8 @@ class S3:
 
 def storage_budget(report, policy, *, metadata_bytes, temporary_bytes):
     """Credit zero unmeasured dedup/recipe savings; retain the raw remote bound."""
+    from y1.checkpoint import capacity_allowance
+    report = capacity_allowance(report)
     if policy is None:
         return report
     p = policy if isinstance(policy, StoragePolicy) else StoragePolicy.model_validate(policy)
@@ -253,7 +257,7 @@ def storage_budget(report, policy, *, metadata_bytes, temporary_bytes):
     if p.backend == 's3':
         if report['required_bytes'] > p.remote_budget_bytes:
             raise OSError('Raw fallback bound exceeds declared remote storage allowance')
-        result['required_bytes'] = metadata_bytes + temporary_bytes + p.spool_bytes + p.reader_cache_bytes + p.reserve_bytes
+        result['required_bytes'] = metadata_bytes + temporary_bytes + p.spool_bytes + p.reader_cache_bytes + p.reserve_bytes + report.get('checkpoint_pending_allowance_bytes',0)
     return result
 
 

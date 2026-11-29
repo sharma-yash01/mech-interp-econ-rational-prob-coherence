@@ -1,0 +1,11 @@
+record_type: user_instruction_amendment
+recorded_date: '2026-11-28'
+source: explicit user instruction in this workspace
+instruction: Implement plans/v2.3-plan.md and then test only what is possible locally using the existing venv.
+implementation_scope:
+  - Portable inference checkpoints and restore from S3, retained EBS state, and sealed filesystem generations.
+  - Preserve scientific identities, original inputs, phase eligibility, saved batches, and capture dependencies.
+  - Local offline fixtures, integration tests, and documentation updates.
+limitations:
+  - No cloud provisioning, paid resources, study model inference, or scientific gate approval.
+  - Local evidence is not H100, EBS, Lambda NFS, live S3, or cross-provider apparatus acceptance.

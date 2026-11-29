@@ -278,6 +278,8 @@ def _sync_model(root, policy, sweep_identity, phase, model, jobs, ledger, db):
 
 
 def sync_model(root, policy, sweep_identity, phase, model, jobs, ledger):
+    from y1.checkpoint import commit_guard
+    commit_guard()
     import sqlite3
     from contextlib import closing
     with closing(sqlite3.connect(Path(ledger)/f'{model}-objects.sqlite')) as db:

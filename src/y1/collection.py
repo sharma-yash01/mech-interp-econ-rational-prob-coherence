@@ -85,7 +85,8 @@ def inputs(root, run):
               "splits_sha256":file_hash(split_path) if split_path else None}
     if protocol is not None:
         identity["response_protocol"]=protocol
-    return model,records,identity
+    from y1.checkpoint import adopted_identity
+    return model,records,adopted_identity(root,identity)
 
 
 def authorize(root, model, run):
@@ -173,6 +174,8 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sessi
     config,records,identity=inputs(root,run)
     identity["authorization"]=authorize(root,config,run)
     identity["runtime"]=inspect_runtime(run.device,run.precision)
+    from y1.checkpoint import adopted_identity
+    identity=adopted_identity(root,identity)
     run_id=digest(identity)
     report_path=root/"reports/preflight"/(run_id+".json")
     if not preflight:
@@ -277,7 +280,8 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sessi
                     if run.response_protocol==PROTOCOL:
                         print(f"Collection {status}: {len(results)}/{len(records)} prompts complete",flush=True)
             progress()
-            batched_iterator = ((i,None) for i in indices)
+            from y1.checkpoint import units
+            batched_iterator = ((i,None) for i in units(indices))
             if run.parallel is not None:
                 from y1.batching import resource_batches, evaluate_batch
                 plan_path = work/'batch-plan.json'
@@ -289,7 +293,7 @@ def execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sessi
                 if sorted(i for batch in plan for i in batch) != sorted(indices):
                     raise Blocked('Batch plan coverage mismatch')
                 def batch_iterator():
-                    for batch in plan:
+                    for batch in units(plan):
                         if model_session is not None: model_session.check()
                         keys=[('exploratory-' if run.purpose=='exploratory' and not records[i]['id'].startswith('exploratory-') else '')+records[i]['id'] for i in batch]
                         old=[store.get(k) if store else None for k in keys]

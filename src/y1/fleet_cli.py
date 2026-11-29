@@ -86,7 +86,8 @@ def host_agent(root,endpoint,auth,devices):
                 if failed: raise RuntimeError('GPU worker failed; host admission stopped')
                 time.sleep(settings()['poll_seconds'])
             if any(p.returncode for p in processes): raise RuntimeError('GPU worker failed')
-            return ledger.wait()
+            from y1.checkpoint import stop_requested
+            return {'status':'CHECKPOINT_STOPPED'} if stop_requested() else ledger.wait()
         finally:
             for process in processes:
                 if process.poll() is None: process.terminate()
@@ -96,13 +97,18 @@ def host_agent(root,endpoint,auth,devices):
             stop.set(); service.join(timeout=options()['request_timeout_seconds'])
 
 
-def local_launch(root,sweep,phase,gpus,host,port):
+def local_launch(root,sweep,phase,gpus,host,port,resolved_plan=None):
     import torch
     visible=os.environ.get('CUDA_VISIBLE_DEVICES')
     devices=visible.split(',') if visible else list(map(str,range(torch.cuda.device_count())))
     count=gpus if gpus is not None else settings()['gpus'] or len(devices)
     if not 0<count<=min(len(devices),settings()['maximum_gpus']): raise ValueError('Requested GPU capacity exceeds visible devices')
-    resolved=plan(root,sweep,phase,count)
+    if resolved_plan is not None:
+        resolved=read_json(resolved_plan)
+        if resolved['gpus']!=count or resolved['phase']!=phase: raise ValueError('Saved fleet topology/phase differs from launch')
+    else:
+        if (Path(root)/'.recovery/restored.json').exists(): raise ValueError('Restored fleet requires its saved --fleet-plan')
+        resolved=plan(root,sweep,phase,count)
     auth=os.environ.get(settings()['token_environment']) or secrets.token_urlsafe(settings()['token_bytes'])
     os.environ[settings()['token_environment']]=auth
     ledger=initialize(root,resolved)
@@ -117,9 +123,11 @@ def local_launch(root,sweep,phase,gpus,host,port):
             except OSError:
                 if process.poll() is not None or time.monotonic()>=deadline: raise RuntimeError('Fleet coordinator did not start')
                 time.sleep(settings()['poll_seconds'])
-        host_agent(root,endpoint,auth,devices[:count])
+        host_result=host_agent(root,endpoint,auth,devices[:count])
+        if host_result['status']=='CHECKPOINT_STOPPED':return host_result
         result=client.call('status')
         if result['status']!='PHASE_COMPLETE': raise RuntimeError('Fleet ended without verified phase handoffs')
+        if os.environ.get('Y1_CHECKPOINT_CONFIG'): client.call('checkpoint',stop=True)
         return result
     finally:
         process.terminate()
@@ -171,5 +179,5 @@ def dispatch(args,sweep):
             try: return ledger.wait(args.timeout)
             finally: stop.set(); thread.join(timeout=options()['request_timeout_seconds'])
     if action=='collect' and args.parallel:
-        return local_launch(root,sweep,args.phase,args.gpus,args.host,args.port)
+        return local_launch(root,sweep,args.phase,args.gpus,args.host,args.port,args.fleet_plan)
     raise ValueError('Unsupported fleet action')

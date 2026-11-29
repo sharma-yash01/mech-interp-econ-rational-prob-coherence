@@ -527,3 +527,46 @@ def validate_gates(value, schema_path):
             if type(v) is not bool: raise ValueError(f"Invalid boolean gate {path}")
         elif not isinstance(v,str) or not v: raise ValueError(f"Invalid gate string {path}")
     check(value,schema,"gates")
+
+# v2.3 controls are deliberately unresolved until apparatus acceptance.
+# The operator supplies a JSON file through --checkpoint-config / Y1_CHECKPOINT_CONFIG.
+class CheckpointConfig(BaseModel):
+    model_config = ConfigDict(extra='forbid', strict=True)
+    schema_version: Literal[1] = 1
+    run_id: str = Field(pattern=r'^[a-zA-Z0-9_-]+$')
+    phase: Literal['pilot-inference', 'profile-inference', 'train-validation-inference']
+    include: list[str] = Field(min_length=1)
+    destination: str
+    ownership: str
+    acceptance: str
+    interval_seconds: float = Field(gt=0)
+    safe_point_seconds: float = Field(gt=0)
+    shutdown_seconds: float = Field(gt=0)
+    lease_seconds: float = Field(gt=0)
+    maximum_pending_generations: int = Field(gt=0)
+    maximum_pending_bytes: int = Field(gt=0)
+    maximum_manifest_bytes: int = Field(gt=0)
+    path_mapping: dict[str, str]
+    relaunch: list[str] = Field(min_length=1)
+    storage: dict | None = None
+    host_id: str | None = None
+    host_endpoints: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def bounds(self):
+        from y1.storage import safe_relative, StoragePolicy
+        for name in self.include: safe_relative(name)
+        if self.safe_point_seconds >= FLEET_DEFAULTS['lease_seconds']:
+            raise ValueError('Safe-point deadline must fit within existing fleet task leases')
+        if self.lease_seconds <= self.safe_point_seconds:
+            raise ValueError('Ownership lease must exceed the safe-point deadline')
+        if any('token' in x.lower() or 'secret' in x.lower() or 'password' in x.lower() for x in self.relaunch):
+            raise ValueError('Relaunch arguments must not contain secrets')
+        if self.storage is not None: StoragePolicy.model_validate(self.storage)
+        if self.host_id is not None and self.host_id not in self.host_endpoints:
+            raise ValueError('Worker checkpoint host_id requires its explicit endpoint')
+        if self.host_endpoints and not self.ownership.startswith('s3://'):
+            raise ValueError('Multi-host checkpoint orchestration requires shared S3 ownership')
+        if (self.destination.startswith('s3://') or self.ownership.startswith('s3://')) and self.storage is None:
+            raise ValueError('S3 checkpoints/ownership require an explicit storage policy')
+        return self

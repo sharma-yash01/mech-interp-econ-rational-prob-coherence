@@ -56,7 +56,7 @@ class SDK(S3):
         flags = dict(zip(args[::2], args[1::2])) if operation != 'get-object' else dict(zip(args[:-1:2], args[1:-1:2]))
         kwargs = {'Bucket': self.policy.bucket, 'ExpectedBucketOwner': self.policy.owner}
         mapping = {'--key': 'Key', '--version-id': 'VersionId', '--checksum-mode': 'ChecksumMode',
-            '--if-none-match': 'IfNoneMatch', '--checksum-algorithm': 'ChecksumAlgorithm',
+            '--if-match': 'IfMatch', '--if-none-match': 'IfNoneMatch', '--checksum-algorithm': 'ChecksumAlgorithm',
             '--checksum-sha256': 'ChecksumSHA256', '--server-side-encryption': 'ServerSideEncryption',
             '--ssekms-key-id': 'SSEKMSKeyId'}
         kwargs.update({mapping[k]: v for k, v in flags.items() if k in mapping})
@@ -264,6 +264,10 @@ class UploadService:
             return self.clients[key]
 
     def step(self, stage):
+        from y1.checkpoint import admission
+        with admission(): return self._step(stage)
+
+    def _step(self, stage):
         row = self.ledger.claim(stage)
         if row is None: return False
         try:
@@ -282,6 +286,8 @@ class UploadService:
                 remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
                 receipt = path.parent/(digest(ref['key'])+'.receipt.json')
                 write_json(receipt, {k:v for k,v in ref.items() if k!='receipt_key'})
+                from y1.checkpoint import commit_guard
+                commit_guard()
                 remote.put(receipt, ref['receipt_key'])
                 self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
                 if row['evict']: path.unlink(missing_ok=True)
@@ -296,7 +302,13 @@ class UploadService:
         cfg = options()
         def loop(stage):
             while not stop.is_set():
-                if not self.step(stage): stop.wait(cfg['poll_seconds'])
+                from y1.checkpoint import stop_requested
+                if stop_requested():return
+                try:
+                    if not self.step(stage): stop.wait(cfg['poll_seconds'])
+                except ValueError:
+                    if stop_requested():return
+                    raise
         with ThreadPoolExecutor(max_workers=cfg['workers']+cfg['verification_workers']) as pool:
             futures = [pool.submit(loop, stage) for stage, n in [('upload',cfg['workers']),('verify',cfg['verification_workers'])] for _ in range(n)]
             for future in futures: future.result()
@@ -307,11 +319,13 @@ class AsyncObjectWriter(ObjectWriter):
     asynchronous = True
 
     def __init__(self, root, policy, namespace, *, study_root, object_pool=None):
+        previous=read_json(Path(root)/'storage.json').get('async_ledger') if (Path(root)/'storage.json').exists() else None
         super().__init__(root, policy, namespace, object_pool)
         self.remote = None  # Parent only serializes locally.
         self.ledger = UploadLedger(Path(study_root)/options()['ledger_path'])
         value = read_json(self.root/'storage.json')
-        value['async_ledger'] = str(self.ledger.path)
+        # Preserve hashed historical storage metadata; readers relocate operational paths.
+        value['async_ledger'] = previous or str(self.ledger.path)
         write_json(self.root/'storage.json', value)
 
     def begin(self): pass
@@ -353,6 +367,9 @@ class AsyncObjectWriter(ObjectWriter):
 def cached_verification(root, ref):
     value = read_json(Path(root)/'storage.json')
     path = value.get('async_ledger')
+    if path:
+        from y1.checkpoint import operational_path
+        path=operational_path(root,path)
     if not path or not Path(path).is_file(): return False
     row = UploadLedger(path).lookup(StoragePolicy.model_validate(value['policy']), ref)
     return row is not None and row['state'] in {'MANIFEST_COMMITTED', 'LOCAL_EVICTABLE'}

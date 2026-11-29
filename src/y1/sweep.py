@@ -274,6 +274,8 @@ def _execute(root, sweep, phase):
                 'gates': file_hash(root/'config/gates.yaml'),
                 'splits': {j['run'].split_manifest: file_hash(inside(root, j['run'].split_manifest)) for j in expanded if j['run'].split_manifest},
                 'designs': {j['run'].stimuli_path: file_hash(inside(root, j['run'].stimuli_path)/'design_manifest.json') for j in expanded}}
+    from y1.checkpoint import continuation_source
+    identity['source_sha256']=continuation_source(root,identity['source_sha256'])
     store = RecordStore(inside(root, str(output_root(sweep)))/'_sweep'/phase, identity)
     from y1.collection import execute as collect
     remote = sweep.storage is not None and sweep.storage.backend == 's3'

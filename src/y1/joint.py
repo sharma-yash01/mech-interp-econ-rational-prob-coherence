@@ -11,6 +11,7 @@ from pydantic import Field
 from y1.config import Strict, require_step
 from y1.guards import Blocked
 from y1.io import RecordStore, digest, read_json, write_json, file_hash, write_parquet
+from y1.checkpoint import units
 from y1.models.adapters import tokenize
 from y1.readout.teacher_forced import encode_candidates, score
 from y1.readout.choice import batch_score
@@ -108,7 +109,7 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
     by_id={r['id']:r for r in records}; rows=[]
     for sequence in schedule.sequences:
         history=[]; parent=None; gap=False
-        for turn,prompt_id in enumerate(sequence.prompt_ids):
+        for turn,prompt_id in units(enumerate(sequence.prompt_ids)):
             record=by_id[prompt_id]; key=turn_key(sequence.id,turn,prompt_id)
             encoding=tokenize(tokenizer,record,config,assistant_prefill=None if record.get('response_protocol')==PROTOCOL else 'Answer:',history=history)
             menus=encode_candidates(tokenizer,encoding['text'],record['candidates'],config.leading_space) if record['candidates'] else []
@@ -152,7 +153,7 @@ def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evalua
     """Deterministic rounds: one ready turn per conversation, durable parents first."""
     by_id={r['id']:r for r in records}; rows=[]
     states={s.id:{'history':[],'parent':None,'gap':False} for s in schedule.sequences}
-    for turn in range(max(len(s.prompt_ids) for s in schedule.sequences)):
+    for turn in units(range(max(len(s.prompt_ids) for s in schedule.sequences))):
         ready=[]; bindings=[]
         for sequence in schedule.sequences:
             if turn>=len(sequence.prompt_ids): continue
@@ -232,6 +233,8 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
         raise Blocked('Independent baseline does not cover the exact joint prompts')
     identity.update(sequence_schedule=schedule.model_dump(),baseline_sha256=digest({'identity':baseline['identity'],'results_sha256':baseline['results_sha256']}),
                     authorization=c.authorize(root,config,run),runtime=c.inspect_runtime(run.device,run.precision))
+    from y1.checkpoint import adopted_identity
+    identity=adopted_identity(root,identity)
     run_id=digest(identity); output=root/run.output_path; report_path=root/'reports/preflight'/f'{run_id}.json'
     if not preflight:
         if not report_path.exists() or read_json(report_path).get('status')!='PASS': raise Blocked('Run joint preflight for this exact identity first')

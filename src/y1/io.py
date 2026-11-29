@@ -27,6 +27,11 @@ def file_hash(path):
 
 
 def atomic_bytes(path, data):
+    from y1.checkpoint import admission
+    with admission(): return _atomic_bytes(path, data)
+
+
+def _atomic_bytes(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".partial-")
