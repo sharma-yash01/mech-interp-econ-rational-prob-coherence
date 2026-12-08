@@ -1,12 +1,12 @@
-# Wiring: Exercises y1.handoff, y1.io via scripts/validate_local.py and unittest discovery;
+# Wiring: Exercises econ_interp.shared.handoff, econ_interp.shared.io via scripts/validate_local.py and unittest discovery;
 # checks this part of the experiment before target acceptance.
 from copy import deepcopy
 from pathlib import Path
 import tempfile
 import unittest
 
-from y1.handoff import Artifact, HandoffManifest, verify_handoff, write_handoff
-from y1.io import file_hash
+from econ_interp.shared.handoff import Artifact, HandoffManifest, verify_handoff, write_handoff
+from econ_interp.shared.io import file_hash
 
 
 def manifest(root):

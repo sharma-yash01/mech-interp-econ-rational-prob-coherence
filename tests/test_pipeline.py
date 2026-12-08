@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.stimuli.generate, y1.models.adapters, y1.readout.choice via
+# Wiring: Exercises econ_interp.stage0.stimuli.generate, econ_interp.shared.models.adapters, econ_interp.shared.readout.choice via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 from pathlib import Path
@@ -6,11 +6,11 @@ from types import SimpleNamespace
 import tempfile
 import unittest
 from support import fixture_config,ByteTokenizer,TinyModel
-from y1.stimuli.generate import build
-from y1.models.adapters import tokenize
-from y1.readout.choice import batch_score
-from y1.readout.teacher_forced import encode_candidates,score
-from y1.io import RecordStore,read_json,digest,write_parquet
+from econ_interp.stage0.stimuli.generate import build
+from econ_interp.shared.models.adapters import tokenize
+from econ_interp.shared.readout.choice import batch_score
+from econ_interp.shared.readout.teacher_forced import encode_candidates,score
+from econ_interp.shared.io import RecordStore,read_json,digest,write_parquet
 
 
 class Pipeline(unittest.TestCase):

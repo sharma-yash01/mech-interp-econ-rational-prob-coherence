@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.io, y1.sweep via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.io, econ_interp.shared.sweep via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 """Sync barrier faults and standalone remote recovery."""
 from pathlib import Path
@@ -9,10 +9,10 @@ from copy import deepcopy
 
 from test_storage import MemoryS3,policy
 import test_sweep
-from y1.config import load
-from y1.io import read_json,write_json,digest,file_hash
-from y1.sweep import Sweep,execute
-from y1.storage_handoff import sync_model,materialize_handoff
+from econ_interp.shared.config import load
+from econ_interp.shared.io import read_json,write_json,digest,file_hash
+from econ_interp.shared.sweep import Sweep,execute
+from econ_interp.shared.storage_handoff import sync_model,materialize_handoff
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -42,7 +42,7 @@ class StorageSweep(unittest.TestCase):
                         raise OSError(interrupt)
                     events.append(('durable',model))
                     return {'status':'MODEL_HANDOFF_COMMITTED','uri':'s3://fixture/'+model}
-                with patch('y1.sweep.inspect',return_value={'gaps':[]}),patch('y1.sweep.prepare_joint'),patch('y1.collection.execute',side_effect=collect),patch('y1.storage_handoff.job_closure',return_value={}),patch('y1.storage_handoff.sync_model',side_effect=barrier),patch('y1.storage.S3',MemoryS3):
+                with patch('econ_interp.shared.sweep.inspect',return_value={'gaps':[]}),patch('econ_interp.shared.sweep.prepare_joint'),patch('econ_interp.shared.collection.execute',side_effect=collect),patch('econ_interp.shared.storage_handoff.job_closure',return_value={}),patch('econ_interp.shared.storage_handoff.sync_model',side_effect=barrier),patch('econ_interp.shared.storage.S3',MemoryS3):
                     with self.assertRaises(OSError): execute(root,spec,'pilot-inference')
                     self.assertEqual(len([e for e in events if e[0]=='collect']),4)
                     result=execute(root,spec,'pilot-inference')
@@ -56,7 +56,7 @@ class StorageSweep(unittest.TestCase):
 
     def test_real_remote_manifest_idempotence_and_offline_materialization(self):
         from types import SimpleNamespace
-        with tempfile.TemporaryDirectory() as d,patch('y1.storage_handoff.S3',MemoryS3):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage_handoff.S3',MemoryS3):
             root=Path(d)/'package'; root.mkdir(); ledger=root/'ledger'; ledger.mkdir()
             for name in ('requirements.lock','requirements.in','pyproject.toml','PLAN.md','AGENTS.md'):
                 (root/name).write_text('fixture')
@@ -69,10 +69,10 @@ class StorageSweep(unittest.TestCase):
                 jobs.append({'run':SimpleNamespace(stimuli_path='inputs',output_path=condition,split_manifest=None)})
                 closures.append({'identity':condition,'condition':condition,'units':['p'],
                     'files':{condition+'/scores':{'sha256':file_hash(payload),'size_bytes':payload.stat().st_size}},'objects':[]})
-            with patch('y1.storage_handoff.job_closure',side_effect=closures):
+            with patch('econ_interp.shared.storage_handoff.job_closure',side_effect=closures):
                 first=sync_model(root,policy('s3'),'sweep','pilot-inference','model',jobs,ledger)
             marker=ledger/'model-remote-marker.json'; original=marker.read_bytes()
-            with patch('y1.storage_handoff.job_closure',side_effect=closures):
+            with patch('econ_interp.shared.storage_handoff.job_closure',side_effect=closures):
                 self.assertEqual(first,sync_model(root,policy('s3'),'sweep','pilot-inference','model',jobs,ledger))
             self.assertEqual(original,marker.read_bytes())
             dest=Path(d)/'recovered'; materialize_handoff(marker,dest)
@@ -87,8 +87,8 @@ class StorageSweep(unittest.TestCase):
         from test_local_collection import run_settings
         settings=run_settings()
         settings['storage']=policy('s3').model_copy(update={'chunk_tokens':32}).model_dump()
-        from y1.collection import execute as collect
-        from y1.storage_handoff import job_closure
+        from econ_interp.shared.collection import execute as collect
+        from econ_interp.shared.storage_handoff import job_closure
         verified=[]
         def checked(root,run,*args,**kwargs):
             result=collect(root,run,*args,**kwargs)
@@ -97,16 +97,16 @@ class StorageSweep(unittest.TestCase):
                 verified.append(closure['condition'])
                 self.assertEqual(len(closure['units']),2)
             return result
-        with patch('test_joint.run_settings',side_effect=lambda:deepcopy(settings)),patch('y1.storage.S3',MemoryS3),patch('y1.collection.execute',side_effect=checked):
+        with patch('test_joint.run_settings',side_effect=lambda:deepcopy(settings)),patch('econ_interp.shared.storage.S3',MemoryS3),patch('econ_interp.shared.collection.execute',side_effect=checked):
             Joint().roundtrip('components')
         self.assertEqual(verified,['independent','joint','joint'])
 
     def test_missing_condition_or_dependency_prevents_remote_marker(self):
         from types import SimpleNamespace
-        with tempfile.TemporaryDirectory() as d,patch('y1.storage_handoff.S3',MemoryS3):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage_handoff.S3',MemoryS3):
             root=Path(d); ledger=root/'ledger'; ledger.mkdir()
             jobs=[{'run':SimpleNamespace()}]
-            with patch('y1.storage_handoff.job_closure',side_effect=ValueError('missing trajectory')):
+            with patch('econ_interp.shared.storage_handoff.job_closure',side_effect=ValueError('missing trajectory')):
                 with self.assertRaisesRegex(ValueError,'missing trajectory'):
                     sync_model(root,policy('s3'),'sweep','pilot-inference','m',jobs,ledger)
             self.assertFalse(MemoryS3.objects)

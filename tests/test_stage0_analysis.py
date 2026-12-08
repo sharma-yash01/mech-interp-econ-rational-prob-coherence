@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.analysis.bootstrap, y1.behavior.choice_models, y1.behavior.fit via
+# Wiring: Exercises econ_interp.shared.analysis.bootstrap, econ_interp.stage0.behavior.choice_models, econ_interp.stage0.behavior.fit via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 """CPU-only numerical tests; run explicitly in the user's isolated environment."""
@@ -7,14 +7,14 @@ from pathlib import Path
 import unittest
 import numpy as np
 import yaml
-from y1.analysis.bootstrap import interval, resample_indices
-from y1.behavior.choice_models import value, tk
-from y1.behavior.fit import fit, folds, loss_vector
-from y1.behavior.noise import probability
-from y1.behavior.select import hit_rate
-from y1.behavior.mixture import predict
-from y1.guards import Blocked
-from y1.stimuli.lotteries import Lottery as L
+from econ_interp.shared.analysis.bootstrap import interval, resample_indices
+from econ_interp.stage0.behavior.choice_models import value, tk
+from econ_interp.stage0.behavior.fit import fit, folds, loss_vector
+from econ_interp.stage0.behavior.noise import probability
+from econ_interp.stage0.behavior.select import hit_rate
+from econ_interp.stage0.behavior.mixture import predict
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.lotteries import Lottery as L
 
 
 def gates():

@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.choice_validation, y1.config, y1.diagnostics via
+# Wiring: Exercises econ_interp.shared.choice_validation, econ_interp.shared.config, econ_interp.shared.diagnostics via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 """Offline tests of complete pilot-choice coverage without CE collection."""
@@ -13,11 +13,11 @@ from unittest.mock import patch
 
 from test_empty_assistant_diagnostic import ChatTokenizer, decision
 from test_next_token_diagnostic import fixture
-from y1.choice_validation import authorization, select_all_choices, summarize
-from y1.config import add_collection_arguments
-from y1.diagnostics import execute, from_arguments
-from y1.guards import Blocked
-from y1.io import read_json, write_json
+from econ_interp.shared.choice_validation import authorization, select_all_choices, summarize
+from econ_interp.shared.config import add_collection_arguments
+from econ_interp.shared.diagnostics import execute, from_arguments
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import read_json, write_json
 
 
 def extended_decision(root,reference,selection,records):
@@ -84,11 +84,11 @@ class ExtendedChoices(unittest.TestCase):
             reference,config,records,selection,model,tok,inputs=fixture(root,chat_template="instruct",tokenizer=ChatTokenizer())
             extended_decision(root,reference,selection,records)
             original={str(p.relative_to(reference)):p.read_bytes() for p in reference.rglob("*") if p.is_file()}
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            stack.enter_context(patch("y1.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}))
-            stack.enter_context(patch("y1.diagnostics.load_tokenizer",return_value=tok))
-            loader=stack.enter_context(patch("y1.diagnostics.load_model",return_value=(model,tok)))
-            ce=stack.enter_context(patch("y1.diagnostics.encode_candidates",side_effect=AssertionError("CE excluded")))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.load_tokenizer",return_value=tok))
+            loader=stack.enter_context(patch("econ_interp.shared.diagnostics.load_model",return_value=(model,tok)))
+            ce=stack.enter_context(patch("econ_interp.shared.diagnostics.encode_candidates",side_effect=AssertionError("CE excluded")))
             stack.enter_context(redirect_stdout(StringIO()))
             out=root/"exploratory-all-choices"
             preview=execute(root,reference,out,assistant_prefill="empty",all_pilot_choices=True,plan_only=True)
@@ -115,7 +115,7 @@ class ExtendedChoices(unittest.TestCase):
             execute(Path("."),Path("absent"),Path("exploratory-unused"),all_pilot_choices=True)
         parser=argparse.ArgumentParser(); parser.add_argument("--root",default=Path("."))
         add_collection_arguments(parser)
-        with patch("y1.diagnostics.execute",return_value={}) as run:
+        with patch("econ_interp.shared.diagnostics.execute",return_value={}) as run:
             from_arguments(parser.parse_args(["--diagnose-next-token","--assistant-prefill","empty",
                 "--all-pilot-choices","--reference-run","ref","--output-path","exploratory-out"]))
             self.assertTrue(run.call_args.kwargs["all_pilot_choices"])

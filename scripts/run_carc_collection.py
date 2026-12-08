@@ -18,7 +18,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
-from y1.capture_config import CAPTURE_MODES
+from econ_interp.shared.capture_config import CAPTURE_MODES
 
 
 PHASES = ('pilot-inference', 'profile-inference', 'train-validation-inference')
@@ -163,7 +163,7 @@ def main():
     phases = [phase for phase in PHASES if phase in requested]
     root = Path(env.get('Y1_ROOT', Path(__file__).resolve().parents[1])).resolve()
     for path in ('scripts/bootstrap_h100.sh', 'scripts/run_experiment.sh', 'scripts/run_sweep.py',
-                 'src/y1_mechanistic/path_patching.py', 'config/contracts/proposal.md', 'PLAN.md'):
+                 'src/econ_mechanistic/shared/path_patching.py', 'config/contracts/proposal.md', 'PLAN.md'):
         if not (root/path).is_file():
             parser.error(f'Missing standalone package prerequisite: {root/path}.')
     # Absolute environment paths avoid cwd-dependent bootstrap/collection mismatch.

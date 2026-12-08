@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.io, y1.models.resolve via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.io, econ_interp.shared.models.resolve via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 """Offline metadata-resolution checks; no downloads or model weights."""
 from pathlib import Path
@@ -9,8 +9,8 @@ from unittest.mock import patch
 
 import yaml
 from support import ByteTokenizer, merging_label_tokenizer
-from y1.io import read_json
-from y1.models.resolve import resolve_checkpoint
+from econ_interp.shared.io import read_json
+from econ_interp.shared.models.resolve import resolve_checkpoint
 
 
 class ModelResolution(unittest.TestCase):
@@ -19,7 +19,7 @@ class ModelResolution(unittest.TestCase):
         output=root/"config/models/exploratory-resolved.yaml"
         metadata=SimpleNamespace(model_type="qwen2",num_hidden_layers=2,hidden_size=8,
                                  num_attention_heads=2,head_dim=4)
-        with patch("y1.models.resolve.verify_sources"), \
+        with patch("econ_interp.shared.models.resolve.verify_sources"), \
                 patch("huggingface_hub.HfApi") as api, \
                 patch("transformers.AutoConfig.from_pretrained",return_value=metadata), \
                 patch("transformers.AutoTokenizer.from_pretrained",return_value=tokenizer), \

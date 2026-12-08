@@ -9,16 +9,16 @@ import time
 import unittest
 import importlib.metadata
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from y1.io import write_json,source_hash,file_hash,digest
+from econ_interp.shared.io import write_json,source_hash,file_hash,digest
 
 p=argparse.ArgumentParser()
 p.add_argument('--output',type=Path,default=Path('reports/readiness/local-software.json'))
 a=p.parse_args(); root=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(root/'tests'))
-analysis=root/'src/y1_mechanistic'
+analysis=root/'src/econ_mechanistic'
 started=time.monotonic()
 suite=unittest.defaultTestLoader.discover(str(root/'tests'))
-if not (analysis/'path_patching.py').is_file(): raise SystemExit('Missing bundled analysis module')
+if not (analysis/'shared/path_patching.py').is_file(): raise SystemExit('Missing bundled analysis module')
 result=unittest.TextTestRunner(verbosity=2).run(suite)
 # Optional MPS checks can skip on other platforms. Architecture/component/path
 # dependencies must not skip: no successful local acceptance with missing HF.
@@ -28,7 +28,7 @@ report={'status':'OFFLINE_VERIFIED' if result.wasSuccessful() and not mandatory_
     'errors':[(str(t),msg) for t,msg in result.errors],'skipped':[(str(t),why) for t,why in result.skipped],
     'source_sha256':source_hash(),'analysis_source_sha256':digest({str(p.relative_to(analysis)):file_hash(p) for p in sorted(analysis.rglob('*.py'))}),'platform':platform.platform(),'machine':platform.machine(),
     'seconds':time.monotonic()-started,'study_model_inference':False,'cloud_acceptance':False}
-from y1.config import PARALLEL_DEPENDENCIES
+from econ_interp.shared.config import PARALLEL_DEPENDENCIES
 versions={}
 for name in PARALLEL_DEPENDENCIES:
     try:versions[name]=importlib.metadata.version(name)

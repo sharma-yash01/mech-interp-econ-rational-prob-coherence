@@ -1,12 +1,12 @@
-# Wiring: Exercises y1.models.adapters, y1.stimuli.generate, y1.stimuli.templates via
+# Wiring: Exercises econ_interp.shared.models.adapters, econ_interp.stage0.stimuli.generate, econ_interp.shared.templates via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 from types import SimpleNamespace
 import unittest
 from support import ByteTokenizer,fixture_config,merging_label_tokenizer
-from y1.models.adapters import label_ids,tokenize,choose_leading_space,validate_labels
-from y1.stimuli.generate import generate
-from y1.stimuli.templates import variants
+from econ_interp.shared.models.adapters import label_ids,tokenize,choose_leading_space,validate_labels
+from econ_interp.stage0.stimuli.generate import generate
+from econ_interp.shared.templates import variants
 
 
 class Tokenization(unittest.TestCase):

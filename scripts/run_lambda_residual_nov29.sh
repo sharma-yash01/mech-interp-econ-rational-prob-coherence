@@ -139,7 +139,7 @@ export Y1_CAPTURE=residual
 unset Y1_CHECKPOINT_CONFIG Y1_FLEET_ENDPOINT
 
 for name in scripts/bootstrap_h100.sh scripts/step01a_build.py scripts/step02_behavior.py \
-            scripts/run_interruptible.py src/y1/storage_filesystem.py src/y1/storage_runtime.py; do
+            scripts/run_interruptible.py src/econ_interp/shared/storage_filesystem.py src/econ_interp/shared/storage_runtime.py; do
     [[ -f "$Y1_ROOT/$name" ]] || die "Missing $name; update the checkout before launching."
 done
 mountpoint -q "$Y1_STORAGE_FILESYSTEM_ROOT" || die "Filesystem is not mounted: $Y1_STORAGE_FILESYSTEM_ROOT"

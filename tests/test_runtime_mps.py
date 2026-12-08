@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.runtime, y1.cache.cache, y1.cache.estimate via scripts/validate_local.py
+# Wiring: Exercises econ_interp.shared.runtime, econ_interp.shared.cache.cache, econ_interp.shared.cache.estimate via scripts/validate_local.py
 # and unittest discovery; checks this part of the experiment before target acceptance.
 """Opt-in user-run CPU/MPS acceptance on a tiny random Qwen decoder.
 
@@ -10,10 +10,10 @@ import tempfile
 import unittest
 import torch
 
-from y1.runtime import inspect_runtime, synchronize
-from y1.cache.cache import Archive, Capture, read_slice
-from y1.cache.estimate import estimate, authorize
-from y1.models.registry import boundaries
+from econ_interp.shared.runtime import inspect_runtime, synchronize
+from econ_interp.shared.cache.cache import Archive, Capture, read_slice
+from econ_interp.shared.cache.estimate import estimate, authorize
+from econ_interp.shared.models.registry import boundaries
 
 
 @unittest.skipUnless(os.environ.get("Y1_TEST_MPS")=="1","Set Y1_TEST_MPS=1 for explicit local MPS acceptance")

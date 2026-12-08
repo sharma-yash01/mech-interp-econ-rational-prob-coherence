@@ -1,18 +1,18 @@
 {
   "PLAN.md": {
     "origin": "../plans/PLAN.md",
-    "origin_sha256": "410a93f6b747b3e3df5f04bb153243e15c4b252b626b309587e310f01bca5064",
-    "sha256": "410a93f6b747b3e3df5f04bb153243e15c4b252b626b309587e310f01bca5064"
+    "origin_sha256": "d494bdea064d2f08e4488224e3f1fc6b50bd8cde29471a5c14cd437dfe2da5af",
+    "sha256": "29f1c6dc5d582c22b8a71de86e8691e622efc0eaae3535305c6780d76113c449"
   },
   "STAGE0_IMPLEMENTATION.md": {
     "origin": "../plans/STAGE0_IMPLEMENTATION.md",
-    "origin_sha256": "4884ebca758e48830d9c51b68c0d915c7fe5029f001e82f8b2318b88d7484b6f",
-    "sha256": "30ad085c068812e79676a8bbbba18f7200a443c7c01474f4a7c2d60a14e32479"
+    "origin_sha256": "3c4a96c64b62001663e4b2de561c20da5795b9005762e749db66cc65ba5e5162",
+    "sha256": "ceafad9e7dfea3f2170109241b8c086a17563fb164aa29833bc2b28e4c209891"
   },
   "AGENTS.md": {
     "origin": "../AGENTS.md",
-    "origin_sha256": "0c86b56d97d90e612f5fe5db8a5b7535b7ebcc732e71a67458db2f360cd3ca4b",
-    "sha256": "53fde871c3020fcf74ba1759a68897735182fb14047887419e9188a6423cc753"
+    "origin_sha256": "9bb6d87c92028a42c8065e2019061b587a98209b930ebe1fe664594661a3cf9f",
+    "sha256": "c5257c87fbf39511864c6731ce80699127543a99f98d955d54deed8346ea93d3"
   },
   "config/contracts/proposal.md": {
     "origin": "../context/proposal.md",

@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.stimuli.generate, y1.stimuli.profile_items, y1.stimuli.lotteries via
+# Wiring: Exercises econ_interp.stage0.stimuli.generate, econ_interp.stage0.stimuli.profile_items, econ_interp.shared.lotteries via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 import unittest
@@ -6,10 +6,10 @@ import tempfile
 from pathlib import Path
 from fractions import Fraction as F
 from support import fixture_config
-from y1.stimuli.generate import generate,build
-from y1.stimuli.profile_items import construct,afriat_bundle
-from y1.stimuli.lotteries import Lottery as L,fosd
-from y1.io import file_hash
+from econ_interp.stage0.stimuli.generate import generate,build
+from econ_interp.stage0.stimuli.profile_items import construct,afriat_bundle
+from econ_interp.shared.lotteries import Lottery as L,fosd
+from econ_interp.shared.io import file_hash
 
 
 class Stimuli(unittest.TestCase):

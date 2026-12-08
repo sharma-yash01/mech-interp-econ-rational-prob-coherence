@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.cache.cache, y1.cache.estimate, y1.models.registry via
+# Wiring: Exercises econ_interp.shared.cache.cache, econ_interp.shared.cache.estimate, econ_interp.shared.models.registry via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 from pathlib import Path
@@ -6,9 +6,9 @@ import tempfile
 import unittest
 import torch
 from support import TinyModel
-from y1.cache.cache import Archive,Capture,read_slice
-from y1.cache.estimate import estimate,authorize
-from y1.models.registry import boundaries
+from econ_interp.shared.cache.cache import Archive,Capture,read_slice
+from econ_interp.shared.cache.estimate import estimate,authorize
+from econ_interp.shared.models.registry import boundaries
 
 
 class Cache(unittest.TestCase):

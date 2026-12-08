@@ -1,3 +1,12 @@
+# Current migration validation
+
+The user explicitly authorized v2.5 fixture tests and isolated build/install checks.
+See workspace `plans/v2.5-migration-validation.md` for current evidence.
+Run `PYTHONPATH=src python -m unittest discover -s tests -v` from this package.
+On this Mac use `arch -arm64` with the existing ARM dependency environment.
+
+## Historical provisioning notes (superseded authorization)
+
 # Provision and test Stage 0
 
 The next independent M1 collection increment is implemented but **not tested**.
@@ -61,7 +70,7 @@ python scripts/step00_setup.py
 
 Setup is expected to report BLOCKED until the scientific settings, checkpoint
 revisions, original scorer evidence and `ADDITIONAL_MODEL_CONFIGS` in
-`src/y1/config.py` are supplied. No HUMAN-0 decision file is needed. Fixture settings are
+`src/econ_interp/shared/config.py` are supplied. No HUMAN-0 decision file is needed. Fixture settings are
 not defaults for the study. Keep their artifacts separate from study outputs.
 
 The main test groups cover:

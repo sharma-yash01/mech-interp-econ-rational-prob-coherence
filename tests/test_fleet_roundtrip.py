@@ -15,14 +15,14 @@ import torch
 
 from support import TinyModel
 from test_joint import ChatTokenizer
-from y1.config import load
-from y1.sweep import Sweep
-from y1.fleet import plan,worker
-from y1.fleet_cli import initialize
-from y1.io import source_hash
-from y1.io import digest,write_json
-from y1.stimuli.subset import select_units
-from y1.response_protocol import PROTOCOL
+from econ_interp.shared.config import load
+from econ_interp.shared.sweep import Sweep
+from econ_interp.shared.fleet import plan,worker
+from econ_interp.shared.fleet_cli import initialize
+from econ_interp.shared.io import source_hash
+from econ_interp.shared.io import digest,write_json
+from econ_interp.stage0.stimuli.subset import select_units
+from econ_interp.shared.response_protocol import PROTOCOL
 
 
 class FleetRoundtrip(unittest.TestCase):
@@ -54,7 +54,7 @@ class FleetRoundtrip(unittest.TestCase):
             class Remote(MemoryS3):
                 def resolve_ref(self,ref):return ref
             MemoryS3.objects={};MemoryS3.calls=[];MemoryS3.fail=False
-            with tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('y1.storage_async.transport',side_effect=Remote),patch('y1.sweep.inspect',return_value={'gaps':[]}),patch('y1.collection.inputs',side_effect=inputs),patch('y1.collection.authorize',return_value={'fixture':True}),patch('y1.collection.load_model',side_effect=loader),patch('y1.collection.load_tokenizer',return_value=ChatTokenizer()),patch('y1.collection.inspect_runtime',return_value={'fixture':'cpu'}):
+            with tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('econ_interp.shared.storage_async.transport',side_effect=Remote),patch('econ_interp.shared.sweep.inspect',return_value={'gaps':[]}),patch('econ_interp.shared.collection.inputs',side_effect=inputs),patch('econ_interp.shared.collection.authorize',return_value={'fixture':True}),patch('econ_interp.shared.collection.load_model',side_effect=loader),patch('econ_interp.shared.collection.load_tokenizer',return_value=ChatTokenizer()),patch('econ_interp.shared.collection.inspect_runtime',return_value={'fixture':'cpu'}):
                 root=Path(d);shutil.copytree(origin/'config',root/'config')
                 for name in ('requirements.lock','requirements.in','pyproject.toml','PLAN.md','AGENTS.md'):shutil.copyfile(origin/name,root/name)
                 write_json(root/'artifacts/stimuli/design_manifest.json',{'files':{}})
@@ -72,7 +72,7 @@ class FleetRoundtrip(unittest.TestCase):
                 self.assertEqual(sum(t['kind']=='handoff' and t['state']=='COMPLETE' for t in result['tasks']),6)
                 for task in value['tasks']:
                     if task['kind']=='reduce':
-                        from y1.sweep import JointPolicy
+                        from econ_interp.shared.sweep import JointPolicy
                         multiplier=len(load(root/task['payload']['joint_policy'],JointPolicy).sequence_orders) if task['payload']['run']['context_mode']=='joint' else 1
                         self.assertEqual(ledger.result(task['id'])['report']['prompt_count'],len(records)*multiplier)
                 self.assertEqual(initialize(root,value).status()['status'],'PHASE_COMPLETE')

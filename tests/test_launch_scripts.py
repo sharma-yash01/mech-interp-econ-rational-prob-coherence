@@ -89,7 +89,7 @@ fi
 
     def test_bootstrap_installs_one_project_without_siblings(self):
         root=Path(self.tmp.name)/'standalone'
-        for name in ('src/y1_mechanistic/path_patching.py','config/contracts/proposal.md','PLAN.md'):
+        for name in ('src/econ_mechanistic/shared/path_patching.py','config/contracts/proposal.md','PLAN.md'):
             path=root/name; path.parent.mkdir(parents=True,exist_ok=True)
             path.write_text('fixture')
         (root/'scripts').mkdir()

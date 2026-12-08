@@ -1,9 +1,9 @@
-# Wiring: Exercises y1.adaptive, y1_mechanistic.paired_search via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.shared.adaptive, econ_mechanistic.shared.paired_search via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 import tempfile
 import unittest
-from y1.adaptive import SearchConfig
-from y1_mechanistic.paired_search import paired_search
+from econ_interp.shared.adaptive import SearchConfig
+from econ_mechanistic.shared.paired_search import paired_search
 
 
 class PairedSearch(unittest.TestCase):

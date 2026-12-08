@@ -33,7 +33,7 @@ Implement these packages in order of dependency. They are engineering work packa
 
 ## 3. P0 — Repository and configuration contracts
 
-- [ ] Create PLAN §2 layout, package metadata, `src/y1/`, `scripts/`, tests, and artifact/report directories. Record a real source-control revision; if git metadata is unavailable, report that as a freeze blocker rather than fabricate `git_commit`.
+- [ ] Create PLAN §2 layout, package metadata, `src/econ_interp/`, `scripts/`, tests, and artifact/report directories. Record a real source-control revision; if git metadata is unavailable, report that as a freeze blocker rather than fabricate `git_commit`.
 - [ ] Pin a tested dependency set in `requirements.lock`, including the specified HF, pyvene, numerical, dataframe and safetensors tooling. Verify the lock on the target Linux/CUDA environment; no vLLM or implicit quantization substitution.
 - [ ] Materialize provisional `config/gates.yaml` from PLAN Appendix C, with schema validation. All gates read it. Changes before freeze remain recorded; after freeze hash mismatch fails.
 - [ ] Define schemas for `config/stimuli.yaml`, `config/models/*.yaml`, and `config/experiment/stage0.yaml`, including seeds, paths, selected tasks, run phases, model revision, scoring/capture modes, batching and shard configuration. Reject missing required fields and unknown keys.

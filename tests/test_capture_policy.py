@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.capture_config, y1.capture_budget, y1.config via
+# Wiring: Exercises econ_interp.shared.capture_config, econ_interp.shared.capture_budget, econ_interp.shared.config via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 """Production capture policy, CLI precedence, storage sizing and identity isolation."""
@@ -12,12 +12,12 @@ import unittest
 from unittest.mock import patch
 import yaml
 
-from y1.capture_config import CAPTURE_COMPONENTS, CAPTURE_MODES, capture_recording
-from y1.capture_budget import check_capacity
-from y1.config import RunConfig, add_collection_arguments, load, run_from_arguments
-from y1.guards import Blocked
-from y1.io import RecordStore, read_json
-from y1.sweep import Sweep, jobs, output_root
+from econ_interp.shared.capture_config import CAPTURE_COMPONENTS, CAPTURE_MODES, capture_recording
+from econ_interp.shared.capture_budget import check_capacity
+from econ_interp.shared.config import RunConfig, add_collection_arguments, load, run_from_arguments
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import RecordStore, read_json
+from econ_interp.shared.sweep import Sweep, jobs, output_root
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -86,9 +86,9 @@ class CapturePolicy(unittest.TestCase):
         def shape(site,length,model,config):
             return [1,2,length,length] if site.name=='attention' else [1,length,4]
         with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()), \
-                patch('y1.components.sites',return_value=fake_sites), \
-                patch('y1.components.shape',side_effect=shape), \
-                patch('y1.capture_budget.shutil.disk_usage',return_value=SimpleNamespace(free=10**15)) as disk:
+                patch('econ_interp.shared.components.sites',return_value=fake_sites), \
+                patch('econ_interp.shared.components.shape',side_effect=shape), \
+                patch('econ_interp.shared.capture_budget.shutil.disk_usage',return_value=SimpleNamespace(free=10**15)) as disk:
             output=Path(d)/'mounted/job'; report=Path(d)/'capacity.json'
             result=check_capacity(output,report,[2,3,3],None,None,run)
             self.assertEqual(result['trajectory_count'],3)

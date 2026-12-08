@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "scope": "stage_organization",
+  "status": "FOCUSED_PASS_FULL_SUITE_ERRORS",
+  "source_sha256": "1e91845c813f88681d6528603be6b11e75a708e794522be44b40c52473cb9ddc",
+  "scientific_gate_evidence": false,
+  "gpu_acceptance": false,
+  "focused": {
+    "tests_run": 38,
+    "errors": 0,
+    "failures": 0,
+    "includes_new_layout_tests": 3,
+    "command": "PYTHONPATH=src:tests arch -arm64 ../mech-interp-venv/bin/python -m unittest test_package_layout test_execution_config test_stage0_analysis test_stage0_profiles test_stage0_pairs_freeze test_handoff test_freeze"
+  },
+  "full_discovery": {
+    "tests_run": 312,
+    "errors": 26,
+    "skipped": 3,
+    "status": "FAILED",
+    "command": "PYTHONPATH=src arch -arm64 ../mech-interp-venv/bin/python -m unittest discover -s tests",
+    "observed_error": "Async local writes require CUDA capture, intact storage and explicit buffer bytes",
+    "configuration_note": "Pre-existing unstaged PARALLEL_DEFAULTS enables asynchronous_local_writes with an 8 GiB buffer; preserved by the organization change."
+  },
+  "static": {
+    "source_syntax": "PASS",
+    "new_plan_and_map_links": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "historical_readiness_reports": "not overwritten"
+}

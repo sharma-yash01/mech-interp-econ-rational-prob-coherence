@@ -1,0 +1,28 @@
+{
+  "status": "OFFLINE_VERIFIED",
+  "date": "2026-12-01",
+  "cloud_acceptance": false,
+  "tests": {
+    "run": 116,
+    "passed": 116,
+    "failures": 0,
+    "errors": 0,
+    "new_transfer_tests": 16
+  },
+  "validation_command": "PYTHONPATH=src:tests arch -arm64 ../mech-interp-venv/bin/python -m unittest test_storage_transfer test_storage_lifetime test_storage test_storage_async test_storage_filesystem test_storage_sweep test_local_collection test_sweep test_parallel test_fleet test_fleet_roundtrip test_checkpoint -q",
+  "sha256": {
+    "src/y1/storage_transfer.py": "269eb4751faee4ea0101a31f12485331bec659f3af1e0cc48484b98799bb7385",
+    "scripts/transfer_uploads.py": "021152313661ee296bb53d560d30e12cd4d6468a3fef6f734440f742a90ac83e",
+    "src/y1/storage_async.py": "0835e9725da64b4c78d4bfdae6f7c66163b631262236c962f14975575293ceb4",
+    "src/y1/storage_lifetime.py": "7711fff88920f83b0d53146dddc7da4e0e65bc680f7c11b03205d15b18decbc6",
+    "src/y1/collection.py": "bdf78890c630d6a941096a40360cde3293422d3446cc1dcaacf16344184524b2",
+    "src/y1/sweep.py": "5ac702e48cb460a551eac0afcaafaa359a28f22342517c16a1617cf9095ab3f1",
+    "tests/test_storage_transfer.py": "97e831ba28b726cd67163e43def7fc7ca4d34936e7ee0feec715db0c7dcc2531"
+  },
+  "limits": [
+    "No live AWS/EBS/S3 acceptance",
+    "No host provisioning, termination or volume deletion",
+    "Interrupted drains archive queued payloads only; retain metadata and EBS for full recovery",
+    "Retain original absolute mount paths; old collectors must be stopped manually"
+  ]
+}

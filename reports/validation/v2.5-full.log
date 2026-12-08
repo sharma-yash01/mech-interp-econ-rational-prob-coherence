@@ -1,0 +1,503 @@
+test_failure_semantics (test_adaptive.Adaptive.test_failure_semantics) ... ok
+test_interrupted_resume (test_adaptive.Adaptive.test_interrupted_resume) ... ok
+test_known_crossings_exhaustive_grid_and_exact_ties (test_adaptive.Adaptive.test_known_crossings_exhaustive_grid_and_exact_ties) ... ok
+test_capture_scores_reconstruction_and_bounded_shards (test_cache.Cache.test_capture_scores_reconstruction_and_bounded_shards) ... Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 230566318080, 'estimate_sha256': '96acfa750f9950d3baa79ed0565fcf815e88ff52a7fd4e947020a90bf3890931'}
+ok
+test_gemma_boundary_and_missing_estimate (test_cache.Cache.test_gemma_boundary_and_missing_estimate) ... ok
+test_incomplete_forward_does_not_commit (test_cache.Cache.test_incomplete_forward_does_not_commit) ... Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 230566305792, 'estimate_sha256': 'b6ef52e91d683074a3d52be4d93dab6724b261f8305b5df584e6ead150524d7a'}
+ok
+test_changed_capture_cannot_resume_existing_identity (test_capture_policy.CapturePolicy.test_changed_capture_cannot_resume_existing_identity) ... ok
+test_cli_mode_replaces_stale_file_recording_settings (test_capture_policy.CapturePolicy.test_cli_mode_replaces_stale_file_recording_settings) ... ok
+test_full_job_budget_counts_all_lengths_and_quadratic_components (test_capture_policy.CapturePolicy.test_full_job_budget_counts_all_lengths_and_quadratic_components) ... ok
+test_individual_cli_resolves_same_profile_as_production (test_capture_policy.CapturePolicy.test_individual_cli_resolves_same_profile_as_production) ... ok
+test_one_mode_controls_every_model_condition_and_phase (test_capture_policy.CapturePolicy.test_one_mode_controls_every_model_condition_and_phase) ... ok
+test_policy_is_not_shared_mutable_state (test_capture_policy.CapturePolicy.test_policy_is_not_shared_mutable_state) ... ok
+test_all_checks_every_phase_before_collecting_any (test_carc_collection.CarcCollection.test_all_checks_every_phase_before_collecting_any) ... ok
+test_bootstrap_and_collection_failures_stop_followup_work (test_carc_collection.CarcCollection.test_bootstrap_and_collection_failures_stop_followup_work) ... ok
+test_capture_forwarded_identically_to_checks_and_collection (test_carc_collection.CarcCollection.test_capture_forwarded_identically_to_checks_and_collection) ... ok
+test_competing_job_is_refused_before_bootstrap (test_carc_collection.CarcCollection.test_competing_job_is_refused_before_bootstrap) ... ok
+test_default_bootstraps_then_checks_then_collects_pilot (test_carc_collection.CarcCollection.test_default_bootstraps_then_checks_then_collects_pilot) ... ok
+test_explicit_subset_has_canonical_order_without_implicit_next_phase (test_carc_collection.CarcCollection.test_explicit_subset_has_canonical_order_without_implicit_next_phase) ... ok
+test_help_is_available_without_an_allocation (test_carc_collection.CarcCollection.test_help_is_available_without_an_allocation) ... ok
+test_invalid_or_protected_phase_and_mixed_selection_are_rejected (test_carc_collection.CarcCollection.test_invalid_or_protected_phase_and_mixed_selection_are_rejected) ... ok
+test_missing_later_inputs_prevent_even_pilot_collection (test_carc_collection.CarcCollection.test_missing_later_inputs_prevent_even_pilot_collection) ... ok
+test_no_allocation_or_missing_workspace_or_wrong_python_cannot_install (test_carc_collection.CarcCollection.test_no_allocation_or_missing_workspace_or_wrong_python_cannot_install) ... ok
+test_slurm_wrapper_uses_submission_root_and_requires_allocation (test_carc_collection.CarcCollection.test_slurm_wrapper_uses_submission_root_and_requires_allocation) ... ok
+test_usr1_reaches_child_group_and_no_next_phase_starts (test_carc_collection.CarcCollection.test_usr1_reaches_child_group_and_no_next_phase_starts) ... ok
+test_cli_rejects_collection_overrides (test_ce_diagnostic.CEDiagnostic.test_cli_rejects_collection_overrides) ... ok
+test_complete_pilot_selection_and_unchanged_economic_menu (test_ce_diagnostic.CEDiagnostic.test_complete_pilot_selection_and_unchanged_economic_menu) ... ok
+test_execute_writes_partial_reports_and_never_changes_reference (test_ce_diagnostic.CEDiagnostic.test_execute_writes_partial_reports_and_never_changes_reference) ... ok
+test_invalid_code_fails_before_weight_loading (test_ce_diagnostic.CEDiagnostic.test_invalid_code_fails_before_weight_loading) ... ok
+test_low_allowed_mass_is_visible_despite_confident_conditional_answer (test_ce_diagnostic.CEDiagnostic.test_low_allowed_mass_is_visible_despite_confident_conditional_answer) ... ok
+test_single_forward_equals_full_teacher_forcing_and_mean_uses_dollars (test_ce_diagnostic.CEDiagnostic.test_single_forward_equals_full_teacher_forcing_and_mean_uses_dollars) ... ok
+test_changed_bound_input_still_blocks_publication (test_checkpoint.CheckpointTests.test_changed_bound_input_still_blocks_publication) ... ok
+test_corruption_blocks_restore_without_fallback (test_checkpoint.CheckpointTests.test_corruption_blocks_restore_without_fallback) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230559019008, "generation": "92f917e8bef54ea8a7b6b03bf6ef6d03"}
+ok
+test_failed_publication_preserves_previous_generation (test_checkpoint.CheckpointTests.test_failed_publication_preserves_previous_generation) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230558998528, "generation": "01030c546cb14629a480aba2cfd79995"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230558846976, "generation": "c04abdc38cfb4b81aa7623a238163831"}
+ok
+test_filesystem_restore_without_any_original_state (test_checkpoint.CheckpointTests.test_filesystem_restore_without_any_original_state) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230559010816, "generation": "48970d0fed5d4d669b9864c5b75c8077"}
+ok
+test_missing_capture_and_joint_parent_are_integrity_errors (test_checkpoint.CheckpointTests.test_missing_capture_and_joint_parent_are_integrity_errors) ... ok
+test_missing_launch_contract_still_blocks_publication (test_checkpoint.CheckpointTests.test_missing_launch_contract_still_blocks_publication) ... ok
+test_sqlite_backup_contains_committed_wal (test_checkpoint.CheckpointTests.test_sqlite_backup_contains_committed_wal) ... ok
+test_stale_owner_cannot_publish_and_latest_is_retained (test_checkpoint.CheckpointTests.test_stale_owner_cannot_publish_and_latest_is_retained) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230557417472, "generation": "60e08a2fa8c142a087b7cd59b883addc"}
+ok
+test_symlink_and_capacity_fail_before_publication (test_checkpoint.CheckpointTests.test_symlink_and_capacity_fail_before_publication) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 1, "available_bytes": 230558154752, "generation": "02225eaa1bc3424da6c920b6bddbfcbc"}
+ok
+test_unaccepted_profile_and_live_owner_block_restore (test_checkpoint.CheckpointTests.test_unaccepted_profile_and_live_owner_block_restore) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230557196288, "generation": "7658b86797fb4986a1324af893c3517a"}
+ok
+test_configuration_has_no_implicit_engineering_limits (test_checkpoint.FleetRecoveryTests.test_configuration_has_no_implicit_engineering_limits) ... ok
+test_missing_host_uses_only_last_verified_frontier (test_checkpoint.FleetRecoveryTests.test_missing_host_uses_only_last_verified_frontier) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230555807744, "generation": "f6710e34f90447fa8233f1000889d061"}
+ok
+test_plan_or_database_conflict_rejected (test_checkpoint.FleetRecoveryTests.test_plan_or_database_conflict_rejected) ... ok
+test_missing_constructed_inputs_block_checkpoint (test_checkpoint.InputClosureTests.test_missing_constructed_inputs_block_checkpoint) ... ok
+test_target_dependency_lock_is_preserved (test_checkpoint.InputClosureTests.test_target_dependency_lock_is_preserved) ... Checkpoint cache estimate: {"required_bytes": 1055299, "maximum_pending_bytes": 10000000, "available_bytes": 230537940992, "generation": "b3ec3a0e624546dc87c3d88722671f95"}
+ok
+test_enabled_writer_safe_point_and_epoch_fencing (test_checkpoint.LiveBarrierTests.test_enabled_writer_safe_point_and_epoch_fencing) ... Checkpoint cache estimate: {"required_bytes": 1055306, "maximum_pending_bytes": 10000000, "available_bytes": 230541676544, "generation": "6c079bc70c8a4ca4a4e4c792c6108579"}
+ok
+test_joint_resume_after_removing_original_state_matches_reference (test_checkpoint.LiveBarrierTests.test_joint_resume_after_removing_original_state_matches_reference) ... Checkpoint cache estimate: {"required_bytes": 1058705, "maximum_pending_bytes": 10000000, "available_bytes": 230539882496, "generation": "d33719c6212e4af883a6f64af2e4de3b"}
+ok
+test_copied_filesystem_generation_relocates_object_store (test_checkpoint.RecoveryIntegrityTests.test_copied_filesystem_generation_relocates_object_store) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230540021760, "generation": "88283cafe6674bd98f6b0f602eab5e01"}
+Checkpoint cache estimate: {"required_bytes": 1056346, "maximum_pending_bytes": 10000000, "available_bytes": 230539587584, "generation": "358b72eaee05496487c5cb9e35bc1bf6"}
+ok
+test_ebs_conflicting_committed_branch_is_rejected (test_checkpoint.RecoveryIntegrityTests.test_ebs_conflicting_committed_branch_is_rejected) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230539911168, "generation": "ef110c087f1046b3881171484e9e7fd5"}
+Checkpoint cache estimate: {"required_bytes": 1055266, "maximum_pending_bytes": 10000000, "available_bytes": 230539767808, "generation": "d203634193de4279bf7888bff464b950"}
+ok
+test_legacy_storage_metadata_is_unchanged_when_ledger_relocates (test_checkpoint.RecoveryIntegrityTests.test_legacy_storage_metadata_is_unchanged_when_ledger_relocates) ... Checkpoint cache estimate: {"required_bytes": 1055376, "maximum_pending_bytes": 10000000, "available_bytes": 230539907072, "generation": "680b64fc6b1e4774accc5b71871adc2f"}
+ok
+test_traversal_manifest_never_publishes_destination (test_checkpoint.RecoveryIntegrityTests.test_traversal_manifest_never_publishes_destination) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230539898880, "generation": "4ef35df235b044f28788a584576c5974"}
+ok
+test_s3_only_restore_and_cas_lost_response (test_checkpoint.S3CheckpointTests.test_s3_only_restore_and_cas_lost_response) ... Checkpoint cache estimate: {"required_bytes": 1071652, "maximum_pending_bytes": 10000000, "available_bytes": 230539898880, "generation": "4de7bf7aca5a4164ac739d30e3fad9e4"}
+ok
+test_version_mismatch_is_integrity_error (test_checkpoint.S3CheckpointTests.test_version_mismatch_is_integrity_error) ... ok
+test_restore_is_independent_of_exported_runtime_environment (test_checkpoint.ShutdownTests.test_restore_is_independent_of_exported_runtime_environment) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230539898880, "generation": "d7bb1b940e394903855866b66abbdd07"}
+ok
+test_stop_marker_fences_other_process_binding (test_checkpoint.ShutdownTests.test_stop_marker_fences_other_process_binding) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230540058624, "generation": "e756740992b34796979a95be100ffc42"}
+ok
+test_dense_architectures_capture_fidelity_and_head_decomposition (test_components.Components.test_dense_architectures_capture_fidelity_and_head_decomposition) ... ok
+test_exact_chunk_storage_matches_all_dense_family_tensors (test_components.Components.test_exact_chunk_storage_matches_all_dense_family_tensors) ... ok
+test_archive_replays_piecewise_ids_and_rejects_altered_metadata (test_continuations.Continuations.test_archive_replays_piecewise_ids_and_rejects_altered_metadata) ... ok
+test_complete_menus_preserve_prefix_and_offsets_for_both_spacing_modes (test_continuations.Continuations.test_complete_menus_preserve_prefix_and_offsets_for_both_spacing_modes) ... ok
+test_empty_duplicate_special_and_invalid_offsets_are_rejected (test_continuations.Continuations.test_empty_duplicate_special_and_invalid_offsets_are_rejected) ... ok
+test_unicode_offsets_are_character_offsets_not_byte_or_token_offsets (test_continuations.Continuations.test_unicode_offsets_are_character_offsets_not_byte_or_token_offsets) ... ok
+test_all_frames_offsets_and_label_ids_preserved (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_all_frames_offsets_and_label_ids_preserved) ... ok
+test_answer_text_inside_user_is_not_misreported_as_prefill (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_answer_text_inside_user_is_not_misreported_as_prefill) ... ok
+test_cli_condition_is_explicit_and_unavailable_to_spacing_audit (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_cli_condition_is_explicit_and_unavailable_to_spacing_audit) ... ok
+test_explicit_decision_and_bare_instruct_configuration_required (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_explicit_decision_and_bare_instruct_configuration_required) ... ok
+test_missing_boundary_base_mode_and_extra_context_change_fail (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_missing_boundary_base_mode_and_extra_context_change_fail) ... ok
+test_three_forwards_new_identity_and_condition_effect_report (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_three_forwards_new_identity_and_condition_effect_report) ... ok
+test_disabled_action_stops_even_dry_run_before_reading_inputs (test_execution_config.ExecutionConfig.test_disabled_action_stops_even_dry_run_before_reading_inputs) ... ok
+test_disabled_collection_does_not_read_inputs (test_execution_config.ExecutionConfig.test_disabled_collection_does_not_read_inputs) ... ok
+test_disabled_setup_does_not_dispatch (test_execution_config.ExecutionConfig.test_disabled_setup_does_not_dispatch) ... ok
+test_model_selection_is_still_required (test_execution_config.ExecutionConfig.test_model_selection_is_still_required) ... ok
+test_study_owned_scorer_replaces_obsolete_vendor_requirement (test_execution_config.ExecutionConfig.test_study_owned_scorer_replaces_obsolete_vendor_requirement) ... ok
+test_unknown_disabled_and_nonboolean_switches_fail (test_execution_config.ExecutionConfig.test_unknown_disabled_and_nonboolean_switches_fail) ... ok
+test_all_choices_execute_without_ce_and_write_small_summary (test_extended_choice_validation.ExtendedChoices.test_all_choices_execute_without_ce_and_write_small_summary) ... ok
+test_cli_requires_explicit_empty_condition (test_extended_choice_validation.ExtendedChoices.test_cli_requires_explicit_empty_condition) ... ok
+test_decision_binds_reference_and_complete_frame_order_coverage (test_extended_choice_validation.ExtendedChoices.test_decision_binds_reference_and_complete_frame_order_coverage) ... ok
+test_selection_covers_every_unit_and_rejects_protected_or_missing_rows (test_extended_choice_validation.ExtendedChoices.test_selection_covers_every_unit_and_rejects_protected_or_missing_rows) ... ok
+test_summary_exposes_low_mass_and_arithmetic_disagreement (test_extended_choice_validation.ExtendedChoices.test_summary_exposes_low_mass_and_arithmetic_disagreement) ... ok
+test_baseline_joint_handoff_dependencies_and_failure_stop (test_fleet.Fleet.test_baseline_joint_handoff_dependencies_and_failure_stop) ... ok
+test_expired_attempt_cannot_commit_or_heartbeat (test_fleet.Fleet.test_expired_attempt_cannot_commit_or_heartbeat) ... ok
+test_identity_and_task_mutation_fail_closed (test_fleet.Fleet.test_identity_and_task_mutation_fail_closed) ... ok
+test_local_inference_done_releases_gpu_but_does_not_satisfy_dependency (test_fleet.Fleet.test_local_inference_done_releases_gpu_but_does_not_satisfy_dependency) ... ok
+test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) ... ok
+test_two_four_eight_gpu_capacity_distinct_models_and_shards (test_fleet.Fleet.test_two_four_eight_gpu_capacity_distinct_models_and_shards) ... ok
+test_full_roster_eight_slots_reduce_both_conditions_and_resume (test_fleet_roundtrip.FleetRoundtrip.test_full_roster_eight_slots_reduce_both_conditions_and_resume) ... /Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l1dcachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l2cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l3cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.optional.neon'. Detail: [errno 1] Operation not permitted
+ok
+test_full_roster_remote_metadata_handoffs (test_fleet_roundtrip.FleetRoundtrip.test_full_roster_remote_metadata_handoffs) ... ok
+test_cluster_links_and_manifest (test_freeze.Protections.test_cluster_links_and_manifest) ... ok
+test_external_source_paths_are_rejected (test_freeze.Protections.test_external_source_paths_are_rejected) ... ok
+test_fixture_cannot_authorize_study_archive (test_freeze.Protections.test_fixture_cannot_authorize_study_archive) ... ok
+test_internal_proposal_remains_bound_without_authoring_workspace (test_freeze.Protections.test_internal_proposal_remains_bound_without_authoring_workspace) ... ok
+test_real_config_is_resolved_and_missing_design_still_fails (test_freeze.Protections.test_real_config_is_resolved_and_missing_design_still_fails) ... ok
+test_resume_integrity (test_freeze.Protections.test_resume_integrity) ... ok
+test_test_split_blocked_before_execution (test_freeze.Protections.test_test_split_blocked_before_execution) ... ok
+test_unsigned_approval_and_changed_freeze (test_freeze.Protections.test_unsigned_approval_and_changed_freeze) ... ok
+test_every_plan_row (test_golden.Golden.test_every_plan_row) ... ok
+test_completed_handoff_cannot_be_replaced (test_handoff.HandoffIntegrity.test_completed_handoff_cannot_be_replaced) ... ok
+test_integrity_is_not_analysis_authorization_or_payload_acceptance (test_handoff.HandoffIntegrity.test_integrity_is_not_analysis_authorization_or_payload_acceptance) ... ok
+test_missing_partial_test_and_secondary_are_not_primary_completion (test_handoff.HandoffIntegrity.test_missing_partial_test_and_secondary_are_not_primary_completion) ... ok
+test_path_traversal_and_symlink_escape_are_rejected (test_handoff.HandoffIntegrity.test_path_traversal_and_symlink_escape_are_rejected) ... ok
+test_all_registered_decoders (test_hf_integration.HuggingFaceIntegration.test_all_registered_decoders) ... Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 230540771328, 'estimate_sha256': 'd7b21629505a93fb3fecf53f0b760f96c762a064341b78e95777a86c4bfb6e6f'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 230540771328, 'estimate_sha256': 'd7b21629505a93fb3fecf53f0b760f96c762a064341b78e95777a86c4bfb6e6f'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.raw', 'embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 672, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8864, 'estimated_write_seconds': 0.004768, 'available_bytes': 230540771328, 'estimate_sha256': 'ed1272e6b30075370bb9b07e14885eb0d1fe3711c4b9fca22ae7df7c165545ec'}
+ok
+test_async_settings_fail_closed (test_intact_async.IntactTests.test_async_settings_fail_closed) ... ok
+test_background_failure_blocks_capture_commits (test_intact_async.IntactTests.test_background_failure_blocks_capture_commits) ... ok
+test_background_writes_overlap_forward_and_preserve_bytes (test_intact_async.IntactTests.test_background_writes_overlap_forward_and_preserve_bytes) ... ok
+test_byte_backpressure_and_independent_worker_queues (test_intact_async.IntactTests.test_byte_backpressure_and_independent_worker_queues) ... ok
+test_checkpoint_admission_covers_background_window (test_intact_async.IntactTests.test_checkpoint_admission_covers_background_window) ... ok
+test_checkpoint_exclusive_waits_for_background_writes (test_intact_async.IntactTests.test_checkpoint_exclusive_waits_for_background_writes) ... ok
+test_compute_ahead_and_ordered_exposure (test_intact_async.IntactTests.test_compute_ahead_and_ordered_exposure) ... ok
+test_handoff_materializes_full_tensor_files (test_intact_async.IntactTests.test_handoff_materializes_full_tensor_files) ... ok
+test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) ... ok
+test_intact_residual_direct_files_and_replay (test_intact_async.IntactTests.test_intact_residual_direct_files_and_replay) ... ok
+test_intact_shape_limit_rejects_instead_of_chunking (test_intact_async.IntactTests.test_intact_shape_limit_rejects_instead_of_chunking) ... ok
+test_intact_upload_eviction_and_direct_remote_readback (test_intact_async.IntactTests.test_intact_upload_eviction_and_direct_remote_readback) ... ok
+test_manifest_rejects_recipes_and_chunk_lists (test_intact_async.IntactTests.test_manifest_rejects_recipes_and_chunk_lists) ... ok
+test_native_cuda_intact_background_window (test_intact_async.IntactTests.test_native_cuda_intact_background_window) ... skipped 'Native CUDA/EBS apparatus acceptance requires a GPU host'
+test_new_representation_cannot_resume_old_archive (test_intact_async.IntactTests.test_new_representation_cannot_resume_old_archive) ... ok
+test_partial_file_failure_can_be_recomputed (test_intact_async.IntactTests.test_partial_file_failure_can_be_recomputed) ... ok
+test_window_drains_on_exception_and_group_order (test_intact_async.IntactTests.test_window_drains_on_exception_and_group_order) ... ok
+test_worker_memory_share_and_workspace (test_intact_async.IntactTests.test_worker_memory_share_and_workspace) ... ok
+test_context_and_split_protection (test_joint.Joint.test_context_and_split_protection) ... ok
+test_full_history_candidate_isolation_resume (test_joint.Joint.test_full_history_candidate_isolation_resume) ... ok
+test_real_hf_joint_preflight_collection_resume_and_export (test_joint.Joint.test_real_hf_joint_preflight_collection_resume_and_export) ... ok
+test_bootstrap_build_preflight_and_residual_collection_are_ordered (test_lambda_launcher.LambdaLauncher.test_bootstrap_build_preflight_and_residual_collection_are_ordered) ... ok
+test_duplicate_launch_is_rejected_before_bootstrap (test_lambda_launcher.LambdaLauncher.test_duplicate_launch_is_rejected_before_bootstrap) ... ok
+test_failed_bootstrap_never_reaches_generation_or_collection (test_lambda_launcher.LambdaLauncher.test_failed_bootstrap_never_reaches_generation_or_collection) ... ok
+test_failed_preflight_never_starts_collection (test_lambda_launcher.LambdaLauncher.test_failed_preflight_never_starts_collection) ... ok
+test_bootstrap_installs_one_project_without_siblings (test_launch_scripts.LaunchScripts.test_bootstrap_installs_one_project_without_siblings) ... ok
+test_capture_cli_overrides_environment_in_check_and_execution (test_launch_scripts.LaunchScripts.test_capture_cli_overrides_environment_in_check_and_execution) ... ok
+test_cloud_and_slurm_wrappers_preserve_capture_selection (test_launch_scripts.LaunchScripts.test_cloud_and_slurm_wrappers_preserve_capture_selection) ... ok
+test_each_launcher_selects_only_its_own_phase (test_launch_scripts.LaunchScripts.test_each_launcher_selects_only_its_own_phase) ... ok
+test_failed_input_check_never_starts_model_preflight (test_launch_scripts.LaunchScripts.test_failed_input_check_never_starts_model_preflight) ... ok
+test_help_does_not_install_or_query (test_launch_scripts.LaunchScripts.test_help_does_not_install_or_query) ... ok
+test_inputs_only_never_queries_models (test_launch_scripts.LaunchScripts.test_inputs_only_never_queries_models) ... ok
+test_malformed_capture_option_never_dispatches (test_launch_scripts.LaunchScripts.test_malformed_capture_option_never_dispatches) ... ok
+test_parallel_gpu_selection_reaches_cloud_supervisor (test_launch_scripts.LaunchScripts.test_parallel_gpu_selection_reaches_cloud_supervisor) ... ok
+test_preflight_dispatches_no_collection (test_launch_scripts.LaunchScripts.test_preflight_dispatches_no_collection) ... ok
+test_protected_or_unknown_phases_are_rejected_before_python (test_launch_scripts.LaunchScripts.test_protected_or_unknown_phases_are_rejected_before_python) ... ok
+test_storage_selector_reaches_preflight_and_cloud_supervisor (test_launch_scripts.LaunchScripts.test_storage_selector_reaches_preflight_and_cloud_supervisor) ... ok
+test_capture_preflight_interruption_resume_and_corruption (test_local_collection.LocalCollection.test_capture_preflight_interruption_resume_and_corruption) ... ok
+test_complete_units_keep_existing_numerical_menus (test_local_collection.LocalCollection.test_complete_units_keep_existing_numerical_menus) ... ok
+test_early_archive_storage_does_not_open_protected_splits (test_local_collection.LocalCollection.test_early_archive_storage_does_not_open_protected_splits) ... ok
+test_invalid_prompt_labels_and_candidates_fail_before_weights (test_local_collection.LocalCollection.test_invalid_prompt_labels_and_candidates_fail_before_weights) ... ok
+test_mps_and_residual_configuration_are_no_longer_placeholder_blockers (test_local_collection.LocalCollection.test_mps_and_residual_configuration_are_no_longer_placeholder_blockers) ... ok
+test_storage_estimate_counts_dtype_and_all_rows (test_local_collection.LocalCollection.test_storage_estimate_counts_dtype_and_all_rows) ... ok
+test_ties_remain_recorded (test_local_collection.LocalCollection.test_ties_remain_recorded) ... ok
+test_whole_units_and_cross_split_refusal (test_local_collection.LocalCollection.test_whole_units_and_cross_split_refusal) ... ok
+test_invalid_labels_never_write_resolved_config (test_model_resolution.ModelResolution.test_invalid_labels_never_write_resolved_config) ... ok
+test_resolves_all_label_sets_with_bpe_merges_without_weights (test_model_resolution.ModelResolution.test_resolves_all_label_sets_with_bpe_merges_without_weights) ... ok
+test_changed_inputs_tokens_and_runtime_stop_before_weight_loading (test_next_token_diagnostic.NextTokenDiagnostic.test_changed_inputs_tokens_and_runtime_stop_before_weight_loading) ... ok
+test_cli_rejects_mode_conflicts_and_baseline_overrides (test_next_token_diagnostic.NextTokenDiagnostic.test_cli_rejects_mode_conflicts_and_baseline_overrides) ... ok
+test_end_to_end_three_forwards_no_collection_or_archive (test_next_token_diagnostic.NextTokenDiagnostic.test_end_to_end_three_forwards_no_collection_or_archive) ... ok
+test_final_position_mask_and_one_prompt_only_forward (test_next_token_diagnostic.NextTokenDiagnostic.test_final_position_mask_and_one_prompt_only_forward) ... ok
+test_independent_audit_catches_shared_production_error (test_next_token_diagnostic.NextTokenDiagnostic.test_independent_audit_catches_shared_production_error) ... ok
+test_missing_mass_and_conditional_confidence_are_distinct (test_next_token_diagnostic.NextTokenDiagnostic.test_missing_mass_and_conditional_confidence_are_distinct) ... ok
+test_mps_logits_are_audited_in_cpu_float64 (test_next_token_diagnostic.NextTokenDiagnostic.test_mps_logits_are_audited_in_cpu_float64) ... skipped 'Requires native MPS'
+test_nonfinite_and_bad_ids_or_top_k_fail (test_next_token_diagnostic.NextTokenDiagnostic.test_nonfinite_and_bad_ids_or_top_k_fail) ... ok
+test_reference_record_corruption_is_rejected (test_next_token_diagnostic.NextTokenDiagnostic.test_reference_record_corruption_is_rejected) ... ok
+test_selection_is_answer_independent_and_keeps_linked_prompts (test_next_token_diagnostic.NextTokenDiagnostic.test_selection_is_answer_independent_and_keeps_linked_prompts) ... ok
+test_default_cli_root_still_reads_package_contracts (test_package_layout.PackageLayout.test_default_cli_root_still_reads_package_contracts) ... ok
+test_record_store_reads_legacy_records_and_rejects_changed_identity (test_package_layout.PackageLayout.test_record_store_reads_legacy_records_and_rejects_changed_identity) ... ok
+test_source_identity_includes_collection_and_mechanistic_code (test_package_layout.PackageLayout.test_source_identity_includes_collection_and_mechanistic_code) ... ok
+test_same_amount_pairs_resume_and_known_shift (test_paired_search.PairedSearch.test_same_amount_pairs_resume_and_known_shift) ... ok
+test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) ... ok
+test_boundaries_and_deterministic_partition (test_parallel.Parallel.test_boundaries_and_deterministic_partition) ... ok
+test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) ... ok
+test_parallel_joint_matches_serial_history_and_resume (test_parallel.Parallel.test_parallel_joint_matches_serial_history_and_resume) ... ok
+test_gates_positions_and_cache_refusal (test_path_patching.PathPatching.test_gates_positions_and_cache_refusal) ... ok
+test_self_donor_noop_and_live_effect (test_path_patching.PathPatching.test_self_donor_noop_and_live_effect) ... ok
+test_seed_to_prompt_to_scores_to_durable_join (test_pipeline.Pipeline.test_seed_to_prompt_to_scores_to_durable_join) ... ok
+test_bad_masks_or_changed_prefix_fail_before_forward (test_readout.Readout.test_bad_masks_or_changed_prefix_fail_before_forward) ... ok
+test_batched_choice_equals_single (test_readout.Readout.test_batched_choice_equals_single) ... ok
+test_choice_mass_includes_full_vocabulary (test_readout.Readout.test_choice_mass_includes_full_vocabulary) ... ok
+test_complete_candidate_sum_and_padding (test_readout.Readout.test_complete_candidate_sum_and_padding) ... ok
+test_inexact_candidate_continuation_is_rejected (test_readout.Readout.test_inexact_candidate_continuation_is_rejected) ... ok
+test_production_bundle_includes_only_verified_stimuli (test_release.Release.test_production_bundle_includes_only_verified_stimuli) ... ok
+test_standalone_source_bundle_imports_without_siblings (test_release.Release.test_standalone_source_bundle_imports_without_siblings) ... ok
+test_behavior_join_reconstructs_protocol_and_rejects_wrong_prompt (test_response_protocol.ResponseProtocol.test_behavior_join_reconstructs_protocol_and_rejects_wrong_prompt) ... ok
+test_legacy_serialization_and_new_protocol_identity_are_distinct (test_response_protocol.ResponseProtocol.test_legacy_serialization_and_new_protocol_identity_are_distinct) ... ok
+test_main_preflight_collection_resume_handoff_and_code_amounts (test_response_protocol.ResponseProtocol.test_main_preflight_collection_resume_handoff_and_code_amounts) ... ok
+test_numerical_profile_format_is_preserved (test_response_protocol.ResponseProtocol.test_numerical_profile_format_is_preserved) ... ok
+test_real_input_path_preserves_whole_units_and_source_files (test_response_protocol.ResponseProtocol.test_real_input_path_preserves_whole_units_and_source_files) ... ok
+test_split_code_fails_in_main_preflight_before_weights (test_response_protocol.ResponseProtocol.test_split_code_fails_in_main_preflight_before_weights) ... ok
+test_dry_run_reports_blockers_without_writing (test_run_config.RunConfiguration.test_dry_run_reports_blockers_without_writing) ... ok
+test_equivalent_config_resumes_but_changed_recording_does_not (test_run_config.RunConfiguration.test_equivalent_config_resumes_but_changed_recording_does_not) ... ok
+test_invalid_overrides_never_coerce_or_introduce_gates (test_run_config.RunConfiguration.test_invalid_overrides_never_coerce_or_introduce_gates) ... ok
+test_no_resume_refuses_before_loading_inputs (test_run_config.RunConfiguration.test_no_resume_refuses_before_loading_inputs) ... ok
+test_print_config_needs_no_study_inputs_or_model_loading (test_run_config.RunConfiguration.test_print_config_needs_no_study_inputs_or_model_loading) ... ok
+test_python_file_cli_equivalence_and_roundtrip (test_run_config.RunConfiguration.test_python_file_cli_equivalence_and_roundtrip) ... ok
+test_unspecified_flags_do_not_erase_file_or_nested_values (test_run_config.RunConfiguration.test_unspecified_flags_do_not_erase_file_or_nested_values) ... ok
+test_unsupported_collection_cannot_dispatch (test_run_config.RunConfiguration.test_unsupported_collection_cannot_dispatch) ... ok
+test_cpu_mps_batch_capture_and_saved_readout (test_runtime_mps.MPSAcceptance.test_cpu_mps_batch_capture_and_saved_readout) ... skipped 'Set Y1_TEST_MPS=1 for explicit local MPS acceptance'
+test_available_without_external_template (test_scorers.Scorers.test_available_without_external_template) ... ok
+test_dutch_book_non_square_orientation_and_certificate (test_scorers.Scorers.test_dutch_book_non_square_orientation_and_certificate) ... ok
+test_expected_utility_synthetic_and_corners (test_scorers.Scorers.test_expected_utility_synthetic_and_corners) ... ok
+test_garp_ccei_and_tied_budget_supremum (test_scorers.Scorers.test_garp_ccei_and_tied_budget_supremum) ... ok
+test_mpi_units_and_budget (test_scorers.Scorers.test_mpi_units_and_budget) ... ok
+test_ordering_hull_instead_of_weak_transitivity (test_scorers.Scorers.test_ordering_hull_instead_of_weak_transitivity) ... ok
+test_solver_failure_is_not_a_verdict (test_scorers.Scorers.test_solver_failure_is_not_a_verdict) ... ok
+test_all_frames_orders_and_numeric_spans (test_sites.Sites.test_all_frames_orders_and_numeric_spans) ... ok
+test_terminal_punctuation_merged_with_newline (test_sites.Sites.test_terminal_punctuation_merged_with_newline) ... ok
+test_bootstrap_preserves_whole_clusters (test_stage0_analysis.BehavioralMath.test_bootstrap_preserves_whole_clusters) ... ok
+test_cpu_fit_recovers_synthetic_scale (test_stage0_analysis.BehavioralMath.test_cpu_fit_recovers_synthetic_scale) ... ok
+test_cross_entropy_keeps_soft_targets (test_stage0_analysis.BehavioralMath.test_cross_entropy_keeps_soft_targets) ... ok
+test_no_free_item_prediction_for_unseen_lottery (test_stage0_analysis.BehavioralMath.test_no_free_item_prediction_for_unseen_lottery) ... ok
+test_pilot_cluster_folds_and_ties (test_stage0_analysis.BehavioralMath.test_pilot_cluster_folds_and_ties) ... ok
+test_value_families_and_cpt_separate_gain_loss_weights (test_stage0_analysis.BehavioralMath.test_value_families_and_cpt_separate_gain_loss_weights) ... ok
+test_freeze_refuses_outside_paths_and_unsigned_decisions (test_stage0_pairs_freeze.PairAndFreezeContracts.test_freeze_refuses_outside_paths_and_unsigned_decisions) ... ok
+test_missing_cancellation_setting_cannot_pass (test_stage0_pairs_freeze.PairAndFreezeContracts.test_missing_cancellation_setting_cannot_pass) ... ok
+test_no_H100_to_A100_conversion (test_stage0_pairs_freeze.PairAndFreezeContracts.test_no_H100_to_A100_conversion) ... ok
+test_seeded_splits_balance_B_type (test_stage0_pairs_freeze.PairAndFreezeContracts.test_seeded_splits_balance_B_type) ... ok
+test_worked_cells (test_stage0_pairs_freeze.PairAndFreezeContracts.test_worked_cells) ... ok
+test_choice_control_sample_counts_and_reproducibility (test_stage0_profiles.ProfileContracts.test_choice_control_sample_counts_and_reproducibility) ... ok
+test_decoy_position_keeps_target_label (test_stage0_profiles.ProfileContracts.test_decoy_position_keeps_target_label) ... ok
+test_incomplete_grid_is_rejected (test_stage0_profiles.ProfileContracts.test_incomplete_grid_is_rejected) ... ok
+test_rendered_budget_conversion (test_stage0_profiles.ProfileContracts.test_rendered_budget_conversion) ... ok
+test_seu_grid_and_probability_incidence (test_stage0_profiles.ProfileContracts.test_seu_grid_and_probability_incidence) ... ok
+test_transitivity_uses_all_three_orientations (test_stage0_profiles.ProfileContracts.test_transitivity_uses_all_three_orientations) ... ok
+test_budget_rendered_precision (test_stimuli.Stimuli.test_budget_rendered_precision) ... ok
+test_every_family_relations (test_stimuli.Stimuli.test_every_family_relations) ... ok
+test_invalid_and_incomplete_designs_fail (test_stimuli.Stimuli.test_invalid_and_incomplete_designs_fail) ... ok
+test_partition_relations (test_stimuli.Stimuli.test_partition_relations) ... ok
+test_regeneration_and_atomic_artifacts (test_stimuli.Stimuli.test_regeneration_and_atomic_artifacts) ... ok
+test_aws_calls_use_service_checksum_conditional_put_and_owner (test_storage.StorageTests.test_aws_calls_use_service_checksum_conditional_put_and_owner) ... ok
+test_bounded_parallel_queue_pauses_until_upload_can_finish (test_storage.StorageTests.test_bounded_parallel_queue_pauses_until_upload_can_finish) ... ok
+test_crash_at_each_commit_transition_is_recoverable (test_storage.StorageTests.test_crash_at_each_commit_transition_is_recoverable) ... ok
+test_cumulative_budget_and_split_namespace_isolation (test_storage.StorageTests.test_cumulative_budget_and_split_namespace_isolation) ... ok
+test_duplicate_supervisor_and_budget_bounds (test_storage.StorageTests.test_duplicate_supervisor_and_budget_bounds) ... ok
+test_environment_arn_and_validation (test_storage.StorageTests.test_environment_arn_and_validation) ... ok
+test_eviction_remote_read_corruption_and_offline_copy (test_storage.StorageTests.test_eviction_remote_read_corruption_and_offline_copy) ... ok
+test_exact_dtype_shape_dedup_and_near_equal_retention (test_storage.StorageTests.test_exact_dtype_shape_dedup_and_near_equal_retention) ... ok
+test_expired_credentials_retain_sealed_data_and_recover (test_storage.StorageTests.test_expired_credentials_retain_sealed_data_and_recover) ... ok
+test_local_joint_archives_share_physical_objects (test_storage.StorageTests.test_local_joint_archives_share_physical_objects) ... ok
+test_metadata_only_shape_model_matches_real_family_shapes (test_storage.StorageTests.test_metadata_only_shape_model_matches_real_family_shapes) ... ok
+test_partial_is_never_uploaded (test_storage.StorageTests.test_partial_is_never_uploaded) ... ok
+test_duplicate_enqueue_and_atomic_aggregate_reservation (test_storage_async.AsyncStorage.test_duplicate_enqueue_and_atomic_aggregate_reservation) ... ok
+test_failure_retains_local_capture_and_retries_without_inference (test_storage_async.AsyncStorage.test_failure_retains_local_capture_and_retries_without_inference) ... Storage operation=upload object=07468a14745f4ac1b91823b793c7c1d9ec53c972790bd0636cb1ab5226031c41 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp0ay346uq/a/shards/scope-16ebe98cdba415b7e9bd7dd90e913eb39618b87ccecc37023bc0f1edb9888984.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+ok
+test_payload_requests_leave_capacity_for_completion (test_storage_async.AsyncStorage.test_payload_requests_leave_capacity_for_completion) ... ok
+test_pooled_transport_checks_private_access_before_any_export (test_storage_async.AsyncStorage.test_pooled_transport_checks_private_access_before_any_export) ... ok
+test_producer_has_no_network_calls_and_verifier_owns_eviction (test_storage_async.AsyncStorage.test_producer_has_no_network_calls_and_verifier_owns_eviction) ... ok
+test_receipt_resolves_pinned_version_after_local_eviction_and_lost_put_response (test_storage_async.AsyncStorage.test_receipt_resolves_pinned_version_after_local_eviction_and_lost_put_response) ... ok
+test_remote_artifact_exchange_across_roots_and_concurrent_imports (test_storage_async.AsyncStorage.test_remote_artifact_exchange_across_roots_and_concurrent_imports) ... ok
+test_sdk_low_level_calls_and_conditional_checksum_contract (test_storage_async.AsyncStorage.test_sdk_low_level_calls_and_conditional_checksum_contract) ... ok
+test_wait_timeout_and_failed_state_are_distinct (test_storage_async.AsyncStorage.test_wait_timeout_and_failed_state_are_distinct) ... ok
+test_capacity_accounts_for_local_spool_and_remote_raw_bound (test_storage_filesystem.FilesystemTransfers.test_capacity_accounts_for_local_spool_and_remote_raw_bound) ... ok
+test_corrupt_sealed_source_is_never_published_or_evicted (test_storage_filesystem.FilesystemTransfers.test_corrupt_sealed_source_is_never_published_or_evicted) ... Storage operation=upload object=437ad25cd6ca7134fd520e0cb3764f3f861ae7fc40a3c85aefdb7f8bdd7dcd0a path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpah035l2i/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 357, in _step
+    raise ValueError('Sealed source changed before transfer')
+ValueError: Sealed source changed before transfer
+ok
+test_corruption_at_destination_blocks_receipt_and_eviction (test_storage_filesystem.FilesystemTransfers.test_corruption_at_destination_blocks_receipt_and_eviction) ... Storage operation=verify object=fcb060189e3a263efeccf2fedb006ffe4fbfdd0f5473bb7b76553433a63877ca path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpmji22rju/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 365, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage.py", line 219, in verify
+    raise ValueError('Remote length or service-validated SHA256 mismatch')
+ValueError: Remote length or service-validated SHA256 mismatch
+ok
+test_escape_and_active_state_on_mount_are_rejected (test_storage_filesystem.FilesystemTransfers.test_escape_and_active_state_on_mount_are_rejected) ... ok
+test_interval_expiry_starts_transfer_without_drain (test_storage_filesystem.FilesystemTransfers.test_interval_expiry_starts_transfer_without_drain) ... ok
+test_legacy_policy_identity_and_explicit_interval (test_storage_filesystem.FilesystemTransfers.test_legacy_policy_identity_and_explicit_interval) ... ok
+test_mount_names_do_not_collide_in_ledger (test_storage_filesystem.FilesystemTransfers.test_mount_names_do_not_collide_in_ledger) ... ok
+test_package_on_destination_is_rejected_before_creating_sqlite (test_storage_filesystem.FilesystemTransfers.test_package_on_destination_is_rejected_before_creating_sqlite) ... ok
+test_periodic_s3_uses_same_timer_and_final_drain (test_storage_filesystem.FilesystemTransfers.test_periodic_s3_uses_same_timer_and_final_drain) ... ok
+test_publication_uses_destination_side_temp_and_no_overwrite (test_storage_filesystem.FilesystemTransfers.test_publication_uses_destination_side_temp_and_no_overwrite) ... ok
+test_resume_after_receipt_publication_loses_no_payload (test_storage_filesystem.FilesystemTransfers.test_resume_after_receipt_publication_loses_no_payload) ... Storage operation=verify object=e1c7686e07941b2302c7ba00a9ff2dcd7a7e99f9c7c633e6fd9fc7c9b77c0522 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpzjpv0zo_/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 371, in _step
+    self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1167, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1171, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1232, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_filesystem.py", line 107, in crash
+    if state == 'MANIFEST_COMMITTED': raise OSError('lost receipt response')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: lost receipt response
+ok
+test_single_collector_owns_service_and_drains_on_completion (test_storage_filesystem.FilesystemTransfers.test_single_collector_owns_service_and_drains_on_completion) ... ok
+test_single_model_cli_resolves_explicit_storage_environment (test_storage_filesystem.FilesystemTransfers.test_single_model_cli_resolves_explicit_storage_environment) ... ok
+test_single_model_collection_handoff_sync_only_resume_and_restore (test_storage_filesystem.FilesystemTransfers.test_single_model_collection_handoff_sync_only_resume_and_restore) ... ok
+test_timer_and_verified_receipt_before_eviction_and_readback (test_storage_filesystem.FilesystemTransfers.test_timer_and_verified_receipt_before_eviction_and_readback) ... ok
+test_unmounted_destination_retains_local_payload (test_storage_filesystem.FilesystemTransfers.test_unmounted_destination_retains_local_payload) ... Storage operation=upload object=657e0c7aa219215b75f3ad54b90745948977bec889cdfb4f6d5bba75ea6f7c1c path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp3yzmneet/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 349, in _step
+    remote = self.client(policy); path = Path(row['path'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 334, in client
+    client = self.factory(policy); client.check_private(); self.clients[key] = client
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 133, in transport
+    client.check_private()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_filesystem.py", line 20, in check_private
+    raise OSError('Filesystem destination is not mounted; refusing local fallback')
+OSError: Filesystem destination is not mounted; refusing local fallback
+ok
+test_duplicate_enqueue_and_reader_overlap (test_storage_lifetime.LifetimeTests.test_duplicate_enqueue_and_reader_overlap) ... ok
+test_process_lock_and_crash_release (test_storage_lifetime.LifetimeTests.test_process_lock_and_crash_release) ... ok
+test_joint_collection_with_evicted_remote_components_and_resume (test_storage_sweep.StorageSweep.test_joint_collection_with_evicted_remote_components_and_resume) ... ok
+test_missing_condition_or_dependency_prevents_remote_marker (test_storage_sweep.StorageSweep.test_missing_condition_or_dependency_prevents_remote_marker) ... ok
+test_real_remote_manifest_idempotence_and_offline_materialization (test_storage_sweep.StorageSweep.test_real_remote_manifest_idempotence_and_offline_materialization) ... ok
+test_sync_failure_resume_and_remote_commit_before_next_model (test_storage_sweep.StorageSweep.test_sync_failure_resume_and_remote_commit_before_next_model) ... Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+ok
+test_active_collector_or_service_blocks (test_storage_transfer.TransferTests.test_active_collector_or_service_blocks) ... ok
+test_cli_failure_report (test_storage_transfer.TransferTests.test_cli_failure_report) ... ok
+test_cli_import_does_not_load_model_runtime (test_storage_transfer.TransferTests.test_cli_import_does_not_load_model_runtime) ... ok
+test_committed_duplicate_cleanup_and_verify_no_deletion (test_storage_transfer.TransferTests.test_committed_duplicate_cleanup_and_verify_no_deletion) ... ok
+test_completed_job_handoff_only_on_drain (test_storage_transfer.TransferTests.test_completed_job_handoff_only_on_drain) ... ok
+test_corrupt_destination_preserves_local_duplicate (test_storage_transfer.TransferTests.test_corrupt_destination_preserves_local_duplicate) ... ok
+test_crash_after_receipt_before_eviction_recovers (test_storage_transfer.TransferTests.test_crash_after_receipt_before_eviction_recovers) ... ok
+test_drain_repeated_and_metadata_preserved (test_storage_transfer.TransferTests.test_drain_repeated_and_metadata_preserved) ... ok
+test_empty_scope_not_success (test_storage_transfer.TransferTests.test_empty_scope_not_success) ... ok
+test_failed_upload_keeps_payload (test_storage_transfer.TransferTests.test_failed_upload_keeps_payload) ... Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp3vg3dcni/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+ok
+test_metadata_cannot_be_marked_evictable (test_storage_transfer.TransferTests.test_metadata_cannot_be_marked_evictable) ... ok
+test_missing_pending_source_fails_and_metadata_survives (test_storage_transfer.TransferTests.test_missing_pending_source_fails_and_metadata_survives) ... Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmphncoj1xo/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 354, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 41, in verify
+    if data is None: raise FileNotFoundError('missing object')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: missing object
+ok
+test_receipt_corruption_detected (test_storage_transfer.TransferTests.test_receipt_corruption_detected) ... ok
+test_report_validation_happens_before_drain (test_storage_transfer.TransferTests.test_report_validation_happens_before_drain) ... usage: validate_local.py [-h] --root ROOT --scope SCOPE [--timeout TIMEOUT]
+                         [--report REPORT]
+                         {status,drain,verify}
+validate_local.py: error: --report must be a new file under ROOT/reports/transfers
+ok
+test_scope_does_not_drain_other_job (test_storage_transfer.TransferTests.test_scope_does_not_drain_other_job) ... ok
+test_timeout_does_not_clear_pending_lease (test_storage_transfer.TransferTests.test_timeout_does_not_clear_pending_lease) ... ok
+test_actual_full_counts_coverage_and_relations (test_study_design.FullStudyDesign.test_actual_full_counts_coverage_and_relations) ... ok
+test_bad_rounded_strata_and_correlated_domains_fail (test_study_design.FullStudyDesign.test_bad_rounded_strata_and_correlated_domains_fail) ... ok
+test_budget_forms_are_paired_and_omit_probabilities (test_study_design.FullStudyDesign.test_budget_forms_are_paired_and_omit_probabilities) ... ok
+test_compiler_cannot_replace_frozen_design (test_study_design.FullStudyDesign.test_compiler_cannot_replace_frozen_design) ... ok
+test_construction_audit_catches_broken_fixed_sweep_and_missing_family (test_study_design.FullStudyDesign.test_construction_audit_catches_broken_fixed_sweep_and_missing_family) ... ok
+test_deterministic_regeneration_includes_rejected_continuous_draws (test_study_design.FullStudyDesign.test_deterministic_regeneration_includes_rejected_continuous_draws) ... ok
+test_pilot_histories_are_complete_reversed_and_reset_per_problem (test_study_design.FullStudyDesign.test_pilot_histories_are_complete_reversed_and_reset_per_problem) ... ok
+test_failure_never_skips_a_model_and_continues (test_sweep.FullSweep.test_failure_never_skips_a_model_and_continues) ... {"action": "verify", "error": "Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167", "experiment_completion": "UNCONFIRMED", "host_loss_recovery": "UNCONFIRMED", "status": "FAILED", "traceback": "Traceback (most recent call last):\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 162, in main\n    result = transfer(args.root, args.action, scope=args.scope, timeout=args.timeout)\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 118, in transfer\n    verify_rows(rows_for(ledger, root, scope), service)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 61, in verify_rows\n    raise ValueError('Object has no committed upload receipt: '+row['id'])\nValueError: Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167\n"}
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+ok
+test_full_cartesian_scope_and_distinct_paths (test_sweep.FullSweep.test_full_cartesian_scope_and_distinct_paths) ... ok
+test_local_rehearsal_template_cannot_enter_production_sweep (test_sweep.FullSweep.test_local_rehearsal_template_cannot_enter_production_sweep) ... ok
+test_missing_arm_phase_or_scale_member_is_not_a_full_sweep (test_sweep.FullSweep.test_missing_arm_phase_or_scale_member_is_not_a_full_sweep) ... ok
+test_missing_tokenizer_assets_report_every_model_without_pinning (test_sweep.FullSweep.test_missing_tokenizer_assets_report_every_model_without_pinning) ... ok
+test_no_query_when_any_prerequisite_is_missing (test_sweep.FullSweep.test_no_query_when_any_prerequisite_is_missing) ... ok
+test_order_resume_and_identity_change_refusal (test_sweep.FullSweep.test_order_resume_and_identity_change_refusal) ... Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+ok
+test_preflight_checks_joint_only_with_completed_baseline (test_sweep.FullSweep.test_preflight_checks_joint_only_with_completed_baseline) ... Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/joint / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: gemma-2-9b-it/joint / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/joint / pilot-inference
+ok
+test_preflight_does_not_collect_or_fabricate_joint_baselines (test_sweep.FullSweep.test_preflight_does_not_collect_or_fabricate_joint_baselines) ... Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+ok
+test_preflight_failure_stops_before_next_model (test_sweep.FullSweep.test_preflight_failure_stops_before_next_model) ... Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+ok
+test_production_refuses_failed_preflight_without_collecting (test_sweep.FullSweep.test_production_refuses_failed_preflight_without_collecting) ... Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+ok
+test_schedule_is_bound_to_complete_uncorrupted_baseline (test_sweep.FullSweep.test_schedule_is_bound_to_complete_uncorrupted_baseline) ... ok
+test_bpe_merge_does_not_change_next_token_choice_readout (test_tokenization.Tokenization.test_bpe_merge_does_not_change_next_token_choice_readout) ... ok
+test_chat_preserves_alignment (test_tokenization.Tokenization.test_chat_preserves_alignment) ... ok
+test_inexact_decoded_continuation_is_rejected (test_tokenization.Tokenization.test_inexact_decoded_continuation_is_rejected) ... ok
+test_pilot_only_space_selection (test_tokenization.Tokenization.test_pilot_only_space_selection) ... ok
+test_single_token_labels (test_tokenization.Tokenization.test_single_token_labels) ... ok
+test_special_colliding_and_stale_label_ids_are_rejected (test_tokenization.Tokenization.test_special_colliding_and_stale_label_ids_are_rejected) ... ok
+test_both_admissible_does_not_select_production_convention (test_tokenizer_audit.TokenizerAudit.test_both_admissible_does_not_select_production_convention) ... ok
+test_cli_rejects_inference_settings_and_dispatches_audit (test_tokenizer_audit.TokenizerAudit.test_cli_rejects_inference_settings_and_dispatches_audit) ... ok
+test_full_execution_loads_tokenizer_only_preserves_reference (test_tokenizer_audit.TokenizerAudit.test_full_execution_loads_tokenizer_only_preserves_reference) ... ok
+test_inexact_special_and_duplicate_labels_are_not_admissible (test_tokenizer_audit.TokenizerAudit.test_inexact_special_and_duplicate_labels_are_not_admissible) ... ok
+test_model_wide_spacing_fails_when_digits_are_multitoken (test_tokenizer_audit.TokenizerAudit.test_model_wide_spacing_fails_when_digits_are_multitoken) ... ok
+test_prefix_mismatch_leaves_failed_audit (test_tokenizer_audit.TokenizerAudit.test_prefix_mismatch_leaves_failed_audit) ... ok
+test_whole_string_merge_does_not_replace_fixed_prefix (test_tokenizer_audit.TokenizerAudit.test_whole_string_merge_does_not_replace_fixed_prefix) ... ok
+
+----------------------------------------------------------------------
+Ran 312 tests in 97.831s
+
+OK (skipped=3)

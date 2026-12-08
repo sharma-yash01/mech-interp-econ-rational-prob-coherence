@@ -1,0 +1,785 @@
+...Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 230586597376, 'estimate_sha256': 'aa5985311b1d9bc832a3994fef3c16b1c670783304e4e29619f04ec32cc28b42'}
+..Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 230586548224, 'estimate_sha256': '8b141be33c22c635e9519170f57ec244747baf8b125ccec87a973ed3aeb501e1'}
+.................F........Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569439232, "generation": "23f907cedeef45529477f4ffc36b9184"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569439232, "generation": "3e847a7df30944ccafebb2c2c1e2bcd4"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569295872, "generation": "73b359a85ad84553b4f00c703cc5f3ee"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569439232, "generation": "e9f5d62893b846de8f87af3de8c3d294"}
+....Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569308160, "generation": "c8d1743e3b294e42a2c6a2bf0c37bb18"}
+./Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/yaml/tokens.py:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16bfd2c50>
+  def __init__(self, start_mark, end_mark):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/yaml/tokens.py:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16c5df3d0>
+  def __init__(self, start_mark, end_mark):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/yaml/tokens.py:3: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16c5df1f0>
+  def __init__(self, start_mark, end_mark):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 1, "available_bytes": 230569353216, "generation": "a0aec4f12bb64db195ba3784de4023a6"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569353216, "generation": "104c2638af144993844ef574f3404bdc"}
+..Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569353216, "generation": "6b1b3e0510ae4f9da9e0ac0dacc10c61"}
+...Checkpoint cache estimate: {"required_bytes": 1055299, "maximum_pending_bytes": 10000000, "available_bytes": 230569349120, "generation": "eafedebfcd5744dca661ff55531751b4"}
+.Checkpoint cache estimate: {"required_bytes": 1055306, "maximum_pending_bytes": 10000000, "available_bytes": 230569594880, "generation": "c784dee27e8942e2a1cf981bef345912"}
+.Checkpoint cache estimate: {"required_bytes": 1058705, "maximum_pending_bytes": 10000000, "available_bytes": 230569607168, "generation": "2842832d625c4f93947d48eb4576aa81"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569652224, "generation": "8719eaa002f947a9858b1624c4f52c18"}
+Checkpoint cache estimate: {"required_bytes": 1056346, "maximum_pending_bytes": 10000000, "available_bytes": 230569340928, "generation": "cba819ffbc4548b082ecaf7c1fcd5e6f"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569779200, "generation": "3b02474418fc4776acb6dac5e8aee61b"}
+Checkpoint cache estimate: {"required_bytes": 1055266, "maximum_pending_bytes": 10000000, "available_bytes": 230569635840, "generation": "5bd890ea308e42c08a984a243d3660bb"}
+.Checkpoint cache estimate: {"required_bytes": 1055376, "maximum_pending_bytes": 10000000, "available_bytes": 230569775104, "generation": "62fba47046f04bafb7a510652f32cdfe"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569779200, "generation": "64a6262e5a514eca8ed6dae649cd0584"}
+.Checkpoint cache estimate: {"required_bytes": 1071652, "maximum_pending_bytes": 10000000, "available_bytes": 230569775104, "generation": "4ac532887e9349f791f4252c4a75e8af"}
+..Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569566208, "generation": "4639e4074a154e2cbb89d2cd3b41867d"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230569558016, "generation": "54bd20de20cb4ec0bd4cc5ce6bfcbaff"}
+............................EEE.EE.............Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 230569590784, 'estimate_sha256': '7beef4ab36f7fafedf0a3258c0db2ecd2dc6f03af86507387ed0483d674e1560'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 230569590784, 'estimate_sha256': '7beef4ab36f7fafedf0a3258c0db2ecd2dc6f03af86507387ed0483d674e1560'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.raw', 'embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 672, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8864, 'estimated_write_seconds': 0.004768, 'available_bytes': 230569590784, 'estimate_sha256': '99edc2adcb1d0faf77d262006d035696b5991576c055d88ea72777c9c129926c'}
+.EEE..E.EEEEEEEE.E.s.EE.../Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l1dcachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l2cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l3cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.optional.neon'. Detail: [errno 1] Operation not permitted
+.................................s.......EEE.EEE.........................s............................................Storage operation=upload object=07468a14745f4ac1b91823b793c7c1d9ec53c972790bd0636cb1ab5226031c41 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpm_5cdm3l/a/shards/scope-16ebe98cdba415b7e9bd7dd90e913eb39618b87ccecc37023bc0f1edb9888984.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/private/tmp/v25-baseline/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+.........Storage operation=upload object=1149ab4ccf1cb350f3656ba5a1c26320ef9938e6ed86f6b85a8a802857daa661 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpqugu_n1_/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 357, in _step
+    raise ValueError('Sealed source changed before transfer')
+ValueError: Sealed source changed before transfer
+.Storage operation=verify object=f693987c094ebeda67ac72d38b6351325c94e77765590cb4a12b240b76768173 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpqn5bu786/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 365, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/v25-baseline/src/y1/storage.py", line 219, in verify
+    raise ValueError('Remote length or service-validated SHA256 mismatch')
+ValueError: Remote length or service-validated SHA256 mismatch
+........Storage operation=verify object=377c7cdedf2b587c5fc348fd0f0fabf96a3848339ff1dab4fa4408c540e6092b path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpssqhxv9d/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 371, in _step
+    self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1167, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1171, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1232, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "/private/tmp/v25-baseline/tests/test_storage_filesystem.py", line 107, in crash
+    if state == 'MANIFEST_COMMITTED': raise OSError('lost receipt response')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: lost receipt response
+.....Storage operation=upload object=6f039895966e8b9434db06d1cd05f450f03e2e3520a620dd386ce1c5c7555583 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpyfz10u1r/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 349, in _step
+    remote = self.client(policy); path = Path(row['path'])
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 334, in client
+    client = self.factory(policy); client.check_private(); self.clients[key] = client
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 133, in transport
+    client.check_private()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "/private/tmp/v25-baseline/src/y1/storage_filesystem.py", line 20, in check_private
+    raise OSError('Filesystem destination is not mounted; refusing local fallback')
+OSError: Filesystem destination is not mounted; refusing local fallback
+......Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+..........Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmptqoqxetl/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/private/tmp/v25-baseline/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+..Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpbkdbi49e/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/src/y1/storage_async.py", line 354, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/v25-baseline/tests/test_storage.py", line 41, in verify
+    if data is None: raise FileNotFoundError('missing object')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: missing object
+..usage: python -m unittest [-h] --root ROOT --scope SCOPE [--timeout TIMEOUT]
+                          [--report REPORT]
+                          {status,drain,verify}
+python -m unittest: error: --report must be a new file under ROOT/reports/transfers
+..........{"action": "verify", "error": "Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167", "experiment_completion": "UNCONFIRMED", "host_loss_recovery": "UNCONFIRMED", "status": "FAILED", "traceback": "Traceback (most recent call last):\n  File \"/private/tmp/v25-baseline/src/y1/storage_transfer.py\", line 162, in main\n    result = transfer(args.root, args.action, scope=args.scope, timeout=args.timeout)\n  File \"/private/tmp/v25-baseline/src/y1/storage_transfer.py\", line 118, in transfer\n    verify_rows(rows_for(ledger, root, scope), service)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/private/tmp/v25-baseline/src/y1/storage_transfer.py\", line 61, in verify_rows\n    raise ValueError('Object has no committed upload receipt: '+row['id'])\nValueError: Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167\n"}
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+......Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+.Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/joint / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: gemma-2-9b-it/joint / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/joint / pilot-inference
+.Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+.Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+.Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+...............
+======================================================================
+ERROR: test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) (capacity=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_fleet.py", line 24, in test_production_plan_full_roster_shards_and_joint_dependencies
+    value=plan(root,sweep,'pilot-inference',capacity)
+  File "/private/tmp/v25-baseline/src/y1/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) (capacity=4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_fleet.py", line 24, in test_production_plan_full_roster_shards_and_joint_dependencies
+    value=plan(root,sweep,'pilot-inference',capacity)
+  File "/private/tmp/v25-baseline/src/y1/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) (capacity=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_fleet.py", line 24, in test_production_plan_full_roster_shards_and_joint_dependencies
+    value=plan(root,sweep,'pilot-inference',capacity)
+  File "/private/tmp/v25-baseline/src/y1/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_full_roster_eight_slots_reduce_both_conditions_and_resume (test_fleet_roundtrip.FleetRoundtrip.test_full_roster_eight_slots_reduce_both_conditions_and_resume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_fleet_roundtrip.py", line 30, in test_full_roster_eight_slots_reduce_both_conditions_and_resume
+    self.roundtrip(None)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "/private/tmp/v25-baseline/tests/test_fleet_roundtrip.py", line 62, in roundtrip
+    value=plan(root,sweep,'pilot-inference',8);ledger=initialize(root,value)
+  File "/private/tmp/v25-baseline/src/y1/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_full_roster_remote_metadata_handoffs (test_fleet_roundtrip.FleetRoundtrip.test_full_roster_remote_metadata_handoffs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_fleet_roundtrip.py", line 34, in test_full_roster_remote_metadata_handoffs
+    self.roundtrip(policy('s3'))
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/private/tmp/v25-baseline/tests/test_fleet_roundtrip.py", line 62, in roundtrip
+    value=plan(root,sweep,'pilot-inference',8);ledger=initialize(root,value)
+  File "/private/tmp/v25-baseline/src/y1/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_async_settings_fail_closed (test_intact_async.IntactTests.test_async_settings_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 150, in test_async_settings_fail_closed
+    s=self.session();raw=s.run.model_dump()
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_background_failure_blocks_capture_commits (test_intact_async.IntactTests.test_background_failure_blocks_capture_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 107, in test_background_failure_blocks_capture_commits
+    fake_cuda(self.stack);s=self.session()
+                            ~~~~~~~~~~~~^^
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_background_writes_overlap_forward_and_preserve_bytes (test_intact_async.IntactTests.test_background_writes_overlap_forward_and_preserve_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 77, in test_background_writes_overlap_forward_and_preserve_bytes
+    synchronous=self.session('sync'); async_session=self.session('async')
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_checkpoint_exclusive_waits_for_background_writes (test_intact_async.IntactTests.test_checkpoint_exclusive_waits_for_background_writes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 297, in test_checkpoint_exclusive_waits_for_background_writes
+    fake_cuda(self.stack);s=self.session()
+                            ~~~~~~~~~~~~^^
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_handoff_materializes_full_tensor_files (test_intact_async.IntactTests.test_handoff_materializes_full_tensor_files)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 276, in test_handoff_materializes_full_tensor_files
+    s=self.session(backend='s3');self.run_prompt(s,0)
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...6', 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='qwen2', dtype='float32')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='qwen2', dtype='bfloat16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='llama', dtype='float32')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='llama', dtype='bfloat16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='gemma2', dtype='float32')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='gemma2', dtype='bfloat16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_residual_direct_files_and_replay (test_intact_async.IntactTests.test_intact_residual_direct_files_and_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 64, in test_intact_residual_direct_files_and_replay
+    s=self.session();self.run_prompt(s,0)
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_upload_eviction_and_direct_remote_readback (test_intact_async.IntactTests.test_intact_upload_eviction_and_direct_remote_readback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 123, in test_intact_upload_eviction_and_direct_remote_readback
+    s=self.session(backend='s3');self.run_prompt(s,0)
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...6', 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_partial_file_failure_can_be_recomputed (test_intact_async.IntactTests.test_partial_file_failure_can_be_recomputed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 251, in test_partial_file_failure_can_be_recomputed
+    s=self.session()
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_window_drains_on_exception_and_group_order (test_intact_async.IntactTests.test_window_drains_on_exception_and_group_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 169, in test_window_drains_on_exception_and_group_order
+    fake_cuda(self.stack);s=self.session()
+                            ~~~~~~~~~~~~^^
+  File "/private/tmp/v25-baseline/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) (arch='qwen2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_parallel.py", line 63, in test_batched_component_rows_equal_unpadded_forwards
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) (arch='llama')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_parallel.py", line 63, in test_batched_component_rows_equal_unpadded_forwards
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) (arch='gemma2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_parallel.py", line 63, in test_batched_component_rows_equal_unpadded_forwards
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='off')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_parallel.py", line 42, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu..._assistant_ce_codes_v1'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='residual')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_parallel.py", line 42, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu..._assistant_ce_codes_v1'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='components')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_parallel.py", line 42, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu..._assistant_ce_codes_v1'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+FAIL: test_slurm_wrapper_uses_submission_root_and_requires_allocation (test_carc_collection.CarcCollection.test_slurm_wrapper_uses_submission_root_and_requires_allocation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/private/tmp/v25-baseline/tests/test_carc_collection.py", line 173, in test_slurm_wrapper_uses_submission_root_and_requires_allocation
+    self.assertEqual(result.returncode, 0, result.stderr)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0 : Traceback (most recent call last):
+  File "/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/y1 carc test _qt66hxe/package/scripts/run_carc_collection.py", line 21, in <module>
+    from y1.capture_config import CAPTURE_MODES
+ModuleNotFoundError: No module named 'y1'
+
+
+----------------------------------------------------------------------
+Ran 312 tests in 76.637s
+
+FAILED (failures=1, errors=26, skipped=3)

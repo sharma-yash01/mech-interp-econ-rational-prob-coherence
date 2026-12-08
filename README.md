@@ -1,18 +1,36 @@
 # mech-interp-econ-rational-prob-coherence
 Repo for running mech-interp workflows to interpret economic rationality &amp; probability coherence in LLMs
 
+## Stage organization (December 7, 2026)
+
+`src/econ_interp/stage0/` contains the existing Stage 0 dispatcher; domain implementations
+remain in `behavior/`, `profile/` and `stimuli/`. Shared artifact I/O lives in
+`src/econ_interp/shared/io.py`, with compatible `econ_interp.shared.io` exports. Per-step scripts are unchanged.
+Bundled `econ_mechanistic/{shared,stage1,stage2a,stage2b,stage3}` reserves downstream
+ownership only: production stage drivers are not implemented. Existing path and
+search apparatus retain their stable paths. Both namespaces ship in this package;
+do not co-install the sibling apparatus copy as another provider of the namespace.
+
+Stage 0 is incomplete. The two fixed H100 jobs require a dependency controller,
+bounded signed-decision checkpoints and all required live measurements; the
+current sweep runs only one collection phase. Organization is not scientific or
+GPU acceptance. Authoring references: [completion plan](../plans/v2.5-plan.md),
+[code map](../context/CODE_ORGANIZATION.md), [status](../plans/STATUS.md).
+Historical deployment examples below remain subject to current capture policy:
+Stage 0 uses `--capture off` except separately authorized pilot scope.
+
 ## Standalone cloud deployment
 
 v2.2 adds opt-in prompt/candidate/joint batching, durable asynchronous uploads and
 fenced fleets through eight GPUs, including multiple manually configured hosts.
-New controls and SDK pins live in `src/y1/config.py`. After bootstrap and the
+New controls and SDK pins live in `src/econ_interp/shared/config.py`. After bootstrap and the
 existing storage setup, launch one eligible phase with
 `bash scripts/run_experiment.sh pilot-inference --parallel --gpus 8 --capture components --storage-env`.
 Use `scripts/run_sweep.py --help` for fleet/status/recovery actions and the optional
 operator [execution guide](../plans/v2.2-exec.md). Offline fixtures do not establish
 H100/S3 acceptance. Existing invocations retain serial behavior.
 
-This repository contains both `y1` and `y1_mechanistic`, the configuration, tests,
+This repository contains both `econ_interp` and `econ_mechanistic`, the configuration, tests,
 and verified study-contract snapshots. No sibling checkout, `plans/`, or `context/`
 is required to install, validate, or run it. Links to external authoring guides
 below are optional background, not deployment prerequisites.
@@ -114,7 +132,7 @@ not satisfy real-model acceptance. On this Mac, the installed Torch wheel requir
 
 ## Execution controls and setup checklist
 
-Edit [src/y1/config.py](src/y1/config.py) to control which commands may run:
+Edit [src/econ_interp/shared/config.py](src/econ_interp/shared/config.py) to control which commands may run:
 
 ```python
 # Set entries in the existing dictionary; keep all other entries intact.
@@ -140,7 +158,7 @@ desired switches before HUMAN-2, since editing them afterward changes frozen sou
 - [ ] Select 1–3 additional open-weight, 7B–20B instruct models and add their
   configurations under `config/models/`, including pinned model/tokenizer revisions.
 - [ ] Set `ADDITIONAL_MODEL_CONFIGS` to a tuple of those repository-relative YAML
-  paths in `src/y1/config.py`, and set the desired `ENABLED_STEPS` booleans there.
+  paths in `src/econ_interp/shared/config.py`, and set the desired `ENABLED_STEPS` booleans there.
 - [ ] Obtain the original `andrews_scorers.py`, its source commit and supplied
   synthetic-agent tests. Vendor the scorer unchanged and read-only; do not recreate it.
 - [ ] Record the source commit and checksum in `config/scorer_provenance.json`.
@@ -156,7 +174,7 @@ preflight validation. No approval or test result is implied by these instruction
 
 1. Resolve the gap register, pin checkpoint/tokenizer commits, verify label IDs,
    define all scientific strata/wordings/seeds and vendor the shared scorer read-only.
-   Set model selections and command switches in `src/y1/config.py`.
+   Set model selections and command switches in `src/econ_interp/shared/config.py`.
 2. Build resolved study stimuli with `step01a_build.py --config config/stimuli.yaml
    --output artifacts/stimuli`. Inspect its ledger, coverage and acceptance reports.
 3. Run `step02_behavior.py --config config/experiment/stage0.yaml --dry-run`.
@@ -205,7 +223,7 @@ numbers and heterogeneous formal records. JSON is also retained for transparent 
 Production collection defaults to `--capture components`. The single policy
 selector is accepted by `run_sweep.py`, `step02_behavior.py`, phase launchers,
 `preflight_h100.sh`, and the CARC supervisor. Modes are `components`, `residual`,
-and `off`; definitions and the default live only in `src/y1/capture_config.py`.
+and `off`; definitions and the default live only in `src/econ_interp/shared/capture_config.py`.
 An explicit CLI selection overrides `Y1_CAPTURE` in shell launchers. Historical
 exploratory/diagnostic configs retain their explicit capture-off settings.
 

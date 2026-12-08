@@ -1,13 +1,13 @@
-# Wiring: Exercises y1.models.registry, y1.cache.cache, y1.cache.estimate via
+# Wiring: Exercises econ_interp.shared.models.registry, econ_interp.shared.cache.cache, econ_interp.shared.cache.estimate via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 """Real HF architecture tests; no network, checkpoints or study data needed."""
 import tempfile
 import unittest
 import torch
-from y1.models.registry import boundaries
-from y1.cache.cache import Archive,Capture,read_slice
-from y1.cache.estimate import estimate,authorize
+from econ_interp.shared.models.registry import boundaries
+from econ_interp.shared.cache.cache import Archive,Capture,read_slice
+from econ_interp.shared.cache.estimate import estimate,authorize
 
 
 class HuggingFaceIntegration(unittest.TestCase):

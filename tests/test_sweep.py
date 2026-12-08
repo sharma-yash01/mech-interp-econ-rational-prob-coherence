@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.guards, y1.io via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.guards, econ_interp.shared.io via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 """Production scope, phase ordering and interrupted/resumed orchestration."""
 from pathlib import Path
@@ -8,11 +8,11 @@ import unittest
 from unittest.mock import patch
 import yaml
 
-from y1.config import load
-from y1.guards import Blocked
-from y1.io import write_json, read_json, write_parquet
-from y1.sweep import Sweep, jobs, execute, preflight, resolve_models
-from y1.joint import schedule_from_baseline
+from econ_interp.shared.config import load
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import write_json, read_json, write_parquet
+from econ_interp.shared.sweep import Sweep, jobs, execute, preflight, resolve_models
+from econ_interp.shared.joint import schedule_from_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,8 +45,8 @@ class FullSweep(unittest.TestCase):
 
     def test_no_query_when_any_prerequisite_is_missing(self):
         with tempfile.TemporaryDirectory() as d, \
-                patch('y1.sweep.inspect', return_value={'gaps': [{'reason': 'missing final model'}]}), \
-                patch('y1.collection.execute') as collect:
+                patch('econ_interp.shared.sweep.inspect', return_value={'gaps': [{'reason': 'missing final model'}]}), \
+                patch('econ_interp.shared.collection.execute') as collect:
             with self.assertRaises(Blocked): execute(d, self.spec, 'pilot-inference')
             collect.assert_not_called()
 
@@ -79,9 +79,9 @@ class FullSweep(unittest.TestCase):
                     'status': 'PASS', 'identity': run.output_path, 'results_sha256': {'scores.parquet': 'fixed'},
                     'seconds': len(calls)})
                 return {'status': 'PASS'}
-            with patch('y1.sweep.inspect', return_value={'gaps': []}), \
-                    patch('y1.joint.schedule_from_baseline', return_value={'fixture': True}), \
-                    patch('y1.collection.execute', side_effect=collect):
+            with patch('econ_interp.shared.sweep.inspect', return_value={'gaps': []}), \
+                    patch('econ_interp.shared.joint.schedule_from_baseline', return_value={'fixture': True}), \
+                    patch('econ_interp.shared.collection.execute', side_effect=collect):
                 result = execute(root, self.spec, 'pilot-inference')
                 self.assertEqual(result['jobs'], 12)
                 self.assertEqual(len(calls), 24)
@@ -98,8 +98,8 @@ class FullSweep(unittest.TestCase):
     def test_failure_never_skips_a_model_and_continues(self):
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
-            with patch('y1.sweep.inspect', return_value={'gaps': []}), \
-                    patch('y1.collection.execute', side_effect=RuntimeError('target failed')) as collect:
+            with patch('econ_interp.shared.sweep.inspect', return_value={'gaps': []}), \
+                    patch('econ_interp.shared.collection.execute', side_effect=RuntimeError('target failed')) as collect:
                 with self.assertRaisesRegex(RuntimeError, 'target failed'):
                     execute(root, self.spec, 'pilot-inference')
                 self.assertEqual(collect.call_count, 1)
@@ -107,9 +107,9 @@ class FullSweep(unittest.TestCase):
     def test_preflight_does_not_collect_or_fabricate_joint_baselines(self):
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
-            with patch('y1.sweep.inspect', return_value={'gaps': []}), \
-                    patch('y1.collection.execute', return_value={'status': 'PASS'}) as collect, \
-                    patch('y1.joint.schedule_from_baseline') as schedule:
+            with patch('econ_interp.shared.sweep.inspect', return_value={'gaps': []}), \
+                    patch('econ_interp.shared.collection.execute', return_value={'status': 'PASS'}) as collect, \
+                    patch('econ_interp.shared.joint.schedule_from_baseline') as schedule:
                 result = preflight(root, self.spec, 'pilot-inference')
             self.assertEqual(result['status'], 'INDEPENDENT_PREFLIGHT_PASSED_JOINT_DEFERRED')
             self.assertEqual(len(result['checked']), 6)
@@ -125,9 +125,9 @@ class FullSweep(unittest.TestCase):
             for job in jobs(root, self.spec, 'pilot-inference'):
                 if job['condition'] == 'independent':
                     write_json(root/job['run'].output_path/'complete.json', {'fixture': True})
-            with patch('y1.sweep.inspect', return_value={'gaps': []}), \
-                    patch('y1.collection.execute', return_value={'status': 'PASS'}) as collect, \
-                    patch('y1.joint.schedule_from_baseline', return_value={'fixture': True}) as schedule:
+            with patch('econ_interp.shared.sweep.inspect', return_value={'gaps': []}), \
+                    patch('econ_interp.shared.collection.execute', return_value={'status': 'PASS'}) as collect, \
+                    patch('econ_interp.shared.joint.schedule_from_baseline', return_value={'fixture': True}) as schedule:
                 result = preflight(root, self.spec, 'pilot-inference')
             self.assertEqual(result['status'], 'PHASE_PREFLIGHT_PASSED')
             self.assertEqual(collect.call_count, 12)
@@ -137,16 +137,16 @@ class FullSweep(unittest.TestCase):
     def test_preflight_failure_stops_before_next_model(self):
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
-            with patch('y1.sweep.inspect', return_value={'gaps': []}), \
-                    patch('y1.collection.execute', return_value={'status': 'FAILED'}) as collect:
+            with patch('econ_interp.shared.sweep.inspect', return_value={'gaps': []}), \
+                    patch('econ_interp.shared.collection.execute', return_value={'status': 'FAILED'}) as collect:
                 with self.assertRaises(Blocked): preflight(root, self.spec, 'pilot-inference')
                 self.assertEqual(collect.call_count, 1)
 
     def test_production_refuses_failed_preflight_without_collecting(self):
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
-            with patch('y1.sweep.inspect', return_value={'gaps': []}), \
-                    patch('y1.collection.execute', return_value={'status': 'FAILED'}) as collect:
+            with patch('econ_interp.shared.sweep.inspect', return_value={'gaps': []}), \
+                    patch('econ_interp.shared.collection.execute', return_value={'status': 'FAILED'}) as collect:
                 with self.assertRaises(Blocked): execute(root, self.spec, 'pilot-inference')
                 self.assertEqual(collect.call_count, 1)
                 self.assertTrue(collect.call_args.kwargs['preflight'])
@@ -156,7 +156,7 @@ class FullSweep(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
             original = {m.id: (root/m.model_config_path).read_bytes() for m in self.spec.models}
-            with patch('y1.sweep.verify_sources'), patch('y1.sweep.frozen', return_value=False), \
+            with patch('econ_interp.shared.sweep.verify_sources'), patch('econ_interp.shared.sweep.frozen', return_value=False), \
                     patch('huggingface_hub.HfApi.model_info', return_value=SimpleNamespace(sha='a'*40)), \
                     patch('transformers.AutoConfig.from_pretrained'), \
                     patch('transformers.AutoTokenizer.from_pretrained', side_effect=TypeError('missing tokenizer file')):

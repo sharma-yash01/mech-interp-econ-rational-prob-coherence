@@ -9,10 +9,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from y1.checkpoint import (Objects, Ownership, Checkpoints, restore, source_digest,
+from econ_interp.shared.checkpoint import (Objects, Ownership, Checkpoints, restore, source_digest,
                            validate_frontier, sqlite_backup, read_checkpoint)
-from y1.config import CheckpointConfig, RunConfig
-from y1.io import write_json, read_json, RecordStore, digest, file_hash
+from econ_interp.shared.config import CheckpointConfig, RunConfig
+from econ_interp.shared.io import write_json, read_json, RecordStore, digest, file_hash
 
 
 def fixture(base):
@@ -21,8 +21,8 @@ def fixture(base):
     (root/'requirements.lock').write_text('fixture==1\n')
     # Exercise the real launch/dependency contract with synthetic inputs. These
     # files are deliberately not accepted study designs or runnable models.
-    from y1.sweep import Sweep
-    from y1.checkpoint_contract import bind_launch, launch_arguments
+    from econ_interp.shared.sweep import Sweep
+    from econ_interp.shared.checkpoint_contract import bind_launch, launch_arguments
     run = RunConfig(schema_version=1, phase='pilot-inference', capture='off',
         model_config_path='config/models/fixture-0.yaml', stimuli_path='artifacts/design',
         output_path='artifacts/job', batch_size=1, candidate_batch_size=1,
@@ -81,7 +81,7 @@ def fixture(base):
 
 class CheckpointTests(unittest.TestCase):
     def test_missing_launch_contract_still_blocks_publication(self):
-        from y1.checkpoint_contract import CONTRACT
+        from econ_interp.shared.checkpoint_contract import CONTRACT
         with tempfile.TemporaryDirectory() as tmp:
             root, cfg, owner = fixture(Path(tmp))
             (root/CONTRACT).unlink()
@@ -206,7 +206,7 @@ class VersionedClient:
 class S3CheckpointTests(unittest.TestCase):
     def test_s3_only_restore_and_cas_lost_response(self):
         from test_storage import policy
-        from y1.storage_async import SDK
+        from econ_interp.shared.storage_async import SDK
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root,cfg,unused=fixture(base)
             client=VersionedClient();sdk=SDK(policy('s3'),client)
@@ -226,7 +226,7 @@ class S3CheckpointTests(unittest.TestCase):
 
     def test_version_mismatch_is_integrity_error(self):
         from test_storage import policy
-        from y1.storage_async import SDK
+        from econ_interp.shared.storage_async import SDK
         with tempfile.TemporaryDirectory() as tmp:
             path=Path(tmp)/'value';path.write_bytes(b'capture');api=SDK(policy('s3'),VersionedClient())
             ref=api.put(path,'y1/private/object');ref['version_id']='nonexistent'
@@ -237,8 +237,8 @@ class LiveBarrierTests(unittest.TestCase):
     def test_enabled_writer_safe_point_and_epoch_fencing(self):
         import os
         import threading
-        from y1.checkpoint import bind_runtime, admission
-        import y1.checkpoint as recovery
+        from econ_interp.shared.checkpoint import bind_runtime, admission
+        import econ_interp.shared.checkpoint as recovery
         with tempfile.TemporaryDirectory() as tmp:
             root,cfg,owner=fixture(Path(tmp));cfg_path=Path(tmp)/'controls.json';write_json(cfg_path,cfg.model_dump())
             write_json(root/'.recovery/owner-session.json',owner.value)
@@ -266,7 +266,7 @@ class LiveBarrierTests(unittest.TestCase):
     def test_joint_resume_after_removing_original_state_matches_reference(self):
         from types import SimpleNamespace
         from test_joint import fixtures,ChatTokenizer
-        from y1.joint import validate_schedule,collect_sequences
+        from econ_interp.shared.joint import validate_schedule,collect_sequences
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root,cfg,owner=fixture(base)
             records,raw=fixtures();raw['independent_baseline']='artifacts/job'
@@ -297,7 +297,7 @@ class LiveBarrierTests(unittest.TestCase):
 
 class FleetRecoveryTests(unittest.TestCase):
     def test_missing_host_uses_only_last_verified_frontier(self):
-        from y1.config import FLEET_DEFAULTS
+        from econ_interp.shared.config import FLEET_DEFAULTS
         import os
         with tempfile.TemporaryDirectory() as tmp:
             root,cfg,owner=fixture(Path(tmp))
@@ -308,17 +308,17 @@ class FleetRecoveryTests(unittest.TestCase):
             pointer=worker.checkpoint(local_only=True)['checkpoint']
             owner.update(cfg.lease_seconds,host_frontiers={'host-a':pointer})
             coordinator=Checkpoints(root,cfg.model_copy(update={'host_endpoints':{'host-a':'http://unavailable:9000'}}),owner=owner)
-            with patch.dict(os.environ,{FLEET_DEFAULTS['token_environment']:'fixture'}),patch('y1.fleet.Client.call',side_effect=OSError('outage')):
+            with patch.dict(os.environ,{FLEET_DEFAULTS['token_environment']:'fixture'}),patch('econ_interp.shared.fleet.Client.call',side_effect=OSError('outage')):
                 self.assertEqual(coordinator.host_frontiers(False),{'host-a':pointer})
                 with self.assertRaisesRegex(ValueError,'shutdown'):coordinator.host_frontiers(True)
             # Updates merge host entries to avoid losing concurrent registrations.
             # A new epoch with no host export history exercises the missing case.
             owner.release();owner.acquire(cfg.lease_seconds)
-            with patch.dict(os.environ,{FLEET_DEFAULTS['token_environment']:'fixture'}),patch('y1.fleet.Client.call',side_effect=OSError('outage')):
+            with patch.dict(os.environ,{FLEET_DEFAULTS['token_environment']:'fixture'}),patch('econ_interp.shared.fleet.Client.call',side_effect=OSError('outage')):
                 with self.assertRaisesRegex(ValueError,'no previously verified'):coordinator.host_frontiers(False)
 
     def test_plan_or_database_conflict_rejected(self):
-        from y1.checkpoint import validate_saved_plans
+        from econ_interp.shared.checkpoint import validate_saved_plans
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);db=sqlite3.connect(root/'tasks.sqlite');db.close()
             with self.assertRaisesRegex(ValueError,'no saved plan'):validate_saved_plans(root,'pilot-inference')
@@ -341,7 +341,7 @@ class RecoveryIntegrityTests(unittest.TestCase):
             self.assertEqual(owner.read()[0]['latest'],first['checkpoint'])
 
     def test_traversal_manifest_never_publishes_destination(self):
-        from y1.io import canonical
+        from econ_interp.shared.io import canonical
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root,cfg,owner=fixture(base);service=Checkpoints(root,cfg,owner=owner);result=service.checkpoint()
             objects,manifest,pointer=read_checkpoint(result['checkpoint'],cfg)
@@ -362,7 +362,7 @@ class RecoveryIntegrityTests(unittest.TestCase):
             self.assertEqual(subsequent['status'],'CHECKPOINT_COMMITTED')
 
     def test_legacy_storage_metadata_is_unchanged_when_ledger_relocates(self):
-        from y1.checkpoint import operational_path
+        from econ_interp.shared.checkpoint import operational_path
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root,cfg,owner=fixture(base)
             archive=root/'artifacts/archive';archive.mkdir();write_json(archive/'storage.json',{'async_ledger':str(root/'artifacts/upload.sqlite')})
@@ -376,7 +376,7 @@ class RecoveryIntegrityTests(unittest.TestCase):
 class ShutdownTests(unittest.TestCase):
     def test_stop_marker_fences_other_process_binding(self):
         import os
-        import y1.checkpoint as recovery
+        import econ_interp.shared.checkpoint as recovery
         with tempfile.TemporaryDirectory() as tmp:
             root,cfg,owner=fixture(Path(tmp));config=Path(tmp)/'cfg.json';write_json(config,cfg.model_dump())
             write_json(root/'.recovery/owner-session.json',owner.value)
@@ -392,7 +392,7 @@ class ShutdownTests(unittest.TestCase):
 
     def test_restore_is_independent_of_exported_runtime_environment(self):
         import os
-        import y1.checkpoint as recovery
+        import econ_interp.shared.checkpoint as recovery
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp);root,cfg,owner=fixture(base);result=Checkpoints(root,cfg,owner=owner).checkpoint();owner.release()
             config=base/'cfg.json';write_json(config,cfg.model_dump())

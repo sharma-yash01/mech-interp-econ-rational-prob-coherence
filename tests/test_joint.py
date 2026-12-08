@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.io, y1.joint via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.io, econ_interp.shared.joint via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 import unittest
 import tempfile
@@ -8,12 +8,12 @@ from unittest.mock import patch
 from contextlib import redirect_stdout
 from io import StringIO
 from support import ByteTokenizer
-from y1.config import RunConfig
+from econ_interp.shared.config import RunConfig
 from test_local_collection import run_settings
-from y1.io import RecordStore,read_json,write_json,digest
-from y1.joint import validate_schedule,collect_sequences
-from y1.response_protocol import PROTOCOL
-from y1.guards import Blocked
+from econ_interp.shared.io import RecordStore,read_json,write_json,digest
+from econ_interp.shared.joint import validate_schedule,collect_sequences
+from econ_interp.shared.response_protocol import PROTOCOL
+from econ_interp.shared.guards import Blocked
 
 
 class ChatTokenizer(ByteTokenizer):
@@ -64,8 +64,8 @@ class Joint(unittest.TestCase):
 
     def roundtrip(self,capture):
         from transformers import Qwen2Config,Qwen2ForCausalLM
-        from y1.collection import execute
-        from y1.release import verify_joint_handoff
+        from econ_interp.shared.collection import execute
+        from econ_interp.shared.release import verify_joint_handoff
         records,raw=fixtures(); tokenizer=ChatTokenizer()
         cfg=Qwen2Config(vocab_size=256,hidden_size=16,intermediate_size=24,num_hidden_layers=2,num_attention_heads=2,num_key_value_heads=1,max_position_embeddings=512)
         cfg._attn_implementation='eager'; model=Qwen2ForCausalLM(cfg).eval().requires_grad_(False)
@@ -76,7 +76,7 @@ class Joint(unittest.TestCase):
             model_dump=lambda:{'revision':'a'*40,'name':'fixture'},label_sets={},verified_label_ids={})
         selection={'selected_prompt_ids':['p0','p1'],'units':{f'p{i}':{'split':'pilot'} for i in range(2)}}
         def inputs(root,run): return config,records,{'run':run.model_dump(exclude={'resume'}),'selection':selection,'stimuli_manifest':'c'*64}
-        with tempfile.TemporaryDirectory() as d,patch('y1.collection.inputs',side_effect=inputs),patch('y1.collection.load_tokenizer',return_value=tokenizer),patch('y1.collection.load_model',return_value=(model,tokenizer)),patch('y1.collection.inspect_runtime',return_value={'fixture':'cpu'}),redirect_stdout(StringIO()):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.collection.inputs',side_effect=inputs),patch('econ_interp.shared.collection.load_tokenizer',return_value=tokenizer),patch('econ_interp.shared.collection.load_model',return_value=(model,tokenizer)),patch('econ_interp.shared.collection.inspect_runtime',return_value={'fixture':'cpu'}),redirect_stdout(StringIO()):
             root=Path(d)
             self.assertEqual(execute(root,base,preflight=True)['status'],'PASS')
             execute(root,base)
@@ -85,7 +85,7 @@ class Joint(unittest.TestCase):
             if capture=='components': recording['components']=['residual','qkv','mlp','attention','heads','normalization']
             joint=RunConfig.model_validate({**settings,'capture':capture,'recording':recording,'output_path':'exploratory-joint','context_mode':'joint','sequence_manifest':'sequence.json'})
             self.assertEqual(execute(root,joint,preflight=True)['status'],'PASS')
-            with patch('y1.joint.score',side_effect=KeyboardInterrupt('fixture interruption')):
+            with patch('econ_interp.shared.joint.score',side_effect=KeyboardInterrupt('fixture interruption')):
                 with self.assertRaises(KeyboardInterrupt): execute(root,joint)
             self.assertEqual(read_json(root/joint.output_path/'progress.json')['completed'],1)
             self.assertFalse((root/joint.output_path/'complete.json').exists())
@@ -93,6 +93,6 @@ class Joint(unittest.TestCase):
             self.assertEqual(execute(root,joint)['prompt_count'],2)
             self.assertEqual(verify_joint_handoff(root/joint.output_path)['status'],'SEMANTICALLY_VERIFIED')
             if capture!='off':
-                from y1.io import read_parquet
+                from econ_interp.shared.io import read_parquet
                 captured=list(read_parquet(root/joint.output_path/'scores_exploratory.parquet'))
                 self.assertTrue(all(len(row['archive_records'])==3 for row in captured))

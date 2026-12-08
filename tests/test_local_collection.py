@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.collection, y1.cache.estimate via scripts/validate_local.py
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.collection, econ_interp.shared.cache.estimate via scripts/validate_local.py
 # and unittest discovery; checks this part of the experiment before target acceptance.
 """User-run regressions; no downloads or study-model observations."""
 from contextlib import redirect_stdout
@@ -11,15 +11,15 @@ from unittest.mock import patch
 
 import torch
 from support import TinyModel, ByteTokenizer, fixture_config, merging_label_tokenizer
-from y1.config import RunConfig
-from y1.collection import execute, implementation_blockers, selected_response
-from y1.cache.estimate import estimate
-from y1.guards import archive_permission, Blocked
-from y1.io import read_json
-from y1.readout.choice import batch_score
-from y1.stimuli.generate import generate
-from y1.stimuli.subset import select_units
-from y1.stimuli.templates import variants
+from econ_interp.shared.config import RunConfig
+from econ_interp.shared.collection import execute, implementation_blockers, selected_response
+from econ_interp.shared.cache.estimate import estimate
+from econ_interp.shared.guards import archive_permission, Blocked
+from econ_interp.shared.io import read_json
+from econ_interp.shared.readout.choice import batch_score
+from econ_interp.stage0.stimuli.generate import generate
+from econ_interp.stage0.stimuli.subset import select_units
+from econ_interp.shared.templates import variants
 
 
 def run_settings():
@@ -96,10 +96,10 @@ class LocalCollection(unittest.TestCase):
                 (InvalidCandidate(),[],["10"],"exact continuation")):
             record={"body":"Example\nAnswer:","spans":{},"labels":labels,"candidates":candidates}
             with self.subTest(error=error), tempfile.TemporaryDirectory() as directory, \
-                    patch("y1.collection.inputs",return_value=(config,[record],{"fixture":True})), \
-                    patch("y1.collection.inspect_runtime",return_value={"fixture":"cpu"}), \
-                    patch("y1.collection.load_tokenizer",return_value=tokenizer), \
-                    patch("y1.collection.load_model") as loader:
+                    patch("econ_interp.shared.collection.inputs",return_value=(config,[record],{"fixture":True})), \
+                    patch("econ_interp.shared.collection.inspect_runtime",return_value={"fixture":"cpu"}), \
+                    patch("econ_interp.shared.collection.load_tokenizer",return_value=tokenizer), \
+                    patch("econ_interp.shared.collection.load_model") as loader:
                 run=RunConfig.model_validate(run_settings())
                 with self.assertRaisesRegex(ValueError,error):
                     execute(directory,run,preflight=True)
@@ -124,11 +124,11 @@ class LocalCollection(unittest.TestCase):
             model_dump=lambda:{"revision":"a"*40,"name":"fixture"})
         identity={"run":run.model_dump(exclude={"resume"}),"selection":selection,"fixture":True,"stimuli_manifest":"c"*64}
         with tempfile.TemporaryDirectory() as directory, \
-                patch("y1.collection.inputs",return_value=(config,records,identity)), \
-                patch("y1.collection.inspect_runtime",return_value={"fixture":"cpu"}), \
-                patch("y1.collection.load_tokenizer",return_value=tokenizer), \
-                patch("y1.collection.load_model",return_value=(model,tokenizer)), \
-                patch("y1.collection.validate_labels"), redirect_stdout(StringIO()):
+                patch("econ_interp.shared.collection.inputs",return_value=(config,records,identity)), \
+                patch("econ_interp.shared.collection.inspect_runtime",return_value={"fixture":"cpu"}), \
+                patch("econ_interp.shared.collection.load_tokenizer",return_value=tokenizer), \
+                patch("econ_interp.shared.collection.load_model",return_value=(model,tokenizer)), \
+                patch("econ_interp.shared.collection.validate_labels"), redirect_stdout(StringIO()):
             root=Path(directory)
             self.assertEqual(execute(root,run,preflight=True)["status"],"PASS")
             calls=0
@@ -137,7 +137,7 @@ class LocalCollection(unittest.TestCase):
                 calls+=1
                 if calls==2: raise KeyboardInterrupt("fixture interruption")
                 return batch_score(*args,**kwargs)
-            with patch("y1.collection.batch_score",side_effect=interrupt):
+            with patch("econ_interp.shared.collection.batch_score",side_effect=interrupt):
                 with self.assertRaises(KeyboardInterrupt):execute(root,run)
             out=root/run.output_path
             self.assertFalse((out/"complete.json").exists())

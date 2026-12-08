@@ -1,9 +1,9 @@
-# Wiring: Exercises y1.adaptive, y1.io via scripts/validate_local.py and unittest discovery;
+# Wiring: Exercises econ_interp.shared.adaptive, econ_interp.shared.io via scripts/validate_local.py and unittest discovery;
 # checks this part of the experiment before target acceptance.
 import unittest
 import tempfile
-from y1.adaptive import SearchConfig,search
-from y1.io import RecordStore
+from econ_interp.shared.adaptive import SearchConfig,search
+from econ_interp.shared.io import RecordStore
 
 
 class Adaptive(unittest.TestCase):

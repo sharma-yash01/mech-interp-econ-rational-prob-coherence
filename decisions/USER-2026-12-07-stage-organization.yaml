@@ -1,0 +1,20 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-07'
+source: explicit user request and clarification in this workspace on 2026-12-07
+checkpoint_approval: false
+status: organization_requested_execution_design_pending
+instructions:
+  organization: Organize the existing package by stage and shared infrastructure; preserve stage-based execution.
+  documentation: Maintain the split in top-level context and plans; consolidate completion gaps in plans/v2.5-plan.md.
+  h100_limit:
+    maximum_batch_jobs: 2
+    meaning: two fixed batch jobs, not extended allocation sessions
+    interruption: brief interruptions possible; prolonged GPU holding unavailable
+    requirement: automate processing of corresponding data and plan required live interpretability measurements within these jobs
+    wall_time_gpu_count_and_review_timeout: unresolved
+unchanged:
+  - Scientific gates, protected test restrictions and signed HUMAN decisions
+  - No cloud launch or scientific execution authorized by directory organization
+  - Future-stage implementation timing requires explicit reconciliation before building a full job-2 controller
+  - No automatic approval, third job or prolonged GPU reservation assumed

@@ -6,8 +6,8 @@ import unittest
 from unittest.mock import patch
 import torch
 from test_storage import policy,MemoryS3
-from y1.storage_async import AsyncObjectWriter,UploadService,UploadLedger,SDK
-from y1.io import read_json,file_hash
+from econ_interp.shared.storage_async import AsyncObjectWriter,UploadService,UploadLedger,SDK
+from econ_interp.shared.io import read_json,file_hash
 
 
 class AsyncStorage(unittest.TestCase):
@@ -15,8 +15,8 @@ class AsyncStorage(unittest.TestCase):
 
     def test_pooled_transport_checks_private_access_before_any_export(self):
         from unittest.mock import MagicMock
-        from y1.storage_async import transport,_CLIENTS
-        with patch.dict(_CLIENTS,{},clear=True),patch('y1.storage_async.SDK') as factory:
+        from econ_interp.shared.storage_async import transport,_CLIENTS
+        with patch.dict(_CLIENTS,{},clear=True),patch('econ_interp.shared.storage_async.SDK') as factory:
             client=MagicMock();factory.return_value=client
             self.assertIs(transport(policy('s3')),client)
             self.assertIs(transport(policy('s3')),client)
@@ -48,7 +48,7 @@ class AsyncStorage(unittest.TestCase):
             ref=writer.tensor(torch.arange(3));service=UploadService(writer.ledger,MemoryS3)
             MemoryS3.fail=True
             experimental_rng = random.getstate()
-            with patch('y1.storage_async.random.SystemRandom.uniform',return_value=0):
+            with patch('econ_interp.shared.storage_async.random.SystemRandom.uniform',return_value=0):
                 service.step('upload')
             self.assertEqual(random.getstate(), experimental_rng)
             self.assertTrue((archive/ref['file']).exists())
@@ -119,12 +119,12 @@ class AsyncStorage(unittest.TestCase):
             service.step('upload');service.step('verify')
             self.assertEqual(writer.ledger.status()['status'],'REMOTE_VERIFIED')
             self.assertFalse((archive/ref['file']).exists())
-            from y1.storage import materialized_object
-            with patch('y1.storage_async.transport',return_value=api),materialized_object(archive,ref) as path:
+            from econ_interp.shared.storage import materialized_object
+            with patch('econ_interp.shared.storage_async.transport',return_value=api),materialized_object(archive,ref) as path:
                 self.assertEqual(file_hash(path),ref['sha256'])
 
     def test_payload_requests_leave_capacity_for_completion(self):
-        from y1.config import UPLOAD_DEFAULTS
+        from econ_interp.shared.config import UPLOAD_DEFAULTS
         with tempfile.TemporaryDirectory() as d,patch.dict(UPLOAD_DEFAULTS,{'maximum_host_requests':2,'reserved_completion_requests':1}):
             ledger=UploadLedger(Path(d)/'uploads.sqlite')
             self.assertTrue(ledger.acquire_io('payload','payload'))
@@ -135,8 +135,8 @@ class AsyncStorage(unittest.TestCase):
 
     def test_remote_artifact_exchange_across_roots_and_concurrent_imports(self):
         from concurrent.futures import ThreadPoolExecutor
-        from y1.fleet import export_files,import_files
-        with tempfile.TemporaryDirectory() as a,tempfile.TemporaryDirectory() as b,patch('y1.storage_async.transport',side_effect=MemoryS3):
+        from econ_interp.shared.fleet import export_files,import_files
+        with tempfile.TemporaryDirectory() as a,tempfile.TemporaryDirectory() as b,patch('econ_interp.shared.storage_async.transport',side_effect=MemoryS3):
             root=Path(a);(root/'records').mkdir();(root/'records/index.json').write_text('{"fixture":true}')
             (root/'scores.bin').write_bytes(b'x'*40000)
             bundle=export_files(root,['records/index.json','scores.bin'],policy('s3'),'fixture')

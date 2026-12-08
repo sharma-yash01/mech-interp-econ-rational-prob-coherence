@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.diagnostics, y1.guards via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.diagnostics, econ_interp.shared.guards via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 """Offline synthetic apparatus tests; no checkpoint downloads or study inference."""
 import argparse
@@ -15,16 +15,16 @@ import torch
 
 from support import ByteTokenizer, TinyModel, fixture_config
 from test_local_collection import run_settings
-from y1.config import RunConfig, add_collection_arguments
-from y1.diagnostics import execute, from_arguments, prepare, select_prompts
-from y1.guards import Blocked
-from y1.io import RecordStore, digest, read_json, write_json
-from y1.models.adapters import tokenize
-from y1.readout.choice import batch_score, next_token_logits, vocabulary_diagnostic
-from y1.readout.teacher_forced import encode_candidates, score
-from y1.stimuli.generate import generate
-from y1.stimuli.subset import select_units
-from y1.stimuli.templates import variants
+from econ_interp.shared.config import RunConfig, add_collection_arguments
+from econ_interp.shared.diagnostics import execute, from_arguments, prepare, select_prompts
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import RecordStore, digest, read_json, write_json
+from econ_interp.shared.models.adapters import tokenize
+from econ_interp.shared.readout.choice import batch_score, next_token_logits, vocabulary_diagnostic
+from econ_interp.shared.readout.teacher_forced import encode_candidates, score
+from econ_interp.stage0.stimuli.generate import generate
+from econ_interp.stage0.stimuli.subset import select_units
+from econ_interp.shared.templates import variants
 
 
 def fixture(root, *, chat_template="base", tokenizer=None):
@@ -92,7 +92,7 @@ class NextTokenDiagnostic(unittest.TestCase):
 
     def test_independent_audit_catches_shared_production_error(self):
         logits=torch.arange(128,dtype=torch.float32)
-        with patch("y1.readout.choice.summarize",return_value={"valid_label_mass":1.0,"conditional_probabilities":[0.5,0.5]}):
+        with patch("econ_interp.shared.readout.choice.summarize",return_value={"valid_label_mass":1.0,"conditional_probabilities":[0.5,0.5]}):
             result=vocabulary_diagnostic(logits,ByteTokenizer(),[65,66],[],10,atol=1e-5,rtol=1e-5)
         self.assertFalse(result["normalization_audit"]["mass_agrees"])
 
@@ -140,7 +140,7 @@ class NextTokenDiagnostic(unittest.TestCase):
                 from_arguments(parser.parse_args(base+override))
         with redirect_stdout(StringIO()),patch("sys.stderr",StringIO()),self.assertRaises(SystemExit):
             parser.parse_args(base+["--preflight"])
-        with patch("y1.diagnostics.execute",return_value={}) as run:
+        with patch("econ_interp.shared.diagnostics.execute",return_value={}) as run:
             from_arguments(parser.parse_args(base+["--diagnostic-plan-only"]))
             self.assertTrue(run.call_args.kwargs["plan_only"])
             self.assertEqual(run.call_args.kwargs["top_k"],10)
@@ -150,10 +150,10 @@ class NextTokenDiagnostic(unittest.TestCase):
             root=Path(directory)
             reference,config,records,selection,model,tok,inputs=fixture(root)
             original={str(p.relative_to(reference)):p.read_bytes() for p in reference.rglob("*") if p.is_file()}
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            stack.enter_context(patch("y1.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}))
-            tokenizer_loader=stack.enter_context(patch("y1.diagnostics.load_tokenizer",return_value=tok))
-            loader=stack.enter_context(patch("y1.diagnostics.load_model",return_value=(model,tok)))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}))
+            tokenizer_loader=stack.enter_context(patch("econ_interp.shared.diagnostics.load_tokenizer",return_value=tok))
+            loader=stack.enter_context(patch("econ_interp.shared.diagnostics.load_model",return_value=(model,tok)))
             stack.enter_context(redirect_stdout(StringIO()))
             out=root/"exploratory-result"
             preview=execute(root,reference,out,plan_only=True)
@@ -181,14 +181,14 @@ class NextTokenDiagnostic(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
             root=Path(directory)
             reference,config,records,selection,model,tok,current_inputs=fixture(root)
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=current_inputs))
-            stack.enter_context(patch("y1.diagnostics.load_tokenizer",return_value=tok))
-            loader=stack.enter_context(patch("y1.diagnostics.load_model"))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=current_inputs))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.load_tokenizer",return_value=tok))
+            loader=stack.enter_context(patch("econ_interp.shared.diagnostics.load_model"))
             stack.enter_context(redirect_stdout(StringIO()))
-            with patch("y1.diagnostics.inspect_runtime",return_value={"fixture":"changed"}):
+            with patch("econ_interp.shared.diagnostics.inspect_runtime",return_value={"fixture":"changed"}):
                 with self.assertRaisesRegex(Blocked,"Runtime differs"):
                     execute(root,reference,root/"exploratory-runtime")
-            with patch("y1.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}),patch("y1.diagnostics.tokenize",return_value={"text":"changed"}):
+            with patch("econ_interp.shared.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}),patch("econ_interp.shared.diagnostics.tokenize",return_value={"text":"changed"}):
                 # First selected prompt is a choice, so candidates stay empty.
                 with self.assertRaisesRegex(Blocked,"Retokenized"):
                     execute(root,reference,root/"exploratory-tokens")
@@ -199,7 +199,7 @@ class NextTokenDiagnostic(unittest.TestCase):
             def changed_inputs(root,run):
                 c,r,i=current_inputs(root,run); i["dependency_lock_sha256"]="changed"
                 return c,r,i
-            with patch("y1.diagnostics.inputs",side_effect=changed_inputs),self.assertRaisesRegex(Blocked,"Reference changed"):
+            with patch("econ_interp.shared.diagnostics.inputs",side_effect=changed_inputs),self.assertRaisesRegex(Blocked,"Reference changed"):
                 prepare(root,reference,root/"exploratory-lock",10)
             self.assertFalse((root/"exploratory-lock").exists())
 
@@ -207,7 +207,7 @@ class NextTokenDiagnostic(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
             root=Path(directory)
             reference,config,records,selection,model,tok,inputs=fixture(root)
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
             selected,_=select_prompts(records,selection)
             p=reference/"records"/("exploratory-"+digest(selected[0]["id"])+".json")
             obj=read_json(p); obj["record"]["encoding"]["input_ids"][0]=7

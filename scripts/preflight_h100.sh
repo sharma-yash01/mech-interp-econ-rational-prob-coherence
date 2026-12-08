@@ -48,9 +48,9 @@ from pathlib import Path
 import importlib.metadata as metadata
 import platform
 import sys
-from y1.io import write_json
-from y1.runtime import inspect_runtime
-from y1.config import PARALLEL_DEPENDENCIES
+from econ_interp.shared.io import write_json
+from econ_interp.shared.runtime import inspect_runtime
+from econ_interp.shared.config import PARALLEL_DEPENDENCIES
 if platform.system() != 'Linux' or sys.prefix == sys.base_prefix:
     raise SystemExit('Use an isolated environment on Linux/NVIDIA')
 if 'include-system-site-packages = true' in (Path(sys.prefix)/'pyvenv.cfg').read_text().lower():

@@ -1,14 +1,14 @@
-# Wiring: Exercises y1.profile.datasets, y1.profile.choice_indices, y1.stimuli.profile_items via
+# Wiring: Exercises econ_interp.stage0.profile.datasets, econ_interp.stage0.profile.choice_indices, econ_interp.stage0.stimuli.profile_items via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 import unittest
 import numpy as np
-from y1.profile.datasets import payload, distribution
-from y1.profile.choice_indices import weak_transitivity, regularity, sampled_index
-from y1.stimuli.profile_items import grid
-from y1.stimuli.templates import render
-from y1.config import Template
-from y1.stimuli.lotteries import Lottery as L
+from econ_interp.stage0.profile.datasets import payload, distribution
+from econ_interp.stage0.profile.choice_indices import weak_transitivity, regularity, sampled_index
+from econ_interp.shared.profile_grid import grid
+from econ_interp.shared.templates import render
+from econ_interp.shared.config import Template
+from econ_interp.shared.lotteries import Lottery as L
 
 
 class ProfileContracts(unittest.TestCase):

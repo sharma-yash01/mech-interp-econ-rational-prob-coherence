@@ -17,7 +17,7 @@ script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 Y1_ROOT=$(cd -- "${Y1_ROOT:-$script_dir/..}" && pwd)
 cd "$Y1_ROOT"
 [[ $(uname -s) == Linux ]] || { echo 'Bootstrap requires the allocated Linux/NVIDIA host.' >&2; exit 2; }
-[[ -f src/y1_mechanistic/path_patching.py && -f config/contracts/proposal.md && -f PLAN.md ]] || {
+[[ -f src/econ_mechanistic/shared/path_patching.py && -f config/contracts/proposal.md && -f PLAN.md ]] || {
     echo 'Incomplete standalone package: missing bundled code or contract snapshots.' >&2; exit 2;
 }
 Y1_VENV=${Y1_VENV:-$Y1_ROOT/.venv}
@@ -58,7 +58,7 @@ fi
 "$py" -m pip install --no-deps -e "$Y1_ROOT"
 "$py" - <<'PY'
 import subprocess,sys
-from y1.config import PARALLEL_DEPENDENCIES
+from econ_interp.shared.config import PARALLEL_DEPENDENCIES
 subprocess.check_call([sys.executable,'-m','pip','install',*[f'{k}=={v}' for k,v in PARALLEL_DEPENDENCIES.items()]])
 PY
 "$py" -m pip check
@@ -66,11 +66,11 @@ if [[ -f release-manifest.json ]]; then
     "$py" scripts/release.py verify-bundle --root .
 fi
 "$py" - <<'PY'
-from y1.guards import verify_sources
+from econ_interp.shared.guards import verify_sources
 verify_sources('.')
 PY
 "$py" - <<'PY'
-from y1.runtime import inspect_runtime
+from econ_interp.shared.runtime import inspect_runtime
 print(inspect_runtime('cuda:0', 'bfloat16'))
 PY
 if [[ ! -f "$lock" ]]; then

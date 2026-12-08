@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.behavior.data, y1.collection, y1.config via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.stage0.behavior.data, econ_interp.shared.collection, econ_interp.shared.config via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 """Main-path protocol integration: actual inputs, preflight, capture and exports."""
 from contextlib import ExitStack, redirect_stdout
@@ -14,13 +14,13 @@ import yaml
 from support import TinyModel, fixture_config
 from test_empty_assistant_diagnostic import ChatTokenizer
 from test_local_collection import run_settings
-from y1.behavior.data import join
-from y1.collection import execute, inputs
-from y1.config import RunConfig
-from y1.guards import Blocked
-from y1.io import digest, read_json, read_parquet, write_json, write_parquet
-from y1.response_protocol import PROTOCOL, transform_prompt
-from y1.stimuli.generate import build
+from econ_interp.stage0.behavior.data import join
+from econ_interp.shared.collection import execute, inputs
+from econ_interp.shared.config import RunConfig
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import digest, read_json, read_parquet, write_json, write_parquet
+from econ_interp.shared.response_protocol import PROTOCOL, transform_prompt
+from econ_interp.stage0.stimuli.generate import build
 
 
 def fixture(root, *, capture="off"):
@@ -87,9 +87,9 @@ class ResponseProtocol(unittest.TestCase):
         for capture in ("off","residual"):
             with self.subTest(capture=capture),tempfile.TemporaryDirectory() as d,ExitStack() as stack:
                 root=Path(d);run,model,tok=fixture(root,capture=capture)
-                stack.enter_context(patch("y1.collection.inspect_runtime",return_value={"fixture":"cpu"}))
-                stack.enter_context(patch("y1.collection.load_tokenizer",return_value=tok))
-                stack.enter_context(patch("y1.collection.load_model",return_value=(model,tok)))
+                stack.enter_context(patch("econ_interp.shared.collection.inspect_runtime",return_value={"fixture":"cpu"}))
+                stack.enter_context(patch("econ_interp.shared.collection.load_tokenizer",return_value=tok))
+                stack.enter_context(patch("econ_interp.shared.collection.load_model",return_value=(model,tok)))
                 stack.enter_context(redirect_stdout(StringIO()))
                 self.assertEqual(execute(root,run,preflight=True)["status"],"PASS")
                 result=execute(root,run)
@@ -126,9 +126,9 @@ class ResponseProtocol(unittest.TestCase):
                 return [85,85] if text=="U" else super().encode(text,**kwargs)
         with tempfile.TemporaryDirectory() as d,ExitStack() as stack:
             root=Path(d);run,_,_=fixture(root)
-            stack.enter_context(patch("y1.collection.inspect_runtime",return_value={"fixture":"cpu"}))
-            stack.enter_context(patch("y1.collection.load_tokenizer",return_value=SplitCode()))
-            loader=stack.enter_context(patch("y1.collection.load_model"))
+            stack.enter_context(patch("econ_interp.shared.collection.inspect_runtime",return_value={"fixture":"cpu"}))
+            stack.enter_context(patch("econ_interp.shared.collection.load_tokenizer",return_value=SplitCode()))
+            loader=stack.enter_context(patch("econ_interp.shared.collection.load_model"))
             with self.assertRaisesRegex(ValueError,"exact continuation|exactly one token"):
                 execute(root,run,preflight=True)
             loader.assert_not_called()
@@ -136,9 +136,9 @@ class ResponseProtocol(unittest.TestCase):
     def test_behavior_join_reconstructs_protocol_and_rejects_wrong_prompt(self):
         with tempfile.TemporaryDirectory() as d,ExitStack() as stack:
             root=Path(d);run,model,tok=fixture(root)
-            stack.enter_context(patch("y1.collection.inspect_runtime",return_value={"fixture":"cpu"}))
-            stack.enter_context(patch("y1.collection.load_tokenizer",return_value=tok))
-            stack.enter_context(patch("y1.collection.load_model",return_value=(model,tok)))
+            stack.enter_context(patch("econ_interp.shared.collection.inspect_runtime",return_value={"fixture":"cpu"}))
+            stack.enter_context(patch("econ_interp.shared.collection.load_tokenizer",return_value=tok))
+            stack.enter_context(patch("econ_interp.shared.collection.load_model",return_value=(model,tok)))
             stack.enter_context(redirect_stdout(StringIO()))
             execute(root,run,preflight=True);execute(root,run)
             out=root/run.output_path

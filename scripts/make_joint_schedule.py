@@ -1,10 +1,10 @@
-# Wiring: Uses y1.joint to turn a completed independent baseline and explicit history policy
+# Wiring: Uses econ_interp.shared.joint to turn a completed independent baseline and explicit history policy
 # into a joint sequence manifest.
 """Explicit operator-declared sequence construction from a completed baseline."""
 import argparse
 from pathlib import Path
-from y1.io import read_json,write_json
-from y1.joint import schedule_from_baseline
+from econ_interp.shared.io import read_json,write_json
+from econ_interp.shared.joint import schedule_from_baseline
 p=argparse.ArgumentParser()
 p.add_argument('--baseline',type=Path,required=True)
 p.add_argument('--baseline-relative-path',required=True,help='Baseline directory relative to the execution package root')

@@ -1,0 +1,11 @@
+WARNING: The directory '/Users/yashaswisharma/Library/Caches/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing ./.
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: mech-interp-econ-rational-prob-coherence
+  Building wheel for mech-interp-econ-rational-prob-coherence (pyproject.toml): started
+  Building wheel for mech-interp-econ-rational-prob-coherence (pyproject.toml): finished with status 'done'
+  Created wheel for mech-interp-econ-rational-prob-coherence: filename=mech_interp_econ_rational_prob_coherence-0.1.0-py3-none-any.whl size=273990 sha256=9af430524ebcbafaa00a5a66baa9b17fde7cc76a4e01dbfa25346c8de6c1d39e
+  Stored in directory: /private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/pip-ephem-wheel-cache-lkwtyamk/wheels/aa/74/4f/2099b6f39f74550f3986f54eccb595e0621787910bb0fb43d3
+Successfully built mech-interp-econ-rational-prob-coherence
+Standalone release integrity, isolated source wheel build, and eight CLI help checks from /tmp passed

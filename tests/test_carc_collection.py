@@ -25,7 +25,7 @@ class CarcCollection(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)/'package'
         (self.root/'scripts').mkdir(parents=True)
-        for path in ('src/y1_mechanistic/path_patching.py', 'config/contracts/proposal.md', 'PLAN.md'):
+        for path in ('src/econ_mechanistic/shared/path_patching.py', 'config/contracts/proposal.md', 'PLAN.md'):
             target = self.root/path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.touch()

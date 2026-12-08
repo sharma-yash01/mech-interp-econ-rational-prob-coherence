@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.guards, y1.cli, y1.stage0 via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.guards, econ_interp.cli, econ_interp.stage0.runner via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 """Execution switches must stop work without substituting for input evidence."""
 from contextlib import redirect_stderr, redirect_stdout
@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from y1 import config
-from y1.guards import Blocked
+from econ_interp.shared import config
+from econ_interp.shared.guards import Blocked
 
 
 class ExecutionConfig(unittest.TestCase):
@@ -25,20 +25,20 @@ class ExecutionConfig(unittest.TestCase):
             config.require_step("not-a-step")
 
     def test_disabled_setup_does_not_dispatch(self):
-        from y1.cli import main
+        from econ_interp.cli import main
         with patch.dict(config.ENABLED_STEPS, {"setup": False}), \
                 patch("sys.argv", ["step00_setup.py"]), \
-                patch("y1.cli.setup") as setup, redirect_stderr(StringIO()):
+                patch("econ_interp.cli.setup") as setup, redirect_stderr(StringIO()):
             self.assertEqual(main("setup"), 2)
             setup.assert_not_called()
 
     def test_disabled_action_stops_even_dry_run_before_reading_inputs(self):
-        from y1.stage0 import main
+        from econ_interp.stage0.runner import main
         with tempfile.TemporaryDirectory() as directory:
             argv = ["step02_behavior.py", "--root", directory, "--action", "pilot-fit",
                     "--config", str(Path(directory)/"missing.yaml"), "--dry-run"]
             with patch.dict(config.ENABLED_STEPS, {"behavior.pilot-fit": False}), \
-                    patch("sys.argv", argv), patch("y1.stage0.verify_sources") as sources, \
+                    patch("sys.argv", argv), patch("econ_interp.stage0.runner.verify_sources") as sources, \
                     redirect_stderr(StringIO()), redirect_stdout(StringIO()):
                 self.assertEqual(main("behavior"), 2)
                 sources.assert_not_called()
@@ -46,9 +46,9 @@ class ExecutionConfig(unittest.TestCase):
             self.assertIn("disabled", report)
 
     def test_disabled_collection_does_not_read_inputs(self):
-        from y1.collection import execute
+        from econ_interp.shared.collection import execute
         with patch.dict(config.ENABLED_STEPS, {"collect.pilot-inference": False}), \
-                patch("y1.collection.inputs") as inputs:
+                patch("econ_interp.shared.collection.inputs") as inputs:
             with self.assertRaisesRegex(Blocked, "disabled"):
                 execute(".", SimpleNamespace(phase="pilot-inference"), dry_run=True)
             inputs.assert_not_called()
@@ -72,7 +72,7 @@ class ExecutionConfig(unittest.TestCase):
                 owned = config.stage0_requirements(root)
                 self.assertEqual(owned["scorer"]["implementation"], "study_owned")
                 self.assertFalse(owned["scorer"]["template_runtime_dependency"])
-                with patch("y1.profile.vendor.verify", return_value={"sha256": "fixture"}) as verify:
+                with patch("econ_interp.stage0.profile.vendor.verify", return_value={"sha256": "fixture"}) as verify:
                     result = config.stage0_requirements(root)
                     verify.assert_called_once_with(root.resolve())
                 self.assertEqual(result["scorer"]["sha256"], "fixture")

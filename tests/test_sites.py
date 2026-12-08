@@ -1,12 +1,12 @@
-# Wiring: Exercises y1.stimuli.generate, y1.stimuli.templates, y1.models.adapters via
+# Wiring: Exercises econ_interp.stage0.stimuli.generate, econ_interp.shared.templates, econ_interp.shared.models.adapters via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 from types import SimpleNamespace
 import unittest
 from support import ByteTokenizer,fixture_config
-from y1.stimuli.generate import generate
-from y1.stimuli.templates import variants
-from y1.models.adapters import tokenize
+from econ_interp.stage0.stimuli.generate import generate
+from econ_interp.shared.templates import variants
+from econ_interp.shared.models.adapters import tokenize
 
 
 class Sites(unittest.TestCase):

@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.models.adapters, y1.models.continuations, y1.readout.teacher_forced via
+# Wiring: Exercises econ_interp.shared.models.adapters, econ_interp.shared.models.continuations, econ_interp.shared.readout.teacher_forced via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 """Offline regressions for scoring and recording the same fixed-prefix tokens."""
@@ -7,10 +7,10 @@ from types import SimpleNamespace
 import unittest
 
 from support import ByteTokenizer, merging_label_tokenizer
-from y1.models.adapters import tokenize, wrap
-from y1.models.continuations import CONTINUATION_TOKENIZATION, encode_continuation
-from y1.readout.teacher_forced import encode_candidates
-from y1.recording import prepare_trajectories
+from econ_interp.shared.models.adapters import tokenize, wrap
+from econ_interp.shared.models.continuations import CONTINUATION_TOKENIZATION, encode_continuation
+from econ_interp.shared.readout.teacher_forced import encode_candidates
+from econ_interp.shared.recording import prepare_trajectories
 
 
 class Continuations(unittest.TestCase):

@@ -1,11 +1,11 @@
-# Wiring: Exercises y1.profile, y1.profile.vendor via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.stage0.profile, econ_interp.stage0.profile.vendor via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 import numpy as np
-from y1.profile import scorers as s
-from y1.profile.vendor import verify
+from econ_interp.stage0.profile import scorers as s
+from econ_interp.stage0.profile.vendor import verify
 
 
 class Scorers(unittest.TestCase):

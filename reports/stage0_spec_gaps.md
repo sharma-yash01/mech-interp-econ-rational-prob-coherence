@@ -1,3 +1,11 @@
+> December 7, 2026 audit: current completion gaps are consolidated in the authoring
+> workspace's `plans/v2.5-plan.md`. The table below is historical. In particular,
+> synthetic power-result validation exists but the production evidence producer
+> is missing; `cell2_filter.pair_tail_limit` is absent and blocks pair construction.
+> Full fit settings, DEF-17 prediction, MPI settings, later joint policies, GPU
+> acceptance and end-to-end batch orchestration remain open. Stage organization
+> adds no scientific acceptance or execution authorization.
+>
 > 2026-11-23 AI-design resolution: full Step 1a templates/families/coverage and
 > the pilot joint policy are populated under the user's explicit authorization.
 > See `../plans/STUDY_DESIGN.md` and current `reports/readiness/sweep-local.json`.

@@ -21,7 +21,7 @@ class LambdaLauncher(unittest.TestCase):
         base = Path(temp.name).resolve(); root = base/'package'; binaries = base/'bin'
         root.mkdir(); binaries.mkdir()
         interpreter = base/'test-python'; interpreter.symlink_to(sys.executable)
-        for name in ('src/y1/storage_filesystem.py','src/y1/storage_runtime.py',
+        for name in ('src/econ_interp/shared/storage_filesystem.py','src/econ_interp/shared/storage_runtime.py',
                      'scripts/step01a_build.py','scripts/step02_behavior.py','scripts/run_interruptible.py'):
             path = root/name; path.parent.mkdir(parents=True, exist_ok=True); path.touch()
         self.executable(root/'scripts/bootstrap_h100.sh', '''#!/bin/bash

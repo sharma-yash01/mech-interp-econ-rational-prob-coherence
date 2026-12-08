@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.components, y1.config, y1.storage via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.shared.components, econ_interp.shared.config, econ_interp.shared.storage via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 import unittest
 import tempfile
@@ -7,8 +7,8 @@ from pathlib import Path
 from contextlib import redirect_stdout
 from io import StringIO
 import torch
-from y1.components import ComponentSession,read_component
-from y1.config import RunConfig
+from econ_interp.shared.components import ComponentSession,read_component
+from econ_interp.shared.config import RunConfig
 from test_local_collection import run_settings
 
 
@@ -58,10 +58,10 @@ class Components(unittest.TestCase):
         from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Gemma2Config,Gemma2ForCausalLM
         from test_storage import policy,MemoryS3
         from unittest.mock import patch
-        from y1.storage import verify_object
+        from econ_interp.shared.storage import verify_object
         for arch,C,M in [('llama',LlamaConfig,LlamaForCausalLM),('qwen2',Qwen2Config,Qwen2ForCausalLM),('gemma2',Gemma2Config,Gemma2ForCausalLM)]:
             for dtype in ('float32','bfloat16'):
-                with self.subTest(arch=arch,dtype=dtype),tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('y1.storage.S3',MemoryS3):
+                with self.subTest(arch=arch,dtype=dtype),tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('econ_interp.shared.storage.S3',MemoryS3):
                     MemoryS3.objects={}; MemoryS3.calls=[]; MemoryS3.fail=False
                     cfg=C(vocab_size=32,hidden_size=16,intermediate_size=24,num_hidden_layers=2,num_attention_heads=2,num_key_value_heads=1,head_dim=8)
                     cfg._attn_implementation='eager'; model=M(cfg).to(getattr(torch,dtype)).eval().requires_grad_(False)

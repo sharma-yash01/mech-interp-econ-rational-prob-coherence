@@ -125,7 +125,7 @@ Each `DEF-n` is a default, not a proposal decision. All must be listed in the pr
 | DEF-21 | Probability and payoff grids are not specified | Probabilities: multiples of 5% in [5%, 95%]; fraction frame renders the reduced fraction (e.g. 35% as 7/20). Payoffs: integer dollars. Cents frame multiplies by 100 |
 | DEF-22 | Random-subspace construction | Orthonormal basis from QR of a Gaussian matrix in the residual basis, 50 per rank, seeds logged |
 | DEF-23 | Content-audit partial R² conditioning | Partial R² of cue on projection given a natural cubic spline (5 knots) of fitted utility, 5-fold clustered CV, on the held-out dissociation subset |
-| DEF-24 | Profile indices "reuse the thesis's shared scorer code" (`andrews_scorers.py`, RLVR Training project) | Vendor that file read-only into `src/y1/profile/andrews_scorers.py` with its commit hash. If unavailable, stop at HUMAN-0; do not reimplement silently |
+| DEF-24 | Profile indices "reuse the thesis's shared scorer code" (`andrews_scorers.py`, RLVR Training project) | Vendor that file read-only into `src/econ_interp/profile/andrews_scorers.py` with its commit hash. If unavailable, stop at HUMAN-0; do not reimplement silently |
 
 ### 1.3 Stale sources found (do not implement)
 
@@ -151,7 +151,7 @@ y1/
     models/{qwen2.5-7b-instruct,gemma-2-9b-it,llama-3.1-8b-instruct,qwen2.5-{1.5b,3b,14b}-instruct,...}.yaml
     stimuli.yaml               # grids, counts, seeds (Section 4)
     experiment/{stage0,stage1,stage2a,stage2b,stage3}.yaml
-  src/y1/
+  src/econ_interp/
     models/        adapters.py (load, chat template, label tokens, layer/head handles), registry.py
     stimuli/       lotteries.py, frames.py, templates.py, pairs.py, profile_items.py, confounds.py, splits.py
     readout/       choice.py (logit gap, valid-label mass), teacher_forced.py (grid scoring)
@@ -601,7 +601,7 @@ This plan executes Y1 only. It does not plan or run any Y3 experiment (context a
 | Site type, layer, selected rank, subspace weights (base model) | `prereg/winner.json`, `artifacts/<primary>/stage2a/das_winner.safetensors` |
 | Bottleneck battery as one config | `config/experiment/stage2a.yaml` runnable with `--model <yaml> --checkpoint <path>` |
 | Circuit (only if Stage 2b validates one) | `artifacts/<primary>/stage2b/circuit.json` |
-| Rationality-profile code and base scores | `src/y1/profile/`, `artifacts/<model>/stage0/profile.parquet` |
+| Rationality-profile code and base scores | `src/econ_interp/profile/`, `artifacts/<model>/stage0/profile.parquet` |
 
 Acceptance test: Step 14 runs on the replication family by changing only `config/` files. Any code change needed for Step 14 must be model-agnostic and must be re-run on the primary model's regression tests with identical results.
 

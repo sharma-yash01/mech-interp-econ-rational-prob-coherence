@@ -2,7 +2,7 @@
 # software checks from production study collection.
 from types import SimpleNamespace
 import torch
-from y1.config import StimuliConfig
+from econ_interp.shared.config import StimuliConfig
 
 
 class ByteTokenizer:

@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.io, y1.storage, y1.storage_estimate via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.shared.io, econ_interp.shared.storage, econ_interp.shared.storage_estimate via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 """Exact-consolidation and durable-store fault tests; no AWS or study inference."""
 import base64
@@ -9,8 +9,8 @@ import unittest
 from unittest.mock import patch
 import torch
 
-from y1.io import digest, file_hash, read_json, write_json
-from y1.storage import (StoragePolicy, ObjectWriter, S3, policy_from_env,
+from econ_interp.shared.io import digest, file_hash, read_json, write_json
+from econ_interp.shared.storage import (StoragePolicy, ObjectWriter, S3, policy_from_env,
                         materialized_object, verify_object, single_writer, storage_budget)
 
 
@@ -71,7 +71,7 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(writer.stats['objects_reused'],1)
 
     def test_eviction_remote_read_corruption_and_offline_copy(self):
-        with tempfile.TemporaryDirectory() as d,patch('y1.storage.S3',MemoryS3):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage.S3',MemoryS3):
             writer=ObjectWriter(d,policy('s3'),'scope'); writer.begin()
             ref=writer.tensor(torch.arange(8)); writer.drain()
             self.assertFalse((Path(d)/ref['file']).exists())
@@ -87,7 +87,7 @@ class StorageTests(unittest.TestCase):
             with self.assertRaises(ValueError): verify_object(d,ref)
 
     def test_expired_credentials_retain_sealed_data_and_recover(self):
-        with tempfile.TemporaryDirectory() as d,patch('y1.storage.S3',MemoryS3):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage.S3',MemoryS3):
             p=policy('s3'); writer=ObjectWriter(d,p,'scope'); MemoryS3.fail=True
             ref=writer.tensor(torch.ones(5))
             with self.assertRaises(OSError): writer.drain()
@@ -100,12 +100,12 @@ class StorageTests(unittest.TestCase):
     def test_crash_at_each_commit_transition_is_recoverable(self):
         states=['LOCAL_SEALED','UPLOADING','REMOTE_VERIFIED','MANIFEST_COMMITTED','LOCAL_EVICTABLE']
         for stop in states:
-            with self.subTest(stop=stop),tempfile.TemporaryDirectory() as d,patch('y1.storage.S3',MemoryS3):
+            with self.subTest(stop=stop),tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage.S3',MemoryS3):
                 p=policy('s3'); writer=ObjectWriter(d,p,'scope'); original=write_json
                 def fail(path,value):
                     original(path,value)
                     if value.get('state')==stop: raise OSError('crash')
-                with patch('y1.storage.write_json',side_effect=fail):
+                with patch('econ_interp.shared.storage.write_json',side_effect=fail):
                     ref=writer.tensor(torch.ones(5))
                     with self.assertRaises(OSError): writer.drain()
                 resumed=ObjectWriter(d,p,'scope'); resumed.begin(); resumed.drain()
@@ -137,7 +137,7 @@ class StorageTests(unittest.TestCase):
             with self.assertRaises(ValueError): api.validate_key('elsewhere/object')
 
     def test_cumulative_budget_and_split_namespace_isolation(self):
-        from y1.storage import reserve_remote
+        from econ_interp.shared.storage import reserve_remote
         with tempfile.TemporaryDirectory() as d:
             root=Path(d); (root/'_supervisor.lock').touch()
             p=policy('s3').model_copy(update={'remote_budget_bytes':100})
@@ -157,7 +157,7 @@ class StorageTests(unittest.TestCase):
                 entered.set()
                 if not release.wait(3): raise OSError('test upload timed out')
                 return super().put(path,key)
-        with tempfile.TemporaryDirectory() as d,patch('y1.storage.S3',Stalled):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage.S3',Stalled):
             p=policy('s3').model_copy(update={'workers':2})
             writer=ObjectWriter(d,p,'scope')
             writer.tensor(torch.ones(4)); writer.tensor(torch.ones(5))
@@ -186,9 +186,9 @@ class StorageTests(unittest.TestCase):
     def test_metadata_only_shape_model_matches_real_family_shapes(self):
         from transformers import Qwen2Config,Qwen2ForCausalLM,LlamaConfig,LlamaForCausalLM,Gemma2Config,Gemma2ForCausalLM
         from types import SimpleNamespace
-        from y1.storage_estimate import ShapeModel
-        from y1.components import sites,shape
-        from y1.storage import chunk_count
+        from econ_interp.shared.storage_estimate import ShapeModel
+        from econ_interp.shared.components import sites,shape
+        from econ_interp.shared.storage import chunk_count
         for arch,C,M in [('qwen2',Qwen2Config,Qwen2ForCausalLM),('llama',LlamaConfig,LlamaForCausalLM),('gemma2',Gemma2Config,Gemma2ForCausalLM)]:
             hf=C(vocab_size=32,hidden_size=16,intermediate_size=24,num_hidden_layers=2,num_attention_heads=2,num_key_value_heads=1,head_dim=8)
             c=SimpleNamespace(architecture=arch,n_layers=2,d_model=16,n_heads=2,head_dim=8,layer_module_path='model.layers',attn_module_path='self_attn',o_proj_path='self_attn.o_proj')
@@ -198,7 +198,7 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(chunk_count([1,5,16],1,1048576,2,policy()),3)
 
     def test_partial_is_never_uploaded(self):
-        with tempfile.TemporaryDirectory() as d,patch('y1.storage.S3',MemoryS3):
+        with tempfile.TemporaryDirectory() as d,patch('econ_interp.shared.storage.S3',MemoryS3):
             writer=ObjectWriter(d,policy('s3'),'scope')
             with patch('safetensors.torch.save_file',side_effect=OSError('disk full')):
                 with self.assertRaises(OSError): writer.tensor(torch.ones(5))

@@ -1,11 +1,11 @@
-# Wiring: Exercises y1.stimuli.lotteries, y1.stimuli.profile_items via scripts/validate_local.py
+# Wiring: Exercises econ_interp.shared.lotteries, econ_interp.stage0.stimuli.profile_items via scripts/validate_local.py
 # and unittest discovery; checks this part of the experiment before target acceptance.
 import math
 from pathlib import Path
 import unittest
 import yaml
-from y1.stimuli.lotteries import Lottery as L, priority
-from y1.stimuli.profile_items import grid
+from econ_interp.shared.lotteries import Lottery as L, priority
+from econ_interp.shared.profile_grid import grid
 
 
 class Golden(unittest.TestCase):

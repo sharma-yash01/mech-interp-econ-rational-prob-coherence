@@ -1,12 +1,12 @@
-# Wiring: Exercises y1.guards, y1.io, y1.config via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.guards, econ_interp.shared.io, econ_interp.shared.config via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 from pathlib import Path
 import tempfile
 import unittest
-from y1.guards import Blocked,decision,eligible,frozen,archive_permission
-from y1.io import write_json,file_hash,digest,RecordStore
-from y1.config import load,StimuliConfig,validate_gates
-from y1.stimuli.splits import components,validate_manifest
+from econ_interp.shared.guards import Blocked,decision,eligible,frozen,archive_permission
+from econ_interp.shared.io import write_json,file_hash,digest,RecordStore
+from econ_interp.shared.config import load,StimuliConfig,validate_gates
+from econ_interp.stage0.stimuli.splits import components,validate_manifest
 
 
 class Protections(unittest.TestCase):
@@ -59,7 +59,7 @@ class Protections(unittest.TestCase):
                 frozen(root)
 
     def test_external_source_paths_are_rejected(self):
-        from y1.guards import verify_sources
+        from econ_interp.shared.guards import verify_sources
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)/'package'
             external=Path(d)/'external.md'; external.write_text('fixture')

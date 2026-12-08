@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.release, y1.guards, y1.io via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.release, econ_interp.shared.guards, econ_interp.shared.io via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 import shutil
 import platform
@@ -8,10 +8,10 @@ import unittest
 from pathlib import Path
 import tempfile
 import tarfile
-from y1.release import bundle,verify_bundle
-from y1.guards import Blocked,verify_sources
-from y1.io import digest,file_hash,write_json
-from y1.config import load,StimuliConfig
+from econ_interp.shared.release import bundle,verify_bundle
+from econ_interp.shared.guards import Blocked,verify_sources
+from econ_interp.shared.io import digest,file_hash,write_json
+from econ_interp.shared.config import load,StimuliConfig
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -24,7 +24,7 @@ class Release(unittest.TestCase):
             with tarfile.open(archive) as tar:
                 names=tar.getnames()
                 self.assertEqual({n.split('/')[0] for n in names},{ROOT.name})
-                self.assertIn(ROOT.name+'/src/y1_mechanistic/path_patching.py',names)
+                self.assertIn(ROOT.name+'/src/econ_mechanistic/shared/path_patching.py',names)
                 self.assertFalse(any('/.git/' in n or '/artifacts/' in n or '/.aws/' in n for n in names))
                 tar.extractall(unpacked,filter='data')
             root=unpacked/ROOT.name
@@ -34,9 +34,9 @@ class Release(unittest.TestCase):
             code='''import sys
 from pathlib import Path
 sys.path.insert(0,str(Path.cwd()/'src'))
-import y1_mechanistic.path_patching as module
-from y1.guards import Blocked,verify_sources
-from y1.io import source_hash
+import econ_mechanistic.shared.path_patching as module
+from econ_interp.shared.guards import Blocked,verify_sources
+from econ_interp.shared.io import source_hash
 assert Path(module.__file__).is_relative_to(Path.cwd())
 verify_sources(Path.cwd())
 print(source_hash())
@@ -49,7 +49,7 @@ print(source_hash())
                 self.assertEqual(result.returncode,0,result.stderr)
                 return result.stdout.strip()
             before=run()
-            module=root/'src/y1_mechanistic/path_patching.py'
+            module=root/'src/econ_mechanistic/shared/path_patching.py'
             module.write_text(module.read_text()+'\n# altered source\n')
             self.assertNotEqual(before,run())
             with self.assertRaises(ValueError):verify_bundle(root)

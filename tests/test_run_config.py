@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.io, y1.cli via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.io, econ_interp.cli via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 """Configuration equivalence, immutable identity and fail-closed dispatch."""
 import argparse
@@ -11,8 +11,8 @@ from unittest.mock import patch
 
 import yaml
 
-from y1.config import add_collection_arguments, resolve_run, run_from_arguments
-from y1.io import RecordStore
+from econ_interp.shared.config import add_collection_arguments, resolve_run, run_from_arguments
+from econ_interp.shared.io import RecordStore
 
 
 def settings():
@@ -78,35 +78,35 @@ class RunConfiguration(unittest.TestCase):
                 RecordStore(directory, changed.model_dump(exclude={"resume"}))
 
     def test_print_config_needs_no_study_inputs_or_model_loading(self):
-        from y1.cli import main
+        from econ_interp.cli import main
         with tempfile.TemporaryDirectory() as directory:
             output = StringIO()
-            with patch("y1.config.COLLECTION_DEFAULTS", settings()), \
+            with patch("econ_interp.shared.config.COLLECTION_DEFAULTS", settings()), \
                     patch("sys.argv", ["step02_behavior.py", "--root", directory, "--print-config"]), \
-                    patch("y1.collection.execute") as execute, redirect_stdout(output):
+                    patch("econ_interp.shared.collection.execute") as execute, redirect_stdout(output):
                 self.assertEqual(main("collect"), 0)
                 execute.assert_not_called()
             self.assertEqual(yaml.safe_load(output.getvalue())["batch_size"], 2)
             self.assertEqual(list(Path(directory).iterdir()), [])
 
     def test_unsupported_collection_cannot_dispatch(self):
-        from y1.collection import execute
-        from y1.guards import Blocked
+        from econ_interp.shared.collection import execute
+        from econ_interp.shared.guards import Blocked
         for overrides in ({"precision": "float32"},
                           {"context_mode": "joint", "sequence_manifest": "sequences.json"},
                           {"capture": "components", "batch_size": 1, "candidate_batch_size": 1,
                            "recording": {"components": ["attention"], "shard_bytes": 4096}}):
             run, _ = resolve_run(defaults=settings(), overrides=overrides)
-            with self.subTest(overrides=overrides), patch("y1.collection.inputs") as inputs:
+            with self.subTest(overrides=overrides), patch("econ_interp.shared.collection.inputs") as inputs:
                 with self.assertRaises(Blocked):
                     execute(".", run)
                 inputs.assert_not_called()
 
     def test_dry_run_reports_blockers_without_writing(self):
-        from y1.collection import execute
+        from econ_interp.shared.collection import execute
         run, _ = resolve_run(defaults=settings(), overrides={"device": "mps"})
         with tempfile.TemporaryDirectory() as directory:
-            with patch("y1.collection.load_model") as loader, patch("y1.collection.load_tokenizer") as tokenizer:
+            with patch("econ_interp.shared.collection.load_model") as loader, patch("econ_interp.shared.collection.load_tokenizer") as tokenizer:
                 result = execute(directory, run, dry_run=True)
                 loader.assert_not_called()
                 tokenizer.assert_not_called()
@@ -115,14 +115,14 @@ class RunConfiguration(unittest.TestCase):
             self.assertEqual(list(Path(directory).iterdir()), [])
 
     def test_no_resume_refuses_before_loading_inputs(self):
-        from y1.collection import execute
-        from y1.guards import Blocked
+        from econ_interp.shared.collection import execute
+        from econ_interp.shared.guards import Blocked
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root/"outputs").mkdir()
             (root/"outputs/existing.json").write_text("{}")
             run, _ = resolve_run(defaults=settings(), overrides={"resume": False})
-            with patch("y1.collection.inputs") as inputs:
+            with patch("econ_interp.shared.collection.inputs") as inputs:
                 with self.assertRaisesRegex(Blocked, "empty output"):
                     execute(root, run)
                 inputs.assert_not_called()

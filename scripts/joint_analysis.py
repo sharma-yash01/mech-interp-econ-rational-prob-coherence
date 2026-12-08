@@ -1,10 +1,10 @@
-# Wiring: Operator CLI for secondary saved-history fitting through y1.joint_analysis; writes
+# Wiring: Operator CLI for secondary saved-history fitting through econ_interp.stage0.joint_analysis; writes
 # analysis outputs under explicit grouping/configuration.
 import argparse
 from pathlib import Path
 import yaml
-from y1.io import read_json,write_json
-from y1.joint_analysis import analyze
+from econ_interp.shared.io import read_json,write_json
+from econ_interp.stage0.joint_analysis import analyze
 p=argparse.ArgumentParser(description='Explicit secondary history-conditional fits')
 p.add_argument('--joint',type=Path,required=True); p.add_argument('--independent',type=Path,required=True)
 p.add_argument('--clusters',type=Path,required=True); p.add_argument('--specs',type=Path,required=True)

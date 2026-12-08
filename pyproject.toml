@@ -16,3 +16,4 @@ collection = ["torch", "transformers<5", "safetensors", "pyarrow", "accelerate"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["econ_interp*", "econ_mechanistic*"]

@@ -1,12 +1,12 @@
-# Wiring: Exercises y1_mechanistic.path_patching, y1.guards via scripts/validate_local.py and
+# Wiring: Exercises econ_mechanistic.shared.path_patching, econ_interp.shared.guards via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 import torch
 from transformers import Qwen2Config,Qwen2ForCausalLM
-from y1_mechanistic.path_patching import Endpoint,PathPolicy,path_patch
-from y1.guards import Blocked
+from econ_mechanistic.shared.path_patching import Endpoint,PathPolicy,path_patch
+from econ_interp.shared.guards import Blocked
 
 
 class PathPatching(unittest.TestCase):

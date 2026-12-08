@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.models.adapters, y1.stimuli.generate, y1.stimuli.templates via
+# Wiring: Exercises econ_interp.shared.models.adapters, econ_interp.stage0.stimuli.generate, econ_interp.shared.templates via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 from types import SimpleNamespace
@@ -7,11 +7,11 @@ import unittest
 from unittest.mock import Mock
 import torch
 from support import TinyModel,ByteTokenizer,fixture_config,merging_label_tokenizer
-from y1.models.adapters import tokenize
-from y1.stimuli.generate import generate
-from y1.stimuli.templates import variants
-from y1.readout.choice import batch_score,summarize
-from y1.readout.teacher_forced import encode_candidates,score
+from econ_interp.shared.models.adapters import tokenize
+from econ_interp.stage0.stimuli.generate import generate
+from econ_interp.shared.templates import variants
+from econ_interp.shared.readout.choice import batch_score,summarize
+from econ_interp.shared.readout.teacher_forced import encode_candidates,score
 
 
 class Readout(unittest.TestCase):

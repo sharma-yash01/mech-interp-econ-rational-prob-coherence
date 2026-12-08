@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 import torch
 from test_storage import policy, MemoryS3
-from y1.io import file_hash, read_json, write_json
-from y1.storage import StoragePolicy, materialized_object, storage_budget
-from y1.storage_async import AsyncObjectWriter, UploadLedger, UploadService
-from y1.storage_filesystem import Filesystem
+from econ_interp.shared.io import file_hash, read_json, write_json
+from econ_interp.shared.storage import StoragePolicy, materialized_object, storage_budget
+from econ_interp.shared.storage_async import AsyncObjectWriter, UploadLedger, UploadService
+from econ_interp.shared.storage_filesystem import Filesystem
 
 
 class FilesystemTransfers(unittest.TestCase):
@@ -18,7 +18,7 @@ class FilesystemTransfers(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
         self.mount = self.root/'mounted'; self.mount.mkdir()
-        mounted = patch('y1.storage_filesystem.os.path.ismount',
+        mounted = patch('econ_interp.shared.storage_filesystem.os.path.ismount',
                         side_effect=lambda p: Path(p) == self.mount)
         mounted.start(); self.addCleanup(mounted.stop)
         self.policy = policy('filesystem', filesystem_root=str(self.mount),
@@ -46,22 +46,22 @@ class FilesystemTransfers(unittest.TestCase):
 
     def test_interval_expiry_starts_transfer_without_drain(self):
         writer = self.writer()
-        with patch('y1.storage_async.time.time', return_value=100.0):
+        with patch('econ_interp.shared.storage_async.time.time', return_value=100.0):
             writer.tensor(torch.ones(2))
         service = UploadService(writer.ledger)
-        with patch('y1.storage_async.time.time', return_value=159.0):
+        with patch('econ_interp.shared.storage_async.time.time', return_value=159.0):
             self.assertFalse(service.step('upload'))
-        with patch('y1.storage_async.time.time', return_value=160.0):
+        with patch('econ_interp.shared.storage_async.time.time', return_value=160.0):
             self.assertTrue(service.step('upload'))
 
     def test_single_model_cli_resolves_explicit_storage_environment(self):
         import argparse
         from test_local_collection import run_settings
-        from y1.config import add_collection_arguments, run_from_arguments
+        from econ_interp.shared.config import add_collection_arguments, run_from_arguments
         config = self.local/'run.json'; write_json(config, run_settings())
         parser = argparse.ArgumentParser(); add_collection_arguments(parser)
         args = parser.parse_args(['--config', str(config), '--storage-env', '--capture', 'residual'])
-        with patch('y1.storage.policy_from_env', return_value=self.policy):
+        with patch('econ_interp.shared.storage.policy_from_env', return_value=self.policy):
             run, _ = run_from_arguments(args)
         self.assertEqual(run.storage, self.policy)
         self.assertEqual(run.capture, 'residual')
@@ -78,7 +78,7 @@ class FilesystemTransfers(unittest.TestCase):
 
     def test_unmounted_destination_retains_local_payload(self):
         writer = self.writer(); ref = writer.tensor(torch.ones(2)); writer.ledger.expedite()
-        with patch('y1.storage_filesystem.os.path.ismount', return_value=False):
+        with patch('econ_interp.shared.storage_filesystem.os.path.ismount', return_value=False):
             UploadService(writer.ledger).step('upload')
         self.assertTrue((writer.root/ref['file']).exists())
         self.assertNotEqual(writer.ledger.status()['status'], 'REMOTE_VERIFIED')
@@ -106,7 +106,7 @@ class FilesystemTransfers(unittest.TestCase):
         def crash(ident, state, *args, **kwargs):
             if state == 'MANIFEST_COMMITTED': raise OSError('lost receipt response')
             return original(ident, state, *args, **kwargs)
-        with patch.object(writer.ledger, 'update', side_effect=crash), patch('y1.storage_async.random.SystemRandom.uniform', return_value=0):
+        with patch.object(writer.ledger, 'update', side_effect=crash), patch('econ_interp.shared.storage_async.random.SystemRandom.uniform', return_value=0):
             service.step('verify')
         self.assertTrue((writer.root/ref['file']).exists())
         resumed = UploadLedger(writer.ledger.path)
@@ -123,7 +123,7 @@ class FilesystemTransfers(unittest.TestCase):
             self.assertEqual(Path(a).parent, Path(b).parent)
             self.assertTrue(Path(a).is_relative_to(self.mount))
             return link(a, b)
-        with patch('y1.storage_filesystem.os.link', side_effect=checked_link):
+        with patch('econ_interp.shared.storage_filesystem.os.link', side_effect=checked_link):
             ref = remote.put(source, 'fixture/run/object')
         self.assertEqual(remote.put(source, ref['key']), ref)
         source.write_bytes(b'different')
@@ -136,8 +136,8 @@ class FilesystemTransfers(unittest.TestCase):
             AsyncObjectWriter(self.mount/'active', self.policy, 'scope', study_root=self.local)
 
     def test_package_on_destination_is_rejected_before_creating_sqlite(self):
-        from y1.storage_runtime import transfers
-        from y1.storage_async import options
+        from econ_interp.shared.storage_runtime import transfers
+        from econ_interp.shared.storage_async import options
         run = SimpleNamespace(storage=self.policy, output_path='archive')
         with self.assertRaises(ValueError), transfers(self.mount, run):
             self.fail('A remote package must never start a local ledger')
@@ -158,7 +158,7 @@ class FilesystemTransfers(unittest.TestCase):
         with self.assertRaises(ValueError): StoragePolicy.model_validate(value)
 
     def test_single_collector_owns_service_and_drains_on_completion(self):
-        from y1.storage_runtime import transfers, periodic_active
+        from econ_interp.shared.storage_runtime import transfers, periodic_active
         run = SimpleNamespace(storage=self.policy, output_path='archive')
         self.assertFalse(periodic_active())
         with transfers(self.local, run):
@@ -179,11 +179,11 @@ class FilesystemTransfers(unittest.TestCase):
         from transformers import Qwen2Config, Qwen2ForCausalLM
         from test_joint import fixtures, ChatTokenizer
         from test_local_collection import run_settings
-        from y1.config import RunConfig
-        from y1.collection import execute
-        from y1.io import digest
-        from y1.response_protocol import PROTOCOL
-        from y1.storage_handoff import materialize_handoff
+        from econ_interp.shared.config import RunConfig
+        from econ_interp.shared.collection import execute
+        from econ_interp.shared.io import digest
+        from econ_interp.shared.response_protocol import PROTOCOL
+        from econ_interp.shared.storage_handoff import materialize_handoff
         records, _ = fixtures(); tokenizer = ChatTokenizer()
         settings = Qwen2Config(vocab_size=256, hidden_size=16, intermediate_size=24,
             num_hidden_layers=2, num_attention_heads=2, num_key_value_heads=1, max_position_embeddings=512)
@@ -202,10 +202,10 @@ class FilesystemTransfers(unittest.TestCase):
             (self.local/name).write_text('fixture')
         identity = {'run':run.model_dump(exclude={'resume'}), 'stimuli_manifest':digest(design),
             'selection': {'selected_prompt_ids':['p0','p1'], 'units':{'p0':{'split':'pilot'},'p1':{'split':'pilot'}}}}
-        with patch('y1.collection.inputs', return_value=(config,records,identity)), \
-                patch('y1.collection.load_tokenizer', return_value=tokenizer), \
-                patch('y1.collection.load_model', return_value=(model,tokenizer)) as loader, \
-                patch('y1.collection.inspect_runtime', return_value={'fixture':'cpu'}), redirect_stdout(StringIO()):
+        with patch('econ_interp.shared.collection.inputs', return_value=(config,records,identity)), \
+                patch('econ_interp.shared.collection.load_tokenizer', return_value=tokenizer), \
+                patch('econ_interp.shared.collection.load_model', return_value=(model,tokenizer)) as loader, \
+                patch('econ_interp.shared.collection.inspect_runtime', return_value={'fixture':'cpu'}), redirect_stdout(StringIO()):
             self.assertEqual(execute(self.local,run,preflight=True)['status'],'PASS')
             result = execute(self.local,run)
             self.assertEqual(result['remote_handoff']['status'],'JOB_HANDOFF_COMMITTED')

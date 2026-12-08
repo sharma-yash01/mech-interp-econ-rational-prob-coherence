@@ -1,0 +1,13 @@
+record_type: user_instruction_amendment
+recorded_date: '2026-12-01'
+source: explicit user approval of the intact-tensor async EBS plan in this workspace
+instruction: Implement the approved plan.
+implementation_scope:
+  - Opt-in parallel CUDA overlap between inference and bounded per-worker EBS writes.
+  - One intact tensor file per existing trajectory/site capture; no token chunks or reconstruction recipes in this mode.
+  - Preserve separately configured GPU workload sharding and the existing S3 transfer/eviction protocol.
+  - Explicit RAM budgets, ordered durable commits, checkpoint draining, and compatibility with legacy archives.
+limitations:
+  - No study-model jobs, cloud provisioning, live AWS acceptance, host termination or volume deletion.
+  - No scientific gate decisions, protected-test access, source-adoption bypass or inference of exact resume acceptance.
+  - Feature remains disabled by default; target preflight and bounded CUDA/EBS acceptance are required.

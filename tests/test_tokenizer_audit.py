@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.guards, y1.io via scripts/validate_local.py and unittest
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.guards, econ_interp.shared.io via scripts/validate_local.py and unittest
 # discovery; checks this part of the experiment before target acceptance.
 """Synthetic tokenizer tests; no downloads or real-model inference."""
 import argparse
@@ -12,10 +12,10 @@ from unittest.mock import patch
 
 from support import ByteTokenizer, merging_label_tokenizer
 from test_next_token_diagnostic import fixture
-from y1.config import add_collection_arguments
-from y1.guards import Blocked
-from y1.io import read_json
-from y1.tokenizer_audit import audit_conventions, execute, from_arguments, inspect_suffix
+from econ_interp.shared.config import add_collection_arguments
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import read_json
+from econ_interp.shared.tokenizer_audit import audit_conventions, execute, from_arguments, inspect_suffix
 
 
 class SpacingTokenizer(ByteTokenizer):
@@ -98,10 +98,10 @@ class TokenizerAudit(unittest.TestCase):
             config.label_sets["ternary"]=["A","B","C"]
             config.verified_label_ids["ternary"]=[65,66,67]
             original={str(p.relative_to(reference)):p.read_bytes() for p in reference.rglob("*") if p.is_file()}
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            tokenizer_loader=stack.enter_context(patch("y1.tokenizer_audit.load_tokenizer",return_value=tok))
-            model_loader=stack.enter_context(patch("y1.diagnostics.load_model",side_effect=AssertionError("No model loading")))
-            runtime=stack.enter_context(patch("y1.diagnostics.inspect_runtime",side_effect=AssertionError("No device probe")))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            tokenizer_loader=stack.enter_context(patch("econ_interp.shared.tokenizer_audit.load_tokenizer",return_value=tok))
+            model_loader=stack.enter_context(patch("econ_interp.shared.diagnostics.load_model",side_effect=AssertionError("No model loading")))
+            runtime=stack.enter_context(patch("econ_interp.shared.diagnostics.inspect_runtime",side_effect=AssertionError("No device probe")))
             forward=stack.enter_context(patch.object(model,"forward",side_effect=AssertionError("No forwards")))
             stack.enter_context(redirect_stdout(StringIO()))
             out=root/"exploratory-spacing"
@@ -127,9 +127,9 @@ class TokenizerAudit(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory,ExitStack() as stack:
             root=Path(directory)
             reference,config,records,selection,model,tok,inputs=fixture(root)
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            stack.enter_context(patch("y1.tokenizer_audit.load_tokenizer",return_value=tok))
-            stack.enter_context(patch("y1.tokenizer_audit.tokenize",return_value={"text":"changed"}))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.tokenizer_audit.load_tokenizer",return_value=tok))
+            stack.enter_context(patch("econ_interp.shared.tokenizer_audit.tokenize",return_value={"text":"changed"}))
             stack.enter_context(redirect_stdout(StringIO()))
             out=root/"exploratory-spacing"
             with self.assertRaisesRegex(Blocked,"Retokenized"):
@@ -147,7 +147,7 @@ class TokenizerAudit(unittest.TestCase):
                 from_arguments(parser.parse_args(base+extra))
         with patch("sys.stderr",StringIO()),self.assertRaises(SystemExit):
             parser.parse_args(base+["--diagnose-next-token"])
-        with patch("y1.tokenizer_audit.execute",return_value={}) as run:
+        with patch("econ_interp.shared.tokenizer_audit.execute",return_value={}) as run:
             from_arguments(parser.parse_args(base))
             run.assert_called_once()
 

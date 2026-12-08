@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.diagnostics, y1.guards via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.shared.config, econ_interp.shared.diagnostics, econ_interp.shared.guards via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 """Offline regressions for the user-approved iteration-4 prompt variant."""
 import argparse
@@ -12,14 +12,14 @@ from unittest.mock import patch
 
 from support import ByteTokenizer, fixture_config
 from test_next_token_diagnostic import fixture
-from y1.config import add_collection_arguments
-from y1.diagnostics import empty_prefill_condition, empty_prefill_encoding, execute, from_arguments
-from y1.guards import Blocked
-from y1.io import digest, read_json, write_json
-from y1.models.adapters import tokenize, wrap
-from y1.stimuli.generate import generate
-from y1.stimuli.templates import variants
-from y1.tokenizer_audit import from_arguments as audit_arguments
+from econ_interp.shared.config import add_collection_arguments
+from econ_interp.shared.diagnostics import empty_prefill_condition, empty_prefill_encoding, execute, from_arguments
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import digest, read_json, write_json
+from econ_interp.shared.models.adapters import tokenize, wrap
+from econ_interp.stage0.stimuli.generate import generate
+from econ_interp.shared.templates import variants
+from econ_interp.shared.tokenizer_audit import from_arguments as audit_arguments
 
 
 class ChatTokenizer(ByteTokenizer):
@@ -111,10 +111,10 @@ class EmptyAssistantDiagnostic(unittest.TestCase):
             root=Path(directory); decision(root)
             reference,config,records,selection,model,tok,inputs=fixture(root,chat_template="instruct",tokenizer=ChatTokenizer())
             original={str(p.relative_to(reference)):p.read_bytes() for p in reference.rglob("*") if p.is_file()}
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            stack.enter_context(patch("y1.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}))
-            stack.enter_context(patch("y1.diagnostics.load_tokenizer",return_value=tok))
-            loader=stack.enter_context(patch("y1.diagnostics.load_model",return_value=(model,tok)))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inspect_runtime",return_value={"fixture":"cpu"}))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.load_tokenizer",return_value=tok))
+            loader=stack.enter_context(patch("econ_interp.shared.diagnostics.load_model",return_value=(model,tok)))
             stack.enter_context(redirect_stdout(StringIO()))
             output=root/"exploratory-empty"
             preview=execute(root,reference,output,assistant_prefill="empty",plan_only=True)
@@ -150,7 +150,7 @@ class EmptyAssistantDiagnostic(unittest.TestCase):
         parser=argparse.ArgumentParser(); parser.add_argument("--root",default=Path("."))
         add_collection_arguments(parser)
         common=["--reference-run","exploratory-reference","--output-path","exploratory-empty","--assistant-prefill","empty"]
-        with patch("y1.diagnostics.execute",return_value={}) as run:
+        with patch("econ_interp.shared.diagnostics.execute",return_value={}) as run:
             from_arguments(parser.parse_args(["--diagnose-next-token"]+common))
             self.assertEqual(run.call_args.kwargs["assistant_prefill"],"empty")
         with self.assertRaisesRegex(ValueError,"inherits"):

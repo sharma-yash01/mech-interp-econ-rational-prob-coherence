@@ -1,17 +1,17 @@
-# Wiring: Exercises y1.stimuli.lotteries, y1.stimuli.pairs, y1.stimuli.splits via
+# Wiring: Exercises econ_interp.shared.lotteries, econ_interp.stage0.stimuli.pairs, econ_interp.stage0.stimuli.splits via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 from pathlib import Path
 import tempfile
 import unittest
 import yaml
-from y1.stimuli.lotteries import Lottery as L
-from y1.stimuli.pairs import cell_relation, uncertainty_filter
-from y1.stimuli.splits import make_manifest
-from y1.freeze import safe_path, finalize
-from y1.guards import Blocked
-from y1.io import write_json
-from y1.benchmark import budget
+from econ_interp.shared.lotteries import Lottery as L
+from econ_interp.stage0.stimuli.pairs import cell_relation, uncertainty_filter
+from econ_interp.stage0.stimuli.splits import make_manifest
+from econ_interp.stage0.freeze import safe_path, finalize
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import write_json
+from econ_interp.stage0.benchmark import budget
 
 
 class PairAndFreezeContracts(unittest.TestCase):

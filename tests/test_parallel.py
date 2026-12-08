@@ -8,9 +8,9 @@ import unittest
 from unittest.mock import patch
 import torch
 
-from y1.config import RunConfig, parallel_settings
-from y1.batching import batches,forward
-from y1.components import ComponentSession,read_component
+from econ_interp.shared.config import RunConfig, parallel_settings
+from econ_interp.shared.batching import batches,forward
+from econ_interp.shared.components import ComponentSession,read_component
 from test_local_collection import run_settings
 
 
@@ -18,10 +18,10 @@ class Parallel(unittest.TestCase):
     def test_independent_and_joint_collectors_execute_real_batches_and_resume(self):
         from transformers import Qwen2Config,Qwen2ForCausalLM
         from test_joint import fixtures,ChatTokenizer
-        from y1.collection import execute
-        from y1.io import write_json,read_json
-        from y1.response_protocol import PROTOCOL
-        from y1.release import verify_joint_handoff
+        from econ_interp.shared.collection import execute
+        from econ_interp.shared.io import write_json,read_json
+        from econ_interp.shared.response_protocol import PROTOCOL
+        from econ_interp.shared.release import verify_joint_handoff
         records,schedule=fixtures()
         records += [{**records[0],'id':'p2','problem_id':'p2','ledger_id':'l2','body':'Question 2\nAnswer:'},
                     {**records[1],'id':'p3','problem_id':'p3','ledger_id':'l3','body':'Question 3\nAnswer:'}]
@@ -35,7 +35,7 @@ class Parallel(unittest.TestCase):
         selection={'selected_prompt_ids':[r['id'] for r in records],'units':{r['id']:{'split':'pilot'} for r in records}}
         def inputs(root,run):return config,records,{'run':run.model_dump(exclude={'resume'}),'selection':selection,'stimuli_manifest':'c'*64}
         for capture in ('off','residual','components'):
-            with self.subTest(capture=capture),tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('y1.collection.inputs',side_effect=inputs),patch('y1.collection.load_model',return_value=(model,tokenizer)),patch('y1.collection.load_tokenizer',return_value=tokenizer),patch('y1.collection.inspect_runtime',return_value={'fixture':'cpu'}):
+            with self.subTest(capture=capture),tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('econ_interp.shared.collection.inputs',side_effect=inputs),patch('econ_interp.shared.collection.load_model',return_value=(model,tokenizer)),patch('econ_interp.shared.collection.load_tokenizer',return_value=tokenizer),patch('econ_interp.shared.collection.inspect_runtime',return_value={'fixture':'cpu'}):
                 root=Path(d);raw=run_settings();raw.update(capture=capture,parallel=parallel_settings(),batch_size=2,candidate_batch_size=2,response_protocol=PROTOCOL,output_path='exploratory-baseline')
                 if capture=='off':raw['recording']={}
                 elif capture=='components':raw['recording']['components']=['residual','qkv','heads','attention','mlp','normalization']
@@ -85,8 +85,8 @@ class Parallel(unittest.TestCase):
 
     def test_parallel_joint_matches_serial_history_and_resume(self):
         from test_joint import fixtures,ChatTokenizer
-        from y1.joint import validate_schedule,collect_sequences,collect_sequences_batched
-        from y1.io import RecordStore
+        from econ_interp.shared.joint import validate_schedule,collect_sequences,collect_sequences_batched
+        from econ_interp.shared.io import RecordStore
         records,raw=fixtures();raw['sequences'].append({'id':'other','prompt_ids':['p1','p0']})
         schedule=validate_schedule(raw,records)
         config=SimpleNamespace(chat_template='instruct',leading_space=False,revision='a'*40,tokenizer_revision='b'*40)

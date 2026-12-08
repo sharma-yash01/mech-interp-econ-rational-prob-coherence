@@ -47,7 +47,7 @@ A gate result of "between" or "unresolved" stays unresolved. Do not narrate it a
 ## How to build
 
 - Layout, tooling, and the gate-report schema are PLAN §2. Match them.
-- One CLI script per step in `scripts/`. Shared code in `src/y1/`.
+- One CLI script per step in `scripts/`. Shared code in `src/econ_interp/shared/`; Stage 0 in `src/econ_interp/stage0/`.
 - Models: Hugging Face `transformers`, bf16, `attn_implementation="eager"`. Interventions: `pyvene`. Pin versions in `requirements.lock` at Step 0. Do not add vLLM.
 - `tests/test_golden.py` locks every row of PLAN §1.1. `tests/test_tokenization.py` fails if any label is not exactly one token. Site positions come from character offsets (DEF-5).
 - Gate reports use the PLAN §2.4 schema and go to `reports/gates/<gate_id>.json`.

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-# Wiring: Dispatches y1.release bundling/readiness/verification so deployment remains
+# Wiring: Dispatches econ_interp.shared.release bundling/readiness/verification so deployment remains
 # self-contained.
 import argparse
 import json
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
-from y1.release import bundle,verify_bundle,readiness,verify_joint_handoff
-from y1.io import write_json
+from econ_interp.shared.release import bundle,verify_bundle,readiness,verify_joint_handoff
+from econ_interp.shared.io import write_json
 
 p=argparse.ArgumentParser(description='Y1 release integrity and scoped readiness')
 p.add_argument('action',choices=['readiness','bundle','verify-bundle','verify-joint'])

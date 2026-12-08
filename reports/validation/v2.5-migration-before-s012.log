@@ -1,0 +1,772 @@
+...Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 230657413120, 'estimate_sha256': '40c1f9bd2ca89d91e3e8346ee5acd9e01c7b3016519ed2b8ab326e02a4107f0c'}
+..Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 230657388544, 'estimate_sha256': 'dd72043d092623998e4bc50e27d14bdb2168ce36f13521b30a0340d3bb1f19cd'}
+..........................Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230633181184, "generation": "d0cf699d112f469cb0970c11fb81b350"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230633041920, "generation": "ec95b51516874a88a85a9fa8fc61fbc5"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230633029632, "generation": "464ffbb2b2e24e738a30b3ca2ce22d02"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230633136128, "generation": "c22516015486497a9345e69abd5be539"}
+....Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230633115648, "generation": "6868a056f4fd424290d795f7d5601887"}
+./Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x14712b5b0>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x14712b100>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x14712b010>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 1, "available_bytes": 230633107456, "generation": "79135600b6c9468187f864a666b0eceb"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230633107456, "generation": "044b988ea528420684ce2022f8052a88"}
+..Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230632996864, "generation": "0ac3359a403d43869156ea7e088c9f0d"}
+...Checkpoint cache estimate: {"required_bytes": 1055299, "maximum_pending_bytes": 10000000, "available_bytes": 230633005056, "generation": "e71163e47d64444bb0836d74f71011eb"}
+.Checkpoint cache estimate: {"required_bytes": 1055306, "maximum_pending_bytes": 10000000, "available_bytes": 230635028480, "generation": "0606716338c344dcbfb57e17459d22c4"}
+.Checkpoint cache estimate: {"required_bytes": 1058705, "maximum_pending_bytes": 10000000, "available_bytes": 230634815488, "generation": "8482eb886e7a4d4b9a4f459a0a5ad053"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230634754048, "generation": "9672d9a5b1524d4d9f3274e71460d451"}
+Checkpoint cache estimate: {"required_bytes": 1056346, "maximum_pending_bytes": 10000000, "available_bytes": 230634528768, "generation": "49d7d118e71340c68bc800d60a9a5177"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230634868736, "generation": "93de8137950143f1ab29670fa3792018"}
+Checkpoint cache estimate: {"required_bytes": 1055266, "maximum_pending_bytes": 10000000, "available_bytes": 230634622976, "generation": "061f95e34281472c854040b42102807e"}
+.Checkpoint cache estimate: {"required_bytes": 1055376, "maximum_pending_bytes": 10000000, "available_bytes": 230634856448, "generation": "cce1e908f90948cebd0d1bfe8780bb07"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230634823680, "generation": "8976aebfed354cc69c14391380615750"}
+.Checkpoint cache estimate: {"required_bytes": 1071652, "maximum_pending_bytes": 10000000, "available_bytes": 230635102208, "generation": "0ea930090c5a4c3092c8799761efcd5b"}
+..Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230635134976, "generation": "c40d84cad62447c18c32fa5d82a5e500"}
+.Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 230635118592, "generation": "6e2729e876dc4c35b6518a982d403292"}
+............................EEE.EE.............Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 230627856384, 'estimate_sha256': '1443e1403be708c769d3664048e495f9a7667ebd7704b62046ef799661b7d099'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 230627782656, 'estimate_sha256': 'a539b64fd3740555c48bbfda8c217d1e1bea1b7530812634caea22c25ed7d6f5'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.raw', 'embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 672, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8864, 'estimated_write_seconds': 0.004768, 'available_bytes': 230627889152, 'estimate_sha256': 'e9522c4c7bf1ea0f444d430af6f7099bd20e372fca7b71c53bd8d8ab2d363341'}
+.EEE..E.EEEEEEEE.E.s.EE.../Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l1dcachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l2cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l3cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.optional.neon'. Detail: [errno 1] Operation not permitted
+.................................s.......EEE.EEE.........................s............................................Storage operation=upload object=07468a14745f4ac1b91823b793c7c1d9ec53c972790bd0636cb1ab5226031c41 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp_s84znh0/a/shards/scope-16ebe98cdba415b7e9bd7dd90e913eb39618b87ccecc37023bc0f1edb9888984.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+.........Storage operation=upload object=7bb1a7ad8bb0b1236efbe5268def857796a13c63996b5761c440854d6b06e382 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpuvcp4img/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 357, in _step
+    raise ValueError('Sealed source changed before transfer')
+ValueError: Sealed source changed before transfer
+.Storage operation=verify object=09751fe0c46b8380117e2d87aee8216b0dd3ba72c6b702fc3db7d317bd00cb60 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpdxlfksav/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 365, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage.py", line 219, in verify
+    raise ValueError('Remote length or service-validated SHA256 mismatch')
+ValueError: Remote length or service-validated SHA256 mismatch
+........Storage operation=verify object=db0deecb292cddca57423464d0a47940bc8732d366c354ea481c8d075f5e697d path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp4w1jf917/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 371, in _step
+    self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1167, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1171, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1232, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_filesystem.py", line 107, in crash
+    if state == 'MANIFEST_COMMITTED': raise OSError('lost receipt response')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: lost receipt response
+.....Storage operation=upload object=854346c535b56babd2660747f3a0b461f8ece791724ea31db3b7a8f07368000b path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmple6xw62x/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 349, in _step
+    remote = self.client(policy); path = Path(row['path'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 334, in client
+    client = self.factory(policy); client.check_private(); self.clients[key] = client
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 133, in transport
+    client.check_private()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_filesystem.py", line 20, in check_private
+    raise OSError('Filesystem destination is not mounted; refusing local fallback')
+OSError: Filesystem destination is not mounted; refusing local fallback
+......Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+..........Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmppwf0fsm2/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+..Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp2l7m0qvt/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 354, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 41, in verify
+    if data is None: raise FileNotFoundError('missing object')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: missing object
+..usage: python -m unittest [-h] --root ROOT --scope SCOPE [--timeout TIMEOUT]
+                          [--report REPORT]
+                          {status,drain,verify}
+python -m unittest: error: --report must be a new file under ROOT/reports/transfers
+..........{"action": "verify", "error": "Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167", "experiment_completion": "UNCONFIRMED", "host_loss_recovery": "UNCONFIRMED", "status": "FAILED", "traceback": "Traceback (most recent call last):\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 162, in main\n    result = transfer(args.root, args.action, scope=args.scope, timeout=args.timeout)\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 118, in transfer\n    verify_rows(rows_for(ledger, root, scope), service)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 61, in verify_rows\n    raise ValueError('Object has no committed upload receipt: '+row['id'])\nValueError: Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167\n"}
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+......Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+.Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/joint / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: gemma-2-9b-it/joint / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/joint / pilot-inference
+.Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+.Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+.Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+...............
+======================================================================
+ERROR: test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) (capacity=2)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet.py", line 24, in test_production_plan_full_roster_shards_and_joint_dependencies
+    value=plan(root,sweep,'pilot-inference',capacity)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) (capacity=4)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet.py", line 24, in test_production_plan_full_roster_shards_and_joint_dependencies
+    value=plan(root,sweep,'pilot-inference',capacity)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) (capacity=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet.py", line 24, in test_production_plan_full_roster_shards_and_joint_dependencies
+    value=plan(root,sweep,'pilot-inference',capacity)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_full_roster_eight_slots_reduce_both_conditions_and_resume (test_fleet_roundtrip.FleetRoundtrip.test_full_roster_eight_slots_reduce_both_conditions_and_resume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet_roundtrip.py", line 30, in test_full_roster_eight_slots_reduce_both_conditions_and_resume
+    self.roundtrip(None)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet_roundtrip.py", line 62, in roundtrip
+    value=plan(root,sweep,'pilot-inference',8);ledger=initialize(root,value)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_full_roster_remote_metadata_handoffs (test_fleet_roundtrip.FleetRoundtrip.test_full_roster_remote_metadata_handoffs)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet_roundtrip.py", line 34, in test_full_roster_remote_metadata_handoffs
+    self.roundtrip(policy('s3'))
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_fleet_roundtrip.py", line 62, in roundtrip
+    value=plan(root,sweep,'pilot-inference',8);ledger=initialize(root,value)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/fleet.py", line 157, in plan
+    job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
+               ~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'ph...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_async_settings_fail_closed (test_intact_async.IntactTests.test_async_settings_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 150, in test_async_settings_fail_closed
+    s=self.session();raw=s.run.model_dump()
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_background_failure_blocks_capture_commits (test_intact_async.IntactTests.test_background_failure_blocks_capture_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 107, in test_background_failure_blocks_capture_commits
+    fake_cuda(self.stack);s=self.session()
+                            ~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_background_writes_overlap_forward_and_preserve_bytes (test_intact_async.IntactTests.test_background_writes_overlap_forward_and_preserve_bytes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 77, in test_background_writes_overlap_forward_and_preserve_bytes
+    synchronous=self.session('sync'); async_session=self.session('async')
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_checkpoint_exclusive_waits_for_background_writes (test_intact_async.IntactTests.test_checkpoint_exclusive_waits_for_background_writes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 297, in test_checkpoint_exclusive_waits_for_background_writes
+    fake_cuda(self.stack);s=self.session()
+                            ~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_handoff_materializes_full_tensor_files (test_intact_async.IntactTests.test_handoff_materializes_full_tensor_files)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 276, in test_handoff_materializes_full_tensor_files
+    s=self.session(backend='s3');self.run_prompt(s,0)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...6', 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='qwen2', dtype='float32')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='qwen2', dtype='bfloat16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='llama', dtype='float32')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='llama', dtype='bfloat16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='gemma2', dtype='float32')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_components_have_no_reconstruction_for_dense_families (test_intact_async.IntactTests.test_intact_components_have_no_reconstruction_for_dense_families) (arch='gemma2', dtype='bfloat16')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 204, in test_intact_components_have_no_reconstruction_for_dense_families
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_residual_direct_files_and_replay (test_intact_async.IntactTests.test_intact_residual_direct_files_and_replay)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 64, in test_intact_residual_direct_files_and_replay
+    s=self.session();self.run_prompt(s,0)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_intact_upload_eviction_and_direct_remote_readback (test_intact_async.IntactTests.test_intact_upload_eviction_and_direct_remote_readback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 123, in test_intact_upload_eviction_and_direct_remote_readback
+    s=self.session(backend='s3');self.run_prompt(s,0)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...6', 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_partial_file_failure_can_be_recomputed (test_intact_async.IntactTests.test_partial_file_failure_can_be_recomputed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 251, in test_partial_file_failure_can_be_recomputed
+    s=self.session()
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_window_drains_on_exception_and_group_order (test_intact_async.IntactTests.test_window_drains_on_exception_and_group_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 169, in test_window_drains_on_exception_and_group_order
+    fake_cuda(self.stack);s=self.session()
+                            ~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_intact_async.py", line 52, in session
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...ne, 'kms_key_id': None}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) (arch='qwen2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 63, in test_batched_component_rows_equal_unpadded_forwards
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) (arch='llama')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 63, in test_batched_component_rows_equal_unpadded_forwards
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_batched_component_rows_equal_unpadded_forwards (test_parallel.Parallel.test_batched_component_rows_equal_unpadded_forwards) (arch='gemma2')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 63, in test_batched_component_rows_equal_unpadded_forwards
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu...fer_bytes': 8589934592}}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='off')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 42, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu..._assistant_ce_codes_v1'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='residual')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 42, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu..._assistant_ce_codes_v1'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='components')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 42, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    run=RunConfig.model_validate(raw)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-venv/lib/python3.13/site-packages/pydantic/main.py", line 716, in model_validate
+    return cls.__pydantic_validator__.validate_python(
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        obj,
+        ^^^^
+    ...<5 lines>...
+        by_name=by_name,
+        ^^^^^^^^^^^^^^^^
+    )
+    ^
+pydantic_core._pydantic_core.ValidationError: 1 validation error for RunConfig
+  Value error, Async local writes require CUDA capture, intact storage and explicit buffer bytes [type=value_error, input_value={'schema_version': 1, 'pu..._assistant_ce_codes_v1'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.12/v/value_error
+
+----------------------------------------------------------------------
+Ran 312 tests in 75.789s
+
+FAILED (errors=26, skipped=3)

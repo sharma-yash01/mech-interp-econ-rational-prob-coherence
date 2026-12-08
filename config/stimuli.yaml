@@ -1,7 +1,7 @@
 # Wiring: Loaded as StimuliConfig by construction CLI; declares coverage/grids/templates used to
 # build manifests validated by sweep and collection.
 # User-authorized AI-resolved Step 1a design. See plans/STUDY_DESIGN.md.
-# Reproduce with y1.stimuli.design.write_configuration; freeze before confirmation.
+# Reproduce with econ_interp.stage0.stimuli.design.write_configuration; freeze before confirmation.
 schema_version: 1
 purpose: study
 master_seed: 20261119

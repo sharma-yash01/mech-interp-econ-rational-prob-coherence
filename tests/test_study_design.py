@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.config, y1.stimuli.generate, y1.stimuli.audit via
+# Wiring: Exercises econ_interp.shared.config, econ_interp.stage0.stimuli.generate, econ_interp.stage0.stimuli.audit via
 # scripts/validate_local.py and unittest discovery; checks this part of the experiment before
 # target acceptance.
 """Full declared design: exact quotas, controlled contrasts and pilot histories."""
@@ -9,14 +9,14 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 import yaml
-from y1.config import load,StimuliConfig,Stratum
-from y1.stimuli.generate import generate,validate_constraints
-from y1.stimuli.audit import audit
-from y1.stimuli.templates import variants
-from y1.stimuli.lotteries import Lottery,fosd
-from y1.sweep import JointPolicy
-from y1.joint import schedule_from_records
-from y1.io import digest
+from econ_interp.shared.config import load,StimuliConfig,Stratum
+from econ_interp.stage0.stimuli.generate import generate,validate_constraints
+from econ_interp.stage0.stimuli.audit import audit
+from econ_interp.shared.templates import variants
+from econ_interp.shared.lotteries import Lottery,fosd
+from econ_interp.shared.sweep import JointPolicy
+from econ_interp.shared.joint import schedule_from_records
+from econ_interp.shared.io import digest
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -101,8 +101,8 @@ class FullStudyDesign(unittest.TestCase):
         with self.assertRaises(ValueError):StimuliConfig.model_validate(cfg)
 
     def test_compiler_cannot_replace_frozen_design(self):
-        from y1.stimuli.design import write_configuration
+        from econ_interp.stage0.stimuli.design import write_configuration
         path=ROOT/'config/stimuli.yaml'; before=path.read_bytes()
-        with patch('y1.guards.frozen',return_value=True),self.assertRaises(RuntimeError):
+        with patch('econ_interp.shared.guards.frozen',return_value=True),self.assertRaises(RuntimeError):
             write_configuration(path)
         self.assertEqual(path.read_bytes(),before)

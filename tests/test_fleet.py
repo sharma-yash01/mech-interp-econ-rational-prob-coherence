@@ -5,22 +5,22 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
-from y1.fleet import Ledger
+from econ_interp.shared.fleet import Ledger
 
 
 class Fleet(unittest.TestCase):
     def test_production_plan_full_roster_shards_and_joint_dependencies(self):
-        from y1.fleet import plan
-        from y1.config import load
-        from y1.sweep import Sweep
-        from y1.stimuli.subset import select_units
+        from econ_interp.shared.fleet import plan
+        from econ_interp.shared.config import load
+        from econ_interp.shared.sweep import Sweep
+        from econ_interp.stage0.stimuli.subset import select_units
         root=Path(__file__).resolve().parents[1]
         sweep=load(root/'config/experiment/full-sweep.yaml',Sweep)
         records=[{'id':str(i),'problem_id':str(i),'matched_set_id':str(i),'split':'pilot','body':'fixture question','labels':['A','B'],'candidates':[]} for i in range(24)]
         _,selection=select_units(records)
         def inputs(root,run):return None,records,{'run':run.model_dump(),'selection':selection}
         for capacity in (2,4,8):
-            with self.subTest(capacity=capacity),patch('y1.sweep.inspect',return_value={'gaps':[]}),patch('y1.collection.inputs',side_effect=inputs):
+            with self.subTest(capacity=capacity),patch('econ_interp.shared.sweep.inspect',return_value={'gaps':[]}),patch('econ_interp.shared.collection.inputs',side_effect=inputs):
                 value=plan(root,sweep,'pilot-inference',capacity)
                 self.assertEqual(value['gpus'],capacity)
                 tasks=value['tasks'];self.assertEqual(sum(t['kind']=='handoff' for t in tasks),6)

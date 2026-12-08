@@ -1,4 +1,4 @@
-# Wiring: Exercises y1.ce_diagnostic, y1.config, y1.guards via scripts/validate_local.py and
+# Wiring: Exercises econ_interp.shared.ce_diagnostic, econ_interp.shared.config, econ_interp.shared.guards via scripts/validate_local.py and
 # unittest discovery; checks this part of the experiment before target acceptance.
 """Offline CE response-format, complete-menu and probability regressions."""
 import argparse
@@ -15,12 +15,12 @@ import yaml
 
 from test_empty_assistant_diagnostic import ChatTokenizer
 from test_next_token_diagnostic import fixture
-from y1.ce_diagnostic import authorization, encode_variant, execute, from_arguments, select_all_ce, steer_prompt, summarize_menu
-from y1.config import add_collection_arguments
-from y1.guards import Blocked
-from y1.io import read_json, write_json
-from y1.readout.choice import next_token_logits, vocabulary_diagnostic
-from y1.readout.teacher_forced import score
+from econ_interp.shared.ce_diagnostic import authorization, encode_variant, execute, from_arguments, select_all_ce, steer_prompt, summarize_menu
+from econ_interp.shared.config import add_collection_arguments
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import read_json, write_json
+from econ_interp.shared.readout.choice import next_token_logits, vocabulary_diagnostic
+from econ_interp.shared.readout.teacher_forced import score
 
 
 def decision(root,reference,selection):
@@ -59,7 +59,7 @@ class CEDiagnostic(unittest.TestCase):
             with self.assertRaisesRegex(Blocked,"scope"):authorization(root,"wrong",details,cfg)
 
     def test_single_forward_equals_full_teacher_forcing_and_mean_uses_dollars(self):
-        from y1.diagnostics import _saved_record
+        from econ_interp.shared.diagnostics import _saved_record
         with tempfile.TemporaryDirectory() as d:
             root=Path(d)
             ref,cfg,rows,selection,model,tok,inputs=fixture(root,chat_template="instruct",tokenizer=ChatTokenizer())
@@ -93,10 +93,10 @@ class CEDiagnostic(unittest.TestCase):
             ref,cfg,rows,selection,model,tok,inputs=fixture(root,chat_template="instruct",tokenizer=ChatTokenizer())
             decision(root,ref,selection)
             original={str(p):p.read_bytes() for p in ref.rglob("*") if p.is_file()}
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            stack.enter_context(patch("y1.ce_diagnostic.inspect_runtime",return_value={"fixture":"cpu"}))
-            tokenizer=stack.enter_context(patch("y1.ce_diagnostic.load_tokenizer",return_value=tok))
-            loader=stack.enter_context(patch("y1.ce_diagnostic.load_model",return_value=(model,tok)))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.ce_diagnostic.inspect_runtime",return_value={"fixture":"cpu"}))
+            tokenizer=stack.enter_context(patch("econ_interp.shared.ce_diagnostic.load_tokenizer",return_value=tok))
+            loader=stack.enter_context(patch("econ_interp.shared.ce_diagnostic.load_model",return_value=(model,tok)))
             stack.enter_context(redirect_stdout(StringIO()))
             out=root/"exploratory-ce"
             preview=execute(root,ref,out,plan_only=True)
@@ -124,9 +124,9 @@ class CEDiagnostic(unittest.TestCase):
             root=Path(d)
             ref,cfg,rows,selection,model,tok,inputs=fixture(root,chat_template="instruct",tokenizer=ChatTokenizer())
             decision(root,ref,selection)
-            stack.enter_context(patch("y1.diagnostics.inputs",side_effect=inputs))
-            stack.enter_context(patch("y1.ce_diagnostic.load_tokenizer",return_value=SplitCode()))
-            loader=stack.enter_context(patch("y1.ce_diagnostic.load_model"))
+            stack.enter_context(patch("econ_interp.shared.diagnostics.inputs",side_effect=inputs))
+            stack.enter_context(patch("econ_interp.shared.ce_diagnostic.load_tokenizer",return_value=SplitCode()))
+            loader=stack.enter_context(patch("econ_interp.shared.ce_diagnostic.load_model"))
             out=root/"exploratory-bad-code"
             with self.assertRaisesRegex(ValueError,"exactly one token"):execute(root,ref,out)
             loader.assert_not_called()
@@ -136,7 +136,7 @@ class CEDiagnostic(unittest.TestCase):
         parser=argparse.ArgumentParser();parser.add_argument("--root",default=Path("."))
         add_collection_arguments(parser)
         args=["--diagnose-ce-single-token","--reference-run","ref","--output-path","exploratory-ce"]
-        with patch("y1.ce_diagnostic.execute",return_value={}) as run:
+        with patch("econ_interp.shared.ce_diagnostic.execute",return_value={}) as run:
             from_arguments(parser.parse_args(args));run.assert_called_once()
         for extra in (["--capture","off"],["--assistant-prefill","empty"],["--all-pilot-choices"]):
             with self.assertRaises(ValueError):from_arguments(parser.parse_args(args+extra))
