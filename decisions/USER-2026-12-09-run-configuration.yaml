@@ -1,0 +1,22 @@
+schema_version: 1
+record_type: user_instruction_amendment
+date: '2026-12-09'
+checkpoint_approval: false
+scope: declarative_run_configuration_and_provenance
+instruction:
+  separate_inference_and_interpretability_configuration: true
+  configuration_format: YAML_and_JSON_data_only
+  complete_resolved_record: once_per_data_run
+  executable_python_configuration: forbidden
+implementation:
+  entry: config/run/joint-job.yaml
+  inference: config/run/inference.yaml
+  interpretability: config/run/interpretability.yaml
+  operator: config/run/operator.yaml
+  system_defaults: config/runtime/system-defaults.yaml
+  snapshot: run-config.json
+  controller_integration: pending
+  changed_settings: new_run_identity_no_overwrite
+  learned_results: immutable_task_records_linked_to_snapshot
+scientific_gate_pass: false
+cloud_launch_authorized: false

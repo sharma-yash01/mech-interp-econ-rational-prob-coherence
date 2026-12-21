@@ -19,7 +19,7 @@ class ExecutionConfig(unittest.TestCase):
             with self.assertRaisesRegex(Blocked, "disabled"):
                 config.require_step("setup")
         with patch.dict(config.ENABLED_STEPS, {"setup": "true"}):
-            with self.assertRaisesRegex(Blocked, "Python bool"):
+            with self.assertRaisesRegex(Blocked, "boolean"):
                 config.require_step("setup")
         with self.assertRaisesRegex(Blocked, "Unknown"):
             config.require_step("not-a-step")
@@ -56,7 +56,7 @@ class ExecutionConfig(unittest.TestCase):
     def test_model_selection_is_still_required(self):
         with tempfile.TemporaryDirectory() as directory, \
                 patch.object(config, "ADDITIONAL_MODEL_CONFIGS", ()):
-            with self.assertRaisesRegex(Blocked, "ADDITIONAL_MODEL_CONFIGS"):
+            with self.assertRaisesRegex(Blocked, "additional_model_configs"):
                 config.stage0_requirements(directory)
 
     def test_study_owned_scorer_replaces_obsolete_vendor_requirement(self):

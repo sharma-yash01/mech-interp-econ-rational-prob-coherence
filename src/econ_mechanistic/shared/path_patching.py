@@ -56,10 +56,18 @@ def _hooks(model,items):
 
 def authorize(root,recipient,donor,model_revision,fit_report):
     if not frozen(root): raise Blocked('Path study execution requires a verified frozen study')
-    human=decision(root,'HUMAN-5')
-    report=read_json(Path(root)/'reports/gates/C6.json')
+    frozen_record=read_json(Path(root)/'prereg/frozen.json')
+    model=frozen_record.get('selections',{}).get('eligibility',{}).get('primary')
+    human=decision(root,'HUMAN-5',model)
+    if human.get('schema_version') == 2:
+        candidates=[name for name in human['gate_reports'] if read_json(Path(root)/name).get('gate_id')=='C6']
+        if len(candidates)!=1: raise Blocked('Exactly one bound primary C6 report required')
+        report_path=Path(root)/candidates[0]
+    else:
+        report_path=Path(root)/'reports/gates/C6.json'
+    report=read_json(report_path)
     if report.get('decision')!='PASS' or report.get('analysis')!='primary': raise Blocked('Primary C6 PASS required')
-    if human.get('c6_sha256')!=file_hash(Path(root)/'reports/gates/C6.json'): raise Blocked('HUMAN-5 must bind C6 evidence')
+    if human.get('schema_version') != 2 and human.get('c6_sha256')!=file_hash(report_path): raise Blocked('HUMAN-5 must bind C6 evidence')
     fit=read_json(fit_report)
     if fit.get('model_revision')!=model_revision or fit.get('status')!='COMPLETE': raise Blocked('Completed same-model behavioral fit required')
     for record in (recipient,donor):

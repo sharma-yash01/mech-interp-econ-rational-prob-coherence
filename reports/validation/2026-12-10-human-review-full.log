@@ -1,0 +1,614 @@
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 229932843008, 'estimate_sha256': 'd4915727eea856e9e5324b0363545a437f950d194d19fcede856797703a47724'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 229932826624, 'estimate_sha256': '041b551e069b86fd59670d92bb95720214ff99bc240acb4065a0fe0f1007351d'}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932961792, "generation": "fa38470eb7594f34840d7ebd478d8fc6"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932974080, "generation": "f466733b5e1e4ec887d888232e7ceb29"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932830720, "generation": "14892d0a565544f0abf73a0f81c57e5d"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932974080, "generation": "d22a62aca2854276924c40d86710fedd"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932933120, "generation": "9ccc4112380e47e88b9633a7bc5481a3"}
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:286: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x1296084f0>
+  for level in list(self.possible_simple_keys):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:286: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16fdad4e0>
+  for level in list(self.possible_simple_keys):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:286: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x16fdad6c0>
+  for level in list(self.possible_simple_keys):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 1, "available_bytes": 229932978176, "generation": "ad28dfe9d50943139dba88df598c8ff4"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932978176, "generation": "8e31fe4ae9894b7bab56955eea72f4fd"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229932978176, "generation": "213cde7937214353a0bda19c41e48640"}
+Checkpoint cache estimate: {"required_bytes": 1055299, "maximum_pending_bytes": 10000000, "available_bytes": 229932974080, "generation": "8bf58f9fa21247d393a5fad09cc71de2"}
+Checkpoint cache estimate: {"required_bytes": 1055306, "maximum_pending_bytes": 10000000, "available_bytes": 229932187648, "generation": "e270461ab41548efb28b86c488b0c8ff"}
+Checkpoint cache estimate: {"required_bytes": 1058705, "maximum_pending_bytes": 10000000, "available_bytes": 229928710144, "generation": "d75b839ea0c24b0f99f8f1e30e428d36"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229928763392, "generation": "1a28e0dc4c4e4e4688680edfd9122a00"}
+Checkpoint cache estimate: {"required_bytes": 1056346, "maximum_pending_bytes": 10000000, "available_bytes": 229928460288, "generation": "3d6c037a63ea4c08a08b3d899f6c0a10"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229928763392, "generation": "4a2b0322953245a09577aac8e0f1c5b4"}
+Checkpoint cache estimate: {"required_bytes": 1055266, "maximum_pending_bytes": 10000000, "available_bytes": 229928620032, "generation": "71d94cb6af6842a48ed7bf3359d55488"}
+Checkpoint cache estimate: {"required_bytes": 1055376, "maximum_pending_bytes": 10000000, "available_bytes": 229928714240, "generation": "fda787ef31af4b4baf53a527e28480f4"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229928714240, "generation": "7243e0410f854965a51d5015992cd0ae"}
+Checkpoint cache estimate: {"required_bytes": 1071652, "maximum_pending_bytes": 10000000, "available_bytes": 229928718336, "generation": "cdb6e8c674b04d728e8ab70d813930a7"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229928718336, "generation": "dce84550540d409080cd900c9383cc1b"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229928689664, "generation": "7a76b07556ae4a2bb922b7384b37c687"}
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l1dcachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l2cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l3cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.optional.neon'. Detail: [errno 1] Operation not permitted
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 229923127296, 'estimate_sha256': '7be4177e1f01cc0e8e12911e3f8423210581010b3fa72810518a87f2a412c1e6'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 229923127296, 'estimate_sha256': '7be4177e1f01cc0e8e12911e3f8423210581010b3fa72810518a87f2a412c1e6'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.raw', 'embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 672, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8864, 'estimated_write_seconds': 0.004768, 'available_bytes': 229923127296, 'estimate_sha256': '91c47abb47778ffe90def330266f29caebc29b3404427b5c754a4f12f9b42ac4'}
+Storage operation=upload object=07468a14745f4ac1b91823b793c7c1d9ec53c972790bd0636cb1ab5226031c41 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpyqk3m0ir/a/shards/scope-16ebe98cdba415b7e9bd7dd90e913eb39618b87ccecc37023bc0f1edb9888984.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+Storage operation=upload object=3503927d2a1af9be750cea446e35d13dc2b50b096de927a2e31ffd9620d97d11 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp7i6puwce/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 357, in _step
+    raise ValueError('Sealed source changed before transfer')
+ValueError: Sealed source changed before transfer
+Storage operation=verify object=39c2578dbdab133d1d9eff9c8a76dd9de9d2037f62daa7b4d6ae27f6676b3d6a path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpsg8b1vyy/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 365, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage.py", line 219, in verify
+    raise ValueError('Remote length or service-validated SHA256 mismatch')
+ValueError: Remote length or service-validated SHA256 mismatch
+Storage operation=verify object=90a0b5428f6684c47a034295c203dd97cb5c73acdc56c762d645420d7e30d00c path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp8wxmemxc/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 371, in _step
+    self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1167, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1171, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1232, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_filesystem.py", line 107, in crash
+    if state == 'MANIFEST_COMMITTED': raise OSError('lost receipt response')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: lost receipt response
+Storage operation=upload object=c98c6696b08267bf9ca34d63b7e36ccfb9f4a8c719a166dfccab2dd047f995a0 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpo3uenby1/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 349, in _step
+    remote = self.client(policy); path = Path(row['path'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 334, in client
+    client = self.factory(policy); client.check_private(); self.clients[key] = client
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 133, in transport
+    client.check_private()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_filesystem.py", line 20, in check_private
+    raise OSError('Filesystem destination is not mounted; refusing local fallback')
+OSError: Filesystem destination is not mounted; refusing local fallback
+nnsight is not detected. Please install via 'pip install nnsight' for nnsight backend.
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp8k63e0iz/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpbp7vrb3a/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 354, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 41, in verify
+    if data is None: raise FileNotFoundError('missing object')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: missing object
+usage: python3 -m unittest [-h] --root ROOT --scope SCOPE [--timeout TIMEOUT]
+                           [--report REPORT]
+                           {status,drain,verify}
+python3 -m unittest: error: --report must be a new file under ROOT/reports/transfers
+{"action": "verify", "error": "Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167", "experiment_completion": "UNCONFIRMED", "host_loss_recovery": "UNCONFIRMED", "status": "FAILED", "traceback": "Traceback (most recent call last):\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 162, in main\n    result = transfer(args.root, args.action, scope=args.scope, timeout=args.timeout)\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 118, in transfer\n    verify_rows(rows_for(ledger, root, scope), service)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 61, in verify_rows\n    raise ValueError('Object has no committed upload receipt: '+row['id'])\nValueError: Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167\n"}
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/joint / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: gemma-2-9b-it/joint / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+======================================================================
+ERROR: test_execute_writes_partial_reports_and_never_changes_reference (test_ce_diagnostic.CEDiagnostic.test_execute_writes_partial_reports_and_never_changes_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_ce_diagnostic.py", line 102, in test_execute_writes_partial_reports_and_never_changes_reference
+    preview=execute(root,ref,out,plan_only=True)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/ce_diagnostic.py", line 110, in execute
+    run,config,rows,saved,manifest,output=prepare(root,reference,output,top_k,all_pilot_ce=True)
+                                          ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_invalid_code_fails_before_weight_loading (test_ce_diagnostic.CEDiagnostic.test_invalid_code_fails_before_weight_loading)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_ce_diagnostic.py", line 131, in test_invalid_code_fails_before_weight_loading
+    with self.assertRaisesRegex(ValueError,"exactly one token"):execute(root,ref,out)
+                                                                ~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/ce_diagnostic.py", line 110, in execute
+    run,config,rows,saved,manifest,output=prepare(root,reference,output,top_k,all_pilot_ce=True)
+                                          ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_blocked_branch_does_not_stop_independent_work (test_combined_workflow.WorkflowTests.test_blocked_branch_does_not_stop_independent_work)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_mechanistic/shared/controller.py", line 280, in _run_locked
+    self.authorize(task)
+    ~~~~~~~~~~~~~~^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_combined_workflow.py", line 136, in authorize
+    raise Blocked('missing evidence')
+econ_interp.shared.guards.Blocked: missing evidence
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_combined_workflow.py", line 137, in test_blocked_branch_does_not_stop_independent_work
+    result = self.controller(root, tasks, execute, authorize).run()
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_mechanistic/shared/controller.py", line 214, in run
+    return self._run_locked()
+           ~~~~~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_mechanistic/shared/controller.py", line 282, in _run_locked
+    self._record_blocked(task, str(exc), getattr(exc, 'evidence', None))
+    ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_mechanistic/shared/controller.py", line 113, in _record_blocked
+    path = Path(packet[key]); name = str(path.relative_to(self.directory))
+                                         ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/pathlib/_local.py", line 385, in relative_to
+    raise ValueError(f"{str(self)!r} is not in the subpath of {str(other)!r}")
+ValueError: '/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp4mopby_8/reviews/HUMAN-2-cohort-HUMAN-2-74dcdc8cef8cc8be.md' is not in the subpath of '/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp4mopby_8'
+
+======================================================================
+ERROR: test_three_forwards_new_identity_and_condition_effect_report (test_empty_assistant_diagnostic.EmptyAssistantDiagnostic.test_three_forwards_new_identity_and_condition_effect_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_empty_assistant_diagnostic.py", line 120, in test_three_forwards_new_identity_and_condition_effect_report
+    preview=execute(root,reference,output,assistant_prefill="empty",plan_only=True)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 236, in execute
+    run,config,records,saved,manifest,output=prepare(root,reference,output,top_k,all_pilot_choices=all_pilot_choices)
+                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_all_choices_execute_without_ce_and_write_small_summary (test_extended_choice_validation.ExtendedChoices.test_all_choices_execute_without_ce_and_write_small_summary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_extended_choice_validation.py", line 94, in test_all_choices_execute_without_ce_and_write_small_summary
+    preview=execute(root,reference,out,assistant_prefill="empty",all_pilot_choices=True,plan_only=True)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 236, in execute
+    run,config,records,saved,manifest,output=prepare(root,reference,output,top_k,all_pilot_choices=all_pilot_choices)
+                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_real_hf_joint_preflight_collection_resume_and_export (test_joint.Joint.test_real_hf_joint_preflight_collection_resume_and_export) (capture='off')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 63, in test_real_hf_joint_preflight_collection_resume_and_export
+    with self.subTest(capture=capture): self.roundtrip(capture)
+                                        ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 81, in roundtrip
+    self.assertEqual(execute(root,base,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_real_hf_joint_preflight_collection_resume_and_export (test_joint.Joint.test_real_hf_joint_preflight_collection_resume_and_export) (capture='residual')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 63, in test_real_hf_joint_preflight_collection_resume_and_export
+    with self.subTest(capture=capture): self.roundtrip(capture)
+                                        ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 81, in roundtrip
+    self.assertEqual(execute(root,base,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_real_hf_joint_preflight_collection_resume_and_export (test_joint.Joint.test_real_hf_joint_preflight_collection_resume_and_export) (capture='components')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 63, in test_real_hf_joint_preflight_collection_resume_and_export
+    with self.subTest(capture=capture): self.roundtrip(capture)
+                                        ~~~~~~~~~~~~~~^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 81, in roundtrip
+    self.assertEqual(execute(root,base,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_capture_preflight_interruption_resume_and_corruption (test_local_collection.LocalCollection.test_capture_preflight_interruption_resume_and_corruption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_local_collection.py", line 133, in test_capture_preflight_interruption_resume_and_corruption
+    self.assertEqual(execute(root,run,preflight=True)["status"],"PASS")
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_invalid_prompt_labels_and_candidates_fail_before_weights (test_local_collection.LocalCollection.test_invalid_prompt_labels_and_candidates_fail_before_weights) (error='exact next-token continuation')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_local_collection.py", line 105, in test_invalid_prompt_labels_and_candidates_fail_before_weights
+    execute(directory,run,preflight=True)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_invalid_prompt_labels_and_candidates_fail_before_weights (test_local_collection.LocalCollection.test_invalid_prompt_labels_and_candidates_fail_before_weights) (error='exact continuation')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_local_collection.py", line 105, in test_invalid_prompt_labels_and_candidates_fail_before_weights
+    execute(directory,run,preflight=True)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_changed_inputs_tokens_and_runtime_stop_before_weight_loading (test_next_token_diagnostic.NextTokenDiagnostic.test_changed_inputs_tokens_and_runtime_stop_before_weight_loading)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_next_token_diagnostic.py", line 190, in test_changed_inputs_tokens_and_runtime_stop_before_weight_loading
+    execute(root,reference,root/"exploratory-runtime")
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 236, in execute
+    run,config,records,saved,manifest,output=prepare(root,reference,output,top_k,all_pilot_choices=all_pilot_choices)
+                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_end_to_end_three_forwards_no_collection_or_archive (test_next_token_diagnostic.NextTokenDiagnostic.test_end_to_end_three_forwards_no_collection_or_archive)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_next_token_diagnostic.py", line 159, in test_end_to_end_three_forwards_no_collection_or_archive
+    preview=execute(root,reference,out,plan_only=True)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 236, in execute
+    run,config,records,saved,manifest,output=prepare(root,reference,output,top_k,all_pilot_choices=all_pilot_choices)
+                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_reference_record_corruption_is_rejected (test_next_token_diagnostic.NextTokenDiagnostic.test_reference_record_corruption_is_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_next_token_diagnostic.py", line 216, in test_reference_record_corruption_is_rejected
+    prepare(root,reference,root/"exploratory-result",10)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='off')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 43, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    self.assertEqual(execute(root,run,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='residual')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 43, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    self.assertEqual(execute(root,run,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_independent_and_joint_collectors_execute_real_batches_and_resume (test_parallel.Parallel.test_independent_and_joint_collectors_execute_real_batches_and_resume) (capture='components')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_parallel.py", line 43, in test_independent_and_joint_collectors_execute_real_batches_and_resume
+    self.assertEqual(execute(root,run,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_single_model_collection_handoff_sync_only_resume_and_restore (test_storage_filesystem.FilesystemTransfers.test_single_model_collection_handoff_sync_only_resume_and_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_filesystem.py", line 209, in test_single_model_collection_handoff_sync_only_resume_and_restore
+    self.assertEqual(execute(self.local,run,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_joint_collection_with_evicted_remote_components_and_resume (test_storage_sweep.StorageSweep.test_joint_collection_with_evicted_remote_components_and_resume)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_sweep.py", line 101, in test_joint_collection_with_evicted_remote_components_and_resume
+    Joint().roundtrip('components')
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_joint.py", line 81, in roundtrip
+    self.assertEqual(execute(root,base,preflight=True)['status'],'PASS')
+                     ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1167, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1171, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1232, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_sweep.py", line 94, in checked
+    result=collect(root,run,*args,**kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_lifetime.py", line 80, in wrapped
+    return method(root, *args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 159, in execute
+    return _execute(root, run, preflight, dry_run, provenance=provenance, model_session=model_session)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 190, in _execute
+    identity["authorization"]=authorize(root,config,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_full_execution_loads_tokenizer_only_preserves_reference (test_tokenizer_audit.TokenizerAudit.test_full_execution_loads_tokenizer_only_preserves_reference)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_tokenizer_audit.py", line 108, in test_full_execution_loads_tokenizer_only_preserves_reference
+    result=execute(root,reference,out)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/tokenizer_audit.py", line 92, in execute
+    run,config,records,saved,manifest,output=prepare(root,reference,output,10)
+                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+======================================================================
+ERROR: test_prefix_mismatch_leaves_failed_audit (test_tokenizer_audit.TokenizerAudit.test_prefix_mismatch_leaves_failed_audit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_tokenizer_audit.py", line 136, in test_prefix_mismatch_leaves_failed_audit
+    execute(root,reference,out)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/tokenizer_audit.py", line 92, in execute
+    run,config,records,saved,manifest,output=prepare(root,reference,output,10)
+                                             ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/diagnostics.py", line 91, in prepare
+    identity["authorization"]=authorize(root,model,run)
+                              ~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/collection.py", line 94, in authorize
+    with execution_scope(run.phase, model.name):
+                                    ^^^^^^^^^^
+AttributeError: 'types.SimpleNamespace' object has no attribute 'name'
+
+----------------------------------------------------------------------
+Ran 383 tests in 106.025s
+
+FAILED (errors=21, skipped=3)

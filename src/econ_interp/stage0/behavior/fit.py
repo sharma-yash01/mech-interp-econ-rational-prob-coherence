@@ -105,9 +105,13 @@ def fit(rows, spec, gates, *, allowed_splits):
                          "params": parameters(result.x)})
     valid = [a for a in attempts if a["success"] and a["loss"] is not None]
     if not valid:
-        raise ValueError(f"No converged fit for {spec['id']}: {attempts}")
+        from econ_interp.shared.guards import FitFailure
+        raise FitFailure(f"No converged fit for {spec['id']}",
+                         {'specification': spec, 'attempts': attempts, 'converged_count': 0,
+                          'input_sha256': digest(selected), 'measurement_status': 'NUMERICAL_FAILURE'})
     best = min(valid, key=lambda a: a["loss"])
     return {"id": spec["id"], "spec": spec, "params": best["params"], "loss": best["loss"],
+            "boundary_parameters": [name for name, (lo, hi) in spec['bounds'].items() if best['params'][name] in (lo, hi)],
             "attempts": attempts, "row_ids": [r["id"] for r in selected],
             "input_sha256": digest(selected), "fit_splits": sorted({r["split"] for r in selected})}
 

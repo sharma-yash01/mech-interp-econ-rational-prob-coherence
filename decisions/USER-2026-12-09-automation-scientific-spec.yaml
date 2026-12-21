@@ -1,0 +1,29 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-09'
+source: Explicit user acceptance of plans/automation-amendment.md and delegation of scientific specifications in this workspace.
+checkpoint_approval: false
+status: authority_accepted_specifications_recorded_validation_and_runtime_wiring_pending
+instructions:
+  automation_authority: accepted_for_HUMAN_1_through_5
+  mechanism: Evidence-bound policy transition records; never fabricate a human signature or an approval of unseen results.
+  scientific_specification_selection: delegated_to_agent_using_primary_sources_and_explicit_versioned_configuration
+  scientific_specification_path: config/scientific-spec.yaml
+  model_coverage: all_six_existing_models_for_behavior_and_eligible_variable_level_causal_tests
+  coverage_interpretation: Expanded option accepted in context of the user's preceding request to scale all models; no new checkpoints added.
+  headline: Retain prespecified primary and cross-family replication roles; extra models are separately reported secondary scale/family evidence.
+  preparation_scope: Fixture-only implementation and validation of the accepted controller and future-stage drivers is permitted; study-data execution remains gated.
+  scheduling: One dependency-aware controller; overlap independent CPU/GPU/I/O work within the existing maximum of two fixed jobs.
+  documentation: Update active plans/context, concise agent instructions and standalone package contract snapshots.
+preserved:
+  - All existing scientific gates and controls; no outcome-based threshold relaxation
+  - Cohort Stage 0 prerequisite closure before mechanistic study execution
+  - Protected test split and exclusive one-time confirmation per frozen model experiment
+  - HUMAN-6 headline and venue decision
+  - Human decisions for NO-GO continuation, conflicts, new redesigns and resource exceptions
+  - Fixed language-model weights; auxiliary probe, DAS and eligible SAE fitting only
+not_granted:
+  - A cloud launch, booking, spending cap or additional rental submission
+  - A scientific PASS, completed freeze or held-out execution authorization independent of evidence
+  - Runtime bypass of legacy guards before replacement guards and transition validation are implemented
+  - Additional models, early test capture, or causal testing of every possible utility/noise combination

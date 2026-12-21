@@ -1,5 +1,26 @@
 # PLAN.md: Y1 "Utility or Comparison?" Execution Plan (for Codex)
 
+**December 9 modular-recovery amendment:** two logical workstreams may continue
+across replacement hosts. Spending and host lifetime are operator-managed; there
+is no financial admission rule, automatic budget cut or physical allocation-count
+cap. DEF-18 records timing/memory/throughput in native measured units. Lambda
+stops are operator-initiated; AWS Spot notices trigger bounded drain with periodic
+checkpoint fallback. Scientific gates and controls remain unchanged. Authority:
+`decisions/USER-2026-12-09-modular-recovery.yaml`.
+
+
+**December 9 accepted amendment:** user record
+`USER-2026-12-09-automation-scientific-spec` authorizes evidence-bound automatic
+HUMAN-1–5 transitions, delegated pre-freeze specifications and eligible causal
+coverage across the six-model roster. Exact choices are in package
+`config/scientific-spec.yaml` and linked fit/binding files; thresholds remain in
+`config/gates.yaml`. HUMAN-6 and exceptional NO-GO/conflict/resource decisions
+remain human. The cohort Stage 0 freeze and one-time protected test remain.
+This supersedes older manual-checkpoint and scale-only scope wording below.
+Runtime guards/controller and expanded analysis drivers still require implementation
+and acceptance; this amendment does not authorize bypasses or a cloud launch.
+
+
 Version 1.0, written November 16, 2026. Execution starts November 17, 2026. Headline decision January 4, 2027.
 
 Owner: Yashaswi Sharma (Melady Lab, USC). Study: Y1 (locate step of the MS thesis; formerly P8). Source of truth: "Proposal -- Full" (Y1 Proposal v3, November 16, 2026), referred to below as **the proposal**. Section numbers like "C4" or "D9" refer to the proposal's Appendix C and Appendix D; every threshold and prompt Codex needs is reproduced in this file, so the proposal does not need to be open while executing.
@@ -33,20 +54,25 @@ Do not implement anything from: `claude/P8_lab_design_doc.md` (Oct 23), `claude/
 10. Y3 must be a config change: no model-specific code outside `config/models/*.yaml` and the adapter registry.
 11. Choice readout is the logits of single label tokens at the answer position. No generation, no chain of thought, no sampling for choice.
 12. Fitted utility is fit to behavior before any internal analysis. "Represents EV" is never reported as "represents utility".
-13. Stop and write a gate report at every `HUMAN` checkpoint and every NO-GO (Section 0.3). Do not continue past either without a signed decision file.
+13. Write a gate report at every checkpoint. Under the December 9 amendment, HUMAN-1–5 require validated evidence-bound policy transitions, not fabricated signatures. HUMAN-6 and NO-GO/conflict continuation remain human decisions; missing prerequisites block execution.
 
-### 0.3 HUMAN checkpoints (Codex stops here)
+### 0.3 Checkpoints (automatic policy transitions where authorized)
 
-| ID | When | Decision needed | Decision file |
+| ID | When | Required action | Record |
 | --- | --- | --- | --- |
-| HUMAN-0 | Step 0 | Choose 1 to 3 additional open-weight 7B to 20B instruct models for the behavioral screen (DEF-19); confirm access to the shared scorer code from the RLVR Training project (DEF-24) | `decisions/HUMAN-0.yaml` |
-| HUMAN-1 | Week-1 DAS benchmark | If projected total exceeds 100 A100-hours: trim the grid equally across targets, or cut replication grid to ranks 1 and 2 (Section 11.3) | `decisions/HUMAN-1.yaml` |
-| HUMAN-2 | Step 3 freeze | Approve primary and replication models, utility family, EV branch if triggered, resolution of every open `DEF-n`, the preregistration text | `decisions/HUMAN-2.yaml` |
-| HUMAN-3 | End of Stage 1 | Approve site type and top-3 sites (or behavioral-only exit) | `decisions/HUMAN-3.yaml` |
-| HUMAN-4 | Before Step 8 | Authorize the one-time held-out confirmation; confirm the frozen winner hash | `decisions/HUMAN-4.yaml` |
-| HUMAN-5 | Stage 2b entry | Confirm entry gate result; approve the circuit target | `decisions/HUMAN-5.yaml` |
-| HUMAN-6 | January 4 | Headline per C8 precedence (Section 9) | `decisions/HUMAN-6.yaml` |
-| HUMAN-NOGO | Any NO-GO or any `SPEC-CONFLICT` | Branch per the gate register; date shift | `decisions/NOGO-<gate>.yaml` |
+| HUMAN-0 | Historical setup | Roster/scorer choices settled by recorded user amendments; no new approval. | Existing USER records; no fabricated HUMAN-0 file |
+| HUMAN-1 | Technical benchmark | Validate timing, memory and apparatus evidence; no financial gate or scope reduction. | Evidence-bound technical transition and benchmark report |
+| HUMAN-2 | Step 3 | Apply declared model/family/noise/branch rules; verify all prerequisites; freeze every configuration/input hash. | Policy transition bound to preregistration manifest |
+| HUMAN-3 | End Stage 1 | Apply routing/site-ranking and fallback rules; freeze sites or prescribed behavioral-only exit. | Policy transition and site manifest |
+| HUMAN-4 | Before Step 8 | Validate winner/controls; claim exclusive one-time test ledger. | Policy transition bound to winner, split and execution manifest |
+| HUMAN-5 | Conditional circuit entry | Evaluate C6 and bind the configured target and path/SAE procedure. | Policy transition and C6 evidence |
+| HUMAN-6 | After required evidence | Human decides headline by C8; venue separately. | Signed decisions/HUMAN-6.yaml |
+| HUMAN-NOGO | NO-GO or SPEC-CONFLICT | Stop affected branch; human decides permitted continuation/redesign. | decisions/NOGO-<gate>.yaml |
+
+Automatic transitions must reference the December 9 authority, exact policy,
+input/output hashes and predecessor gate reports. The transition implementation
+is still pending; legacy signed guards cannot be bypassed with this table.
+
 
 ---
 
@@ -98,7 +124,10 @@ No arithmetic error was found in the proposal.
 
 ### 1.2 Gaps and ambiguities, with the default this plan adopts
 
-Each `DEF-n` is a default, not a proposal decision. All must be listed in the preregistration and approved at HUMAN-2. Codex implements the default unless `decisions/HUMAN-2.yaml` overrides it.
+Each DEF default must be bound in the HUMAN-2 freeze. Recorded user amendments
+take precedence within their scope. Under December 9 delegated authority, missing
+pre-freeze choices are recorded in scientific-spec.yaml, validated and included
+in policy transitions; no outcome-driven or post-freeze silent default is allowed.
 
 | ID | Issue in the proposal | Default |
 | --- | --- | --- |
@@ -110,7 +139,7 @@ Each `DEF-n` is a default, not a proposal decision. All must be listed in the pr
 | DEF-6 | Layer-span reverse interchange patches the "value subspace at every layer from the site to the answer", but DAS learns the rotation at one layer only | Reuse the frozen layer-L rotation at every layer L..(n_layers - 1), at the site position, patching recipient's own layer-l projection into the donor run. Report the single-layer version alongside (self-repair gap, never a gate). Per-layer DAS fits are unbudgeted and not run |
 | DEF-7 | DAS training loss and "baseline-adjusted IA" are not defined | Loss: cross-entropy between the model's 2-label softmax after intervention and the target's counterfactual P(A). IA: argmax agreement with the target's counterfactual label. Baseline-adjusted IA = IA(patch) minus IA(no patch) on the same items |
 | DEF-8 | Step 9a requires "reproducing Hindupur et al.'s comparison result in our format" with no criterion | Proposed criterion, to be confirmed by the human against Hindupur et al. 2026 (2609.37680) before Step 9a: (a) behavioral accuracy >= 0.95 on D10-style reproduction prompts, and (b) a rank-1 DAS on a "larger number" target at the number tokens reaching held-out IA >= 0.80 above its permuted 95th percentile. If not confirmed, Step 9a's max-payoff patch is reported without the reproduction claim |
-| DEF-9 | Step 9b "patch the heuristic's operative cue" does not specify the instrument, and the compute table does not budget it | Rank-1 DAS at the winning site for minimum gain and probability of minimum (max payoff reuses the frozen H4 fit), each with 10 permuted fits: 22 extra fits, about 6.6 to 22 A100-h. Requires HUMAN-2 approval; if not approved, Step 9b is cut and reported as not run |
+| DEF-9 | Step 9b "patch the heuristic's operative cue" does not specify the instrument, and the compute table does not budget it | Rank-1 DAS at the winning site for minimum gain and probability of minimum (max payoff reuses the frozen H4 fit), each with 10 permuted fits: 22 extra fits, about 6.6 to 22 A100-h. Included by the December 9 scientific specification; bind it and its full controls/budget in the HUMAN-2 freeze; any permitted omission must be reported as not run |
 | DEF-10 | Necessity: "explained variation is the held-out reduction in squared error of the logit gap relative to a frozen position-only baseline" | EV(cond) = SSE_pos(cond) minus SSE_fit(cond), where SSE_pos uses the frozen position-only predictor and SSE_fit the frozen fitted choice model, both scored against the model's logit gaps under that condition. Removed share = 1 minus EV(ablated) / EV(clean) |
 | DEF-11 | Bootstrap details | Cluster = connected component of the graph linking problems that share a donor-recipient pair; all variants of a problem share its cluster. B = 10,000 for gate CIs, 2,000 for descriptive CIs. Stratify by option-B type in the primary analysis |
 | DEF-12 | C7 says "the pilot measures" the cluster-level SD, but activation work cannot start in Stage 0 | Measure SD from behavioral input-swap logit changes (run donor prompt vs recipient prompt) on pilot Cell-2-type pairs |
@@ -118,14 +147,14 @@ Each `DEF-n` is a default, not a proposal decision. All must be listed in the pr
 | DEF-14 | CE grid D14 spans $0 to $100, but Cell 4 donors reach $250 | Confirmatory base lotteries (option A and B of every problem) have payoffs in [$0, $100]; CE items are option-A lotteries of test problems and therefore fit the grid. Constructed donors (Cell 4, etc.) may exceed $100 and are never CE items |
 | DEF-15 | Stage 2b entry: Section 6 says "knockout attributes", C6 says "knockout plus attribution" | Use C6 |
 | DEF-16 | "Decoded value" for the bridge and transfer is not defined | Ridge readout from the frozen subspace projection to fitted utility (EV readout: to EV), fit on train split, separate readout per listing position |
-| DEF-17 | Mixture of orderings (Chawla et al. 2026, 2609.22170, read at abstract level per the proposal's reference list) | Mixture of K in {2, 3} Bradley-Terry components with free item scores over pilot lotteries, EM with 20 restarts. Confirm against the paper before freeze |
+| DEF-17 | Mixture of orderings (Chawla et al. 2026, 2609.22170, read at abstract level per the proposal's reference list) | December 9 amendment: feature-scored Bradley–Terry mixture for unseen lotteries, K in {2, 3}, 20 restarts; exact features/fitting/domains in config/scientific-spec.yaml. Replaces the free-item baseline for the study comparison; implement and validate before use, with no paper-reproduction claim |
 | DEF-18 | Week-1 DAS benchmark vs "do not start activation work early" | The benchmark is a timing run on pilot stimuli with a random target; results discarded except wall-clock and memory |
-| DEF-19 | The screen names 3 models but asks for 4 to 6 | Human chooses 1 to 3 more at HUMAN-0 |
+| DEF-19 | The screen names 3 models but asks for 4 to 6 | Resolved by recorded user roster amendments and the six-model manifest; HUMAN-0 retired |
 | DEF-20 | Second-listed position and secondary templates/frames are not in the DAS compute budget | Run with the frozen procedure only after every primary item, under budget discipline |
 | DEF-21 | Probability and payoff grids are not specified | Probabilities: multiples of 5% in [5%, 95%]; fraction frame renders the reduced fraction (e.g. 35% as 7/20). Payoffs: integer dollars. Cents frame multiplies by 100 |
 | DEF-22 | Random-subspace construction | Orthonormal basis from QR of a Gaussian matrix in the residual basis, 50 per rank, seeds logged |
 | DEF-23 | Content-audit partial R² conditioning | Partial R² of cue on projection given a natural cubic spline (5 knots) of fitted utility, 5-fold clustered CV, on the held-out dissociation subset |
-| DEF-24 | Profile indices "reuse the thesis's shared scorer code" (`andrews_scorers.py`, RLVR Training project) | Vendor that file read-only into `src/econ_interp/profile/andrews_scorers.py` with its commit hash. If unavailable, stop at HUMAN-0; do not reimplement silently |
+| DEF-24 | Profile indices "reuse the thesis's shared scorer code" (`andrews_scorers.py`, RLVR Training project) | **Superseded Nov 19, 2026** (decision `USER-2026-11-19-evaluation-scope`): no original repository exists. Study-owned scorers in `src/econ_interp/stage0/profile/scorers.py` implement the published mathematics and must pass the Step 2b synthetic-agent power checks. `plans/archive/andrews_scorers.py` is a reference template only |
 
 ### 1.3 Stale sources found (do not implement)
 
@@ -192,8 +221,8 @@ Pin every version in `requirements.lock` at Step 0. Never co-locate caching jobs
 | Qwen2.5-7B-Instruct | 28 | 3584 | 28 / 4 | Default primary (if it passes Stage 0) |
 | Gemma-2-9B-it | 42 | 3584 | 16 / 8 | Replication candidate; Gemma Scope SAEs |
 | Llama-3.1-8B-Instruct | 32 | 4096 | 32 / 8 | Replication candidate; Llama Scope SAEs; multi-digit number tokens |
-| Qwen2.5-1.5B / 3B / 7B / 14B-Instruct | n/a | n/a | n/a | Behavioral scale sweep only |
-| 1 to 3 more (HUMAN-0) | | | | Behavioral screen |
+| Qwen2.5-1.5B / 3B / 7B / 14B-Instruct | n/a | n/a | n/a | Behavioral scale sweep; eligible causal coverage under December 9 amendment |
+| Roster additions | | | | Resolved in config/experiment/full-sweep.yaml; no additional model choice pending |
 
 Each model YAML holds: `hf_id`, `revision` (commit hash), `chat_template` mode, `label_sets` with verified single-token ids, `leading_space` (set at Step 3), `layer_module_path`, `attn_module_path`, `o_proj_path`, `n_layers`, `d_model`, `n_heads`, `head_dim`, `cache_layers`.
 
@@ -265,11 +294,11 @@ Tasks:
 7. `test_golden.py`: every row of Section 1.1.
 8. Vendor `andrews_scorers.py` (DEF-24) and run its own synthetic-agent tests.
 
-Acceptance: all tests pass for the three named mechanistic models and the scale-sweep models. HUMAN-0 decision file exists.
+Acceptance: model/interface tests pass for the roster, and the recorded roster/scorer amendments and synthetic acceptance are verified. HUMAN-0.yaml is retired.
 
 ### Week-1 DAS benchmark (Nov 18 to Nov 21, DEF-18)
 
-Time one rank-8 DAS fit on 5,000 pilot pairs with a random target at a mid layer of Qwen2.5-7B-Instruct (and one replication candidate). Record A100-hours per fit, peak memory, throughput. Recompute the Section 11.2 total with the measured per-fit cost. If total > 100 A100-hours, stop at HUMAN-1.
+Time one rank-8 DAS fit on 5,000 pilot pairs with a random target at a mid layer of Qwen2.5-7B-Instruct (and one replication candidate). Record A100-hours per fit, peak memory, throughput. Recompute the Section 11.2 total with the measured per-fit cost. The modular-recovery amendment supersedes the financial trigger: report native timing and technical feasibility; no automatic budget cuts or spending admission.
 
 ### Step 1a. Build pilot and profile stimuli (Nov 17 to Nov 21)
 
@@ -334,7 +363,7 @@ Acceptance: `test_stimuli.py` checks counts, grids, format constraints, gain-dom
 
 ### Step 2. Behavioral screen (Nov 19 to Nov 25)
 
-Models: 4 to 6 instruct models (3 named + HUMAN-0 picks) plus Qwen2.5 1.5B, 3B, 7B, 14B instruct (scale sweep, Stage 0 only).
+Models: the six pinned checkpoints in config/experiment/full-sweep.yaml. All receive behavior; each eligible model receives the declared variable-level causal battery under the December 9 amendment.
 
 Tasks:
 1. Run every choice item (pilot, confirmatory train and validation behavior, mixed/loss) in all frames, orders and templates; record logit gap and valid-label mass. Check valid-label mass >= 0.95 per model x template.
@@ -376,7 +405,7 @@ Coherence precondition (only profile item that gates): the primary model's CCEI 
 
 ### Step 1b. Confirmatory pairs and splits (Nov 24 to Nov 27)
 
-Only for the primary and replication candidates (pairs depend on each model's pilot fit).
+For every eligible causal model in the accepted six-model scope (pairs depend on each model's own pilot fit).
 
 Tasks:
 1. Split the 600 confirmatory problems 360 train / 120 validation / 120 test; every variant of a problem in one split.
@@ -406,8 +435,8 @@ Tasks:
 1. Power simulation (C7): clustered TOST at true Cell 2 shifts of 0, 0.05 and 0.10 logits, with parameter uncertainty, unequal clusters and donor reuse; SD from DEF-12. Target >= 80% power at the true shift of 0. If unmet: add independent test problems or redesign before preregistration.
 2. Select models: primary = Qwen2.5-7B-Instruct if it passes valid mass, the utility gate (or proceeds under the EV branch) and the coherence precondition; replication = best passing model from a different family (Gemma-2-9B-it or Llama-3.1-8B-Instruct).
 3. Freeze: utility family, noise spec, leading-space convention, splits, rival targets, permuted-target protocol, bottleneck gates, circuit entry gate, ablation methodology (resample, edge-level, position-specific; node-level and mean ablation as sensitivity), decision precedence, every `DEF-n`.
-4. Write `prereg/PREREG.md`; write `prereg/frozen.json` with SHA-256 of `config/gates.yaml`, `config/stimuli.yaml`, the stimulus design manifest and seed/parameter ledger, template files, all stimulus files, split files, model YAMLs, residual-capture configuration, and `git_commit`. Tag `prereg-frozen`.
-5. Stop at HUMAN-2.
+4. Freeze the complete six-model eligibility/role matrix and each eligible model's fits, branch and analysis configuration. Include `config/scientific-spec.yaml`, linked fit/profile files, authority/policy hashes and predecessor evidence in the freeze closure; the existing two-model builder requires extension. Write `prereg/PREREG.md`; write `prereg/frozen.json` with SHA-256 of `config/gates.yaml`, `config/stimuli.yaml`, the stimulus design manifest and seed/parameter ledger, template files, all stimulus files, split files, model YAMLs, residual-capture configuration, and `git_commit`. Tag `prereg-frozen`.
+5. Complete the evidence-bound HUMAN-2 policy transition before Stage 1; missing prerequisites block entry.
 
 Stage 0 exit (G0): utility beats EV and a probabilistic heuristic? Yes: Stage 1 with utility as H1 target. No: Stage 1 with EV as the scalar target (study becomes scalar versus cues; DAS rivals are EV and max payoff). If Stage 0 overruns, extend Stage 0 and shift dates; do not start Stage 1 early.
 
@@ -428,7 +457,7 @@ Uses train and validation problems only. Before each cache job, log the size est
 
 1. For each candidate layer L of a single-token site: knock out attention from the answer position to option-A number tokens at all layers above L; separately knock out answer to option-A final token (D6).
 2. If the number-token knockout costs more than 20% of the logit gap, widen the site to the option span (patched jointly) or move to per-option answer slots. If valuation is at the answer position, H1 requires two separately bound value slots there; a single value-difference signal does not separate H1 from H4/H5.
-3. Fix the site type before any DAS fit. Choose the top 3 sites (layer x site type) by NPE after routing. Stop at HUMAN-3.
+3. Fix the site type before any DAS fit. Choose the top 3 sites (layer x site type) by NPE after routing. Complete the evidence-bound HUMAN-3 policy transition before production DAS.
 
 ### Step 6. Probe (site selection only; correlational)
 
@@ -464,7 +493,7 @@ Stage 1 exit (G1): usable site found and routing fixed: Stage 2a. Otherwise: beh
 5. Finalist rule: average baseline-adjusted validation IA over three seeds; select a target only if its paired 95% CI advantage over each competitor excludes zero. Otherwise a tie: unresolved.
 6. Permuted-target control: 10 DAS fits at the winning configuration with the target variable shuffled across problems within the train split. Winner's validation IA must exceed the permuted 95th percentile.
 7. Secondary control: 50 untrained random subspaces per rank (DEF-22).
-8. Freeze the winner (target, site, rank, rotation weights) with SHA-256 into `prereg/winner.json`. Stop at HUMAN-4.
+8. Freeze the winner (target, site, rank, rotation weights) with SHA-256 into `prereg/winner.json`. Complete the evidence-bound HUMAN-4 policy transition and one-time ledger claim before test execution.
 
 ### Step 8. Bottleneck test (held-out; runs once)
 
@@ -521,7 +550,7 @@ Stage 2a exit: gate reports complete for C1, C4, C5, necessity, degradation. Sta
 
 ## 7. Stage 2b: Circuit, conditional (Dec 20 to Jan 3). Primary model only.
 
-Entry gate (C6): Stage 2a complete, and knockout plus attribution attribute >= 70% of the choice effect to <= 10 attention heads plus identifiable MLP layers. Otherwise report "distributed, no compact circuit" and stop Stage 2b. Circuit target follows Stage 2a: for H1/H2, how the value is computed at the option token and read at the answer position; for H4/H5, which heads move which cues and where comparison happens. Stop at HUMAN-5.
+Entry gate (C6): Stage 2a complete, and knockout plus attribution attribute >= 70% of the choice effect to <= 10 attention heads plus identifiable MLP layers. Otherwise report "distributed, no compact circuit" and stop Stage 2b. Circuit target follows Stage 2a: for H1/H2, how the value is computed at the option token and read at the answer position; for H4/H5, which heads move which cues and where comparison happens. Complete the evidence-bound HUMAN-5 transition before conditional circuit/SAE execution.
 
 - Step 11. Attribution patching (Syed, Rager, Conmy 2023; Kramar et al. 2024) scores every head (at o_proj input, per head) and MLP. Verify the top 50 with real activation patching. If Spearman between the two rankings < 0.7, rank by real patching only.
 - Step 12. Path patching between verified components: which head writes, which head or MLP reads.
@@ -542,7 +571,14 @@ All circuit scores carry problem-cluster bootstrap CIs. Outcome is one of: valid
 
 ### Step 14. Replicate (secondary)
 
-In the replication family, rerun Steps 4, 5, 7 (winning target only: 4 ranks x 3 sites = 12 fits, plus 10 permuted), 8 and 10, using the replication model's own Stage 0 fits and stimuli. Report mismatches; never average across families. This step is also the Y3 config-change acceptance test (Section 10.2).
+Under the December 9 expansion, every eligible roster model runs Steps 4–10
+with its own fits, stimuli, sites, rival-target comparisons and required controls.
+The historical winning-target-only replication grid is superseded by that scope,
+with all declared rivals and controls. Step 14 reports the
+prespecified cross-family replication from those results; it does not repeat
+held-out confirmation. Other models remain secondary. Report mismatches separately;
+never average across families or choose the primary from favorable test results.
+This step also supplies the model-change acceptance contract in Section 10.2.
 
 ### Step 15. Transfer (secondary)
 
@@ -613,6 +649,14 @@ Instrument rule carried forward: an instrument that enters a training reward is 
 
 ### 11.1 Cache-size estimator (run before every cache job)
 
+**November 29 operator recording choice:** the planned Qwen2.5-1.5B independent
+Lambda pilot selects full residual capture with exact replay metadata and later
+component recomputation; see the scoped
+[v2.3 decision](v2.3-exec.md#residual-only-collection-decision--november-29-2026).
+This retains the full residual contract below and configured candidate coverage.
+It neither selects SAE hooks/corpus nor changes stage/split gates or the required
+downstream SAE/path work. Estimate the exact selected capture before launch.
+
 **Full residual-stream archive (user-requested amendment, November 17, 2026).** When a stage authorizes activation collection, archive the complete residual vectors at every non-padding input-token position through every decoder layer, not just the three selected sites or an already fitted projection. Include the embedding output, block inputs/outputs, intermediate residual-addition boundaries (such as post-attention where the architecture has one), and the final normalized state used for readout. Deduplicate identical adjacent boundaries. The model adapter must name the actual hook/module and whether each state is before or after normalization; do not assume that a generic `hidden_states` tuple contains every requested boundary. "Complete" here means the residual stream: attention matrices, KV caches, gradients, and individual neuron/head outputs are different artifacts and are not implicitly included.
 
 The archive covers the clean forward passes of prompts already eligible for activation collection at that step. Additional intervention traces must be explicitly enumerated in the capture configuration, identified by intervention/control ID, and included in the estimate; do not silently multiply storage across DAS optimization steps. Save raw bf16 residuals in bounded, checksummed safetensors shards and write incrementally rather than retaining a whole run in RAM/GPU memory. Never truncate token positions or omit layers to fit a budget without recording and resolving the shortfall.
@@ -641,7 +685,12 @@ size_bytes = layers x cached_positions x d_model x prompts x 2 (bf16).
 
 Gemma-2-9B is about 13 GB and Llama-3.1-8B about 11.3 GB at the confirmatory size. Caching does not reduce DAS cost.
 
-### 11.2 Compute budget (A100-hours; re-estimate after the week-1 benchmark)
+### 11.2 Historical core compute budget (A100-hours; re-estimate expanded scope)
+
+The table below is the original two-model estimate, retained for provenance.
+It does not budget full Steps 4–10 on six models, conditional SAE work or all
+current controls/I/O. Recompute the complete accepted workload from target
+measurements before relying on either rental window.
 
 | Item | Fits | Estimate |
 | --- | --- | --- |
@@ -656,15 +705,15 @@ Gemma-2-9B is about 13 GB and Llama-3.1-8B about 11.3 GB at the confirmatory siz
 | Interventions, random subspaces, degradation, Cell 4, cross-frame | | about 6 |
 | Circuit stage | | 6 to 10 |
 | Total | | 43 to 99 |
-| Unbudgeted, requires approval: DEF-9 cue DAS | 22 | 6.6 to 22 |
+| DEF-9 cue DAS (now included; add to projection) | 22 | 6.6 to 22 |
 
 ### 11.3 Budget discipline
 
-If the benchmark puts the total over 100 A100-hours: reduce the grid equally for every target, or move the replication grid to ranks 1 and 2 only. Never drop a rival target or the permuted controls.
+Superseded by the December 9 modular-recovery amendment. Spending is operator-managed. No automatic financial admission or budget-driven grid reduction is implemented. Retain every required rival and control; the historical arithmetic above is provenance only.
 
 ---
 
-## 12. Schedule and cut order
+## 12. Historical schedule and cut order
 
 | Dates | Work | Milestone |
 | --- | --- | --- |
@@ -681,7 +730,7 @@ If the benchmark puts the total over 100 A100-hours: reduce the grid equally for
 | Dec 20 to Jan 3 | Stage 2b (if entry passes) and Stage 3 in parallel | HUMAN-5 |
 | Jan 4, 2027 | Headline, full draft | HUMAN-6 |
 
-All dates are targets conditional on gates. Finals and holidays fall in Stages 2a to 3; expect reduced capacity.
+**Status, Dec 7, 2026:** the dates above have passed without their gates; only Step 1a is complete. Per Section 0.2 rule 4, later dates shift; a re-baselined calendar is pending. All dates are targets conditional on gates. Finals and holidays fall in Stages 2a to 3; expect reduced capacity.
 
 Cut order if time runs short: (1) exploratory profile items (decoy menus, belief batches, adversarial search); (2) Step 15; (3) Stage 2b validation depth; (4) Step 14. Minimum publishable scope: Steps 1 to 10 on one model, including Cell 4 and Step 9c. Never relax a gate to meet a date.
 

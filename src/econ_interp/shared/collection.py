@@ -90,11 +90,13 @@ def inputs(root, run):
 
 
 def authorize(root, model, run):
-    no_go(root)
-    if run.purpose=="exploratory":
-        return {"mode":"raw_exploratory_collection","economic_scorers":"not_invoked",
-                "scientific_gate_evidence":False}
-    return stage0_requirements(root)
+    from econ_interp.shared.guards import execution_scope
+    with execution_scope(run.phase, getattr(model, 'name', None)):
+        no_go(root)
+        if run.purpose=="exploratory":
+            return {"mode":"raw_exploratory_collection","economic_scorers":"not_invoked",
+                    "scientific_gate_evidence":False}
+        return stage0_requirements(root)
 
 
 def implementation_blockers(run):

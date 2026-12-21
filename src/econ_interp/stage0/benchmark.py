@@ -129,6 +129,7 @@ def run(root, config, gates):
 
 
 def budget(primary, replication, gates, *, overhead_a100_hours, include_def9):
+    """Historical arithmetic only; the current CLI uses technical_projection."""
     if overhead_a100_hours < 0:
         raise ValueError("Compute overhead cannot be negative")
     if primary["a100_hours_per_fit"] is None or replication["a100_hours_per_fit"] is None:
@@ -141,3 +142,27 @@ def budget(primary, replication, gates, *, overhead_a100_hours, include_def9):
     total = (primary_fits+extra)*primary["a100_hours_per_fit"]+replication_fits*replication["a100_hours_per_fit"]+overhead_a100_hours
     return {"decision": "PASS" if total <= gates["compute"]["request_a100_hours"] else "FAIL", "a100_hours": total,
             "primary_fits": primary_fits, "replication_fits": replication_fits, "def9_extra_fits": extra}
+
+
+def technical_projection(measurements, workload):
+    """Measured seconds on named apparatus; no financial threshold or scope cut."""
+    import math
+    if not measurements or not workload:
+        raise ValueError('Measured apparatus and complete workload inventory required')
+    estimates = []
+    for item in workload:
+        key = item['measurement_id']
+        if key not in measurements:
+            raise Blocked('Missing timing measurement: ' + key)
+        measurement = measurements[key]
+        seconds, count = measurement['seconds_per_unit'], item['units']
+        if not math.isfinite(seconds) or seconds <= 0 or type(count) is not int or count < 0:
+            raise ValueError('Invalid timing units')
+        if item['model_revision'] != measurement['model_revision'] or item['operation'] != measurement['operation']:
+            raise Blocked('Cannot extrapolate another model or operation silently')
+        estimates.append({**item, 'seconds': seconds * count, 'apparatus': measurement['apparatus'],
+                          'peak_memory_bytes': measurement['peak_memory_bytes']})
+    return {'status': 'TIMING_RECORDED', 'estimates': estimates,
+            'serial_seconds': sum(item['seconds'] for item in estimates),
+            'inputs_sha256': digest({'measurements': measurements, 'workload': workload}),
+            'scientific_pass': False, 'scope_reduced': False}

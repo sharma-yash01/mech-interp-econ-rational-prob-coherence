@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-10",
+  "kind": "documentation_reconciliation",
+  "authority": "User request to update cross-chat context, v2.5 and related plans/context with implemented work and remaining gaps",
+  "scope": "Documentation status corrections and explicit Stage 0 contract snapshot refresh; no scientific thresholds or executable code changed",
+  "old_source_manifest": {
+    "PLAN.md": {
+      "origin": "../plans/PLAN.md",
+      "origin_sha256": "59477cdb82b8e210fe8caf8fc829e061a9dfb156e9ba3053625e1b3b6d603e67",
+      "sha256": "59477cdb82b8e210fe8caf8fc829e061a9dfb156e9ba3053625e1b3b6d603e67"
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+      "origin_sha256": "66a948a9178e8168a8946388952922f4a736651b7460fdb050a42b3fe66f8613",
+      "sha256": "3c08f97a0eb3514c7a3535ef92a448ea60c616485873cc1bfcb50c17c59d4a6e"
+    },
+    "AGENTS.md": {
+      "origin": "../AGENTS.md",
+      "origin_sha256": "985cea69f4694d8d9c4a10fce26a09d6aa48f1f629cb2870d2b7c792762458e5",
+      "sha256": "ec74c39f53cf9d6b1ecba3ee4bf93986c7789cf0880e41005982a0eb6ad49b62"
+    },
+    "config/contracts/proposal.md": {
+      "origin": "../context/proposal.md",
+      "origin_sha256": "7ce2108b24a096f64f73483b352ba445087d0e63bd3f13f9579c9a92bafad9f2",
+      "sha256": "7ce2108b24a096f64f73483b352ba445087d0e63bd3f13f9579c9a92bafad9f2"
+    }
+  },
+  "new_source_manifest": {
+    "PLAN.md": {
+      "origin": "../plans/PLAN.md",
+      "origin_sha256": "59477cdb82b8e210fe8caf8fc829e061a9dfb156e9ba3053625e1b3b6d603e67",
+      "sha256": "59477cdb82b8e210fe8caf8fc829e061a9dfb156e9ba3053625e1b3b6d603e67"
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+      "origin_sha256": "a0627d8bc571185fa8de487e25d2a01c29db8f050fca96ddb9629cad70865c8a",
+      "sha256": "bb777e1925e059c62d7c64b90bd0cb6008e7c92659449dd0f927817b570846ef"
+    },
+    "AGENTS.md": {
+      "origin": "../AGENTS.md",
+      "origin_sha256": "985cea69f4694d8d9c4a10fce26a09d6aa48f1f629cb2870d2b7c792762458e5",
+      "sha256": "ec74c39f53cf9d6b1ecba3ee4bf93986c7789cf0880e41005982a0eb6ad49b62"
+    },
+    "config/contracts/proposal.md": {
+      "origin": "../context/proposal.md",
+      "origin_sha256": "7ce2108b24a096f64f73483b352ba445087d0e63bd3f13f9579c9a92bafad9f2",
+      "sha256": "7ce2108b24a096f64f73483b352ba445087d0e63bd3f13f9579c9a92bafad9f2"
+    }
+  },
+  "historical_validation": "December 9 implementation reports retain their original hashes and results; no full suite rerun for this documentation-only change",
+  "production_ready": false,
+  "scientific_pass": false,
+  "cloud_launched": false,
+  "documents_sha256": {
+    "context/cross-chat-context.md": "dfb737a500c93061a97b30ba19aecfb538240c00833f0f970f414e5b9406d29d",
+    "context/CODE_ORGANIZATION.md": "a4d9dfbb9b68d99c7f7ff2dbcfc4fdea1040887934e006fe2e4a428a1e72bad0",
+    "context/SCIENTIFIC_SPEC.md": "b295a903f45c46324f15fd759b586823a14dd44efd6476f199d0e9f13bd3c697",
+    "context/SCORERS.md": "3935c918bfb1d50644394d2d8253973e225b54cb44440362ca76b321f45209ef",
+    "context/ARTIFACT_HANDOFF.md": "ebc7d6e3a157e9517a1a6d7d4f4be40dd340b95d336b5013e394492b261a7bbc",
+    "plans/v2.5-plan.md": "c124da9f070a7f9ea67f9e46968e11d3a730f295e0291c213d91001f8628a262",
+    "plans/CONCURRENT_IMPLEMENTATION.md": "7c60665b0f4e2ec406bb7945eef8a96eef1efdd08cd1a186809b0239ad5bba51",
+    "plans/RUN_CONFIGURATION.md": "65660a3fd8c6fe63d8861585ed086b8dcdcf56617f20f816f00bc5f846c29820",
+    "plans/STATUS.md": "ed23342b0610b82d8b40fbf4c2e23b618ab6caa480e39ce0d86c89172af77235",
+    "plans/decisions.md": "50dac4310e45db8053948bf7020f013dea9189878d9a1013fd11c842ed7d815a",
+    "plans/FILE_WIRING.md": "d807e49d30245abf7dc0197cb70a8fae1ef022e95ad9fac000dc0d44f176d141",
+    "plans/STAGE0_COMMANDS.md": "03d2dad846fc64163a4c56fe9bd9a50083e0ca5e5c5a9c20c9d1b6be43d1b30c",
+    "plans/STAGE0_IMPLEMENTATION.md": "a0627d8bc571185fa8de487e25d2a01c29db8f050fca96ddb9629cad70865c8a",
+    "plans/RUN_AWS.md": "52d104c54185a312778206acd01e82c6402b4720bba1dbd0ff9bd9b2447fc21e",
+    "plans/CLOUD_STARTUP.md": "2d4cdee6ccf5d519c189497a7a7be5797e9bed8de49e4c753d56176102e86101",
+    "plans/automation-amendment.md": "e8624cb23da92bc8c7e09443221a732c7d891991debddd312233ab483d3874e1"
+  },
+  "checks": {
+    "local_links": {
+      "documents": 16,
+      "links": 229,
+      "missing": 0
+    },
+    "code_fences_and_trailing_whitespace": "PASS",
+    "package_and_origin_hashes": "PASS",
+    "verify_sources": "PASS with arm64 interpreter",
+    "freeze_tests": {
+      "command": "PYTHONPATH=\"src:tests\" arch -arm64 /usr/local/bin/python3 -m unittest test_freeze -q",
+      "tests": 8,
+      "result": "PASS"
+    },
+    "environment_note": "Initial generic python3 source check failed on x86_64/arm64 pydantic mismatch; accepted arm64 interpreter succeeded without dependency changes.",
+    "git_diff_check": "PASS"
+  }
+}

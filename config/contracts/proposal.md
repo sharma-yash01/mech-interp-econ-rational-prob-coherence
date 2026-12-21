@@ -1,5 +1,29 @@
 # Utility or Comparison? A Causal Test for Latent Value in Language Model Risky Choice
 
+**December 9 modular-recovery amendment:** two logical workstreams may continue
+across replacement hosts. Spending and host lifetime are operator-managed; there
+is no financial admission rule, automatic budget cut or physical allocation-count
+cap. DEF-18 records timing/memory/throughput in native measured units. Lambda
+stops are operator-initiated; AWS Spot notices trigger bounded drain with periodic
+checkpoint fallback. Scientific gates and controls remain unchanged. Authority:
+the package decision `USER-2026-12-09-modular-recovery.yaml`.
+
+
+**December 9 user amendment (execution and expanded coverage):**
+[recorded authority](../mech-interp-econ-rational-prob-coherence/decisions/USER-2026-12-09-automation-scientific-spec.yaml)
+accepts automatic evidence-bound HUMAN-1–5 transitions, fixture-only future-stage
+preparation and delegated pre-freeze specifications in package
+`config/scientific-spec.yaml`. Behavior and eligible variable-level causal tests
+cover all six existing models; the primary headline and cross-family replication
+roles remain fixed, supplemental models remain secondary, and conditional
+circuits/SAEs remain primary-only. The specified feature-scored DEF-17 mixture is
+an explicit new-lottery extension of the free-item baseline. New pair/iso and SAE
+apparatus thresholds are recorded pre-freeze only in `config/gates.yaml`; existing
+gates are unchanged. Scientific acceptance, the cohort freeze, protected test and
+one-time confirmation remain required. HUMAN-6 and exceptional decisions remain
+human. Older manual-signoff/scale-only wording is superseded within this scope.
+See [specification rationale/status](SCIENTIFIC_SPEC.md).
+
 November 16, 2026 · @Yashawi Sharma
 
 **Proposal v3 (Y1, formerly P8)** · Yashaswi Sharma, Melady Lab, USC · November 16, 2026. Supersedes the October 28 version.
@@ -10,7 +34,7 @@ implementation audit. It preserves H0–H6, the primary analysis, numerical gate
 protected test split and C8 headline precedence. The original minimum study and
 the expanded delivery are distinguished below; neither software availability nor
 this documentation update constitutes a scientific PASS or checkpoint approval.
-[The v2 delivery plan](../plans/v2-plan.md) owns implementation tasks and acceptance;
+[The v2 delivery plan](../plans/archive/v2-plan.md) owns implementation tasks and acceptance;
 [PLAN.md](../plans/PLAN.md) retains the step order and DEF defaults. The
 [thesis curricula](thesis-curricula.md) supplies portfolio context only: its older
 LoRA-organism gates, Afriat-readout targets, shared compute tables and calendar
@@ -282,7 +306,9 @@ Single-pass choice is the target regime. Models trained to use filler tokens can
 
 The current production roster is the six distinct checkpoints already named above:
 Qwen2.5-1.5B/3B/7B/14B-Instruct, Gemma-2-9B-it and Llama-3.1-8B-Instruct. Qwen14B
-participates in the behavioral screen and scale sweep without duplicate collection.
+participates in the behavioral screen without duplicate collection. The December 9
+amendment extends Steps 4–10 to each eligible roster model; primary-only
+conditional circuits/SAEs and fixed inferential roles are recorded in scientific-spec.yaml.
 Primary and replication selection still depend on behavioral evidence; a configured
 candidate is not a selected winner. Each eligible phase has independent primary
 and joint secondary conditions (§6.1).
@@ -290,8 +316,9 @@ and joint secondary conditions (§6.1).
 The [November 19 scope amendment](../mech-interp-econ-rational-prob-coherence/decisions/USER-2026-11-19-evaluation-scope.yaml)
 also requests additional Qwen/DeepSeek families and dense/MoE support through a
 120B total-parameter ceiling, including live mechanistic support. Exact additional
-checkpoints, assets, placement and resources remain unresolved. The six-model
-implementation does not satisfy that broader requirement, and one H100 is not
+checkpoints, assets, placement and resources remain unresolved. That broader historical request is outside the accepted six-model rental manifest;
+additional checkpoints/placement require a separately specified expansion. The six-model
+implementation does not establish that broader capability, and one H100 is not
 assumed sufficient for its inference, gradients or SAE workloads. The core
 screen's selection rules and cross-family replication remain as specified in C2.
 
@@ -621,21 +648,30 @@ Recovering an unavailable original repository/commit is not a prerequisite;
 runtime scorers do not import `plans/andrews_scorers.py`. GARP/CCEI, SARSEU/E,
 objective-EU feasibility, MPI, Dutch-book certificates and per-triple ordering
 compatibility are implemented, with definitions and limitations in
-[SCORERS.md](SCORERS.md). MPI units/cycle scope/aggregation, design-specific
-synthetic power and complete real-data profile integration remain necessary.
+[SCORERS.md](SCORERS.md). MPI units/cycle scope/aggregation are now recorded in scientific-spec.yaml;
+design-specific synthetic power and complete real-data profile integration remain necessary.
 Per-triple ranking compatibility does not solve DEF-17 prediction on unseen
 lotteries. Shared scoring supports later comparisons but does not permit one
 reward instrument to serve as its own independent mechanistic verification.
 
-**Execution units.** Setup, preflight, collection, CPU analysis and signed
-decisions are distinct. All rehearsals are local under the November 23 amendment;
-cloud jobs run the full eligible production phase, retaining exact-production
-apparatus checks. Phases never cross a scientific checkpoint automatically.
-There is no requirement for six H100 allocations: many experiments can share an
-allocation, while debugging or conditional branches can require more. Release
-idle resources during CPU analysis/decisions as appropriate. Measure inference,
-intervention gradients, SAE fitting, storage and CPU solvers separately; report
-queue time separately and do not reuse the historical hour conversion as a quote.
+**Execution units (December 9 amendment).** Setup, collection, CPU analysis,
+gate evidence and policy transitions remain distinct tasks. Routine HUMAN-1–5
+transitions may advance automatically once their implementation validates all
+prerequisites; the cohort Stage 0 freeze and per-model winner/site/test barriers
+remain. Fixture-only preparation is authorized before execution gates. Current
+legacy guards are not bypassed by this authority.
+
+At most two fixed batch jobs are permitted. Independent CPU fitting, uploads and
+GPU work may overlap under one model owner per device; dependent causal work
+cannot begin before its inputs/freeze exist. No third submission, prolonged idle
+GPU holding or unmeasured six-model speedup is assumed. Actual limits and
+resubmission accounting remain operator inputs. Measure inference, intervention
+gradients, SAE fitting, storage and CPU solvers separately; historical hour
+conversions are not rental guarantees.
+
+The dated milestone table below is historical; gates and measured resources
+determine the new schedule.
+
 
 | Milestone | Date |
 | --- | --- |
@@ -744,11 +780,16 @@ Chapter 3's locate result and measurement artifacts; it does not implement Y2
 axiom training, Y3 context/SFT/post-training experiments or the curricula's other
 portfolio projects.
 
-## 14. Implementation and evidence status (November 24, 2026)
+## 14. Historical implementation and evidence status (November 24, 2026)
+
+For current readiness use [STATUS](../plans/STATUS.md), [v2.5-plan](../plans/v2.5-plan.md)
+and [SCIENTIFIC_SPEC](SCIENTIFIC_SPEC.md). The dated inventory below predates the
+recorded settings and automatic checkpoint authority; its unresolved-choice and
+signed-HUMAN wording is historical, not an additional current approval requirement.
 
 This dated inventory distinguishes missing software from unresolved scientific
 configuration, observations and approvals. The executable task/acceptance register
-is [v2-plan.md](../plans/v2-plan.md); operator commands remain in top-level plans/.
+is [v2-plan.md](../plans/archive/v2-plan.md); operator commands remain in top-level plans/.
 The original v1.4 starting-point table and older cross-chat notes are historical:
 full study construction, study-owned scorers and joint collection now exist.
 

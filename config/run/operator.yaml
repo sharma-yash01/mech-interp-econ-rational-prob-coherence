@@ -1,0 +1,58 @@
+# Complete operator/resource fields; null is unresolved unless the selected backend permits omission.
+# Credentials stay outside all run records. No arbitrary environment dump.
+schema_version: 1
+provider_instance: null
+gpu_memory_bytes: null
+hard_walltime_seconds_per_job: null
+storage_destination: null
+durable_capacity_bytes: null
+off_rental_cpu_allowed: null
+cpu_cores: null
+host_ram_bytes: null
+output_root: null
+storage_policy:
+  schema_version: 1
+  backend: null
+  representation: exact_chunks_v1
+  chunk_tokens: null
+  max_object_bytes: null
+  spool_bytes: null
+  reserve_bytes: null
+  reader_cache_bytes: null
+  workers: null
+  queue_objects: null
+  attempts: null
+  retry_seconds: null
+  timeout_seconds: null
+  remote_budget_bytes: null
+  bucket: null
+  partition: null
+  region: null
+  owner: null
+  prefix: null
+  encryption: null
+  kms_key_id: null
+  filesystem_root: null
+  transfer_interval_seconds: null
+checkpoint_policy:
+  enabled: true
+  destination: null
+  ownership: null
+  acceptance: null
+  interval_seconds: null
+  safe_point_seconds: null
+  shutdown_seconds: null
+  lease_seconds: null
+  maximum_pending_generations: null
+  maximum_pending_bytes: null
+  maximum_manifest_bytes: null
+  path_mapping: {}
+  host_id: null
+  host_endpoints: {}
+  task_bindings: run_id_phase_include_and_relaunch_bound_in_immutable_task_manifest
+capture_consumer_inventory: null
+runtime_environment:
+  CUDA_VISIBLE_DEVICES: '0'
+  OMP_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+credentials: external_environment_or_instance_role_never_snapshot_values

@@ -1,0 +1,200 @@
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 229825699840, 'estimate_sha256': '5714c50c412a894d75ab137da94dce4d9ae9c6fc9677d679f93fe57e86533cc1'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 8, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 32, 'residual_bytes': 288, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8480, 'estimated_write_seconds': 0.004384, 'available_bytes': 229825679360, 'estimate_sha256': 'ac2f7bbd217d222e9b1d4e18afd57ad429221e8928d3541eafe02ac753b96788'}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825634304, "generation": "38a18a8f70464cb785937502067dfe65"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825630208, "generation": "b7ac778edb2e4cf992ecbe989c5ea985"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825486848, "generation": "2fa2050f02964950a050ec367635dac4"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825630208, "generation": "a1c2ecef0c1d424495fc8c3cfadfd9ef"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825585152, "generation": "b69f12f1c1be4062b651e3c6fd7039b8"}
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10dc08400>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168db54e0>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x168db5d50>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 1, "available_bytes": 229825630208, "generation": "c52905b6a3b64c7e98b124a46fd09fc8"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825630208, "generation": "7eb8548b38d844c99309e0fdf21a5ba3"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825630208, "generation": "8cc9dc437ee3453a83bd53dc71231daa"}
+Checkpoint cache estimate: {"required_bytes": 1055299, "maximum_pending_bytes": 10000000, "available_bytes": 229825626112, "generation": "75f4206ffc574ec79b841c6e26d3eb26"}
+Checkpoint cache estimate: {"required_bytes": 1055306, "maximum_pending_bytes": 10000000, "available_bytes": 229825617920, "generation": "ed0894b1c1c84cc3b7e6aff36134458f"}
+Checkpoint cache estimate: {"required_bytes": 1058705, "maximum_pending_bytes": 10000000, "available_bytes": 229825601536, "generation": "ce5cad1f147b4ce8ba60001d1f57171a"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825630208, "generation": "354c0b6cef574a2ebdb767e8875be051"}
+Checkpoint cache estimate: {"required_bytes": 1056346, "maximum_pending_bytes": 10000000, "available_bytes": 229825327104, "generation": "b91db61f1db44049888eb61e1e9db298"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825572864, "generation": "dbfea04213cd453e967ff0ea9050facc"}
+Checkpoint cache estimate: {"required_bytes": 1055266, "maximum_pending_bytes": 10000000, "available_bytes": 229825429504, "generation": "7ac3e2eee0cf4c76ae6f7faef90f1534"}
+Checkpoint cache estimate: {"required_bytes": 1055376, "maximum_pending_bytes": 10000000, "available_bytes": 229825568768, "generation": "5373154ec2094037a1e8e07ed8ac2dbf"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825572864, "generation": "4d5b4333776646929d6864d302015ed7"}
+Checkpoint cache estimate: {"required_bytes": 1071652, "maximum_pending_bytes": 10000000, "available_bytes": 229825572864, "generation": "24bd6d43274d41fc8eb58d8f0ec7b903"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825409024, "generation": "2605946ebcf046958e7eb9eeefec8e82"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 229825564672, "generation": "e1aa956c6bc043529c77bc0f3ba447fc"}
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l1dcachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l2cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.l3cachesize'. Detail: [errno 1] Operation not permitted
+/Users/runner/work/crossbow/crossbow/arrow/cpp/src/arrow/util/cpu_info.cc:239: IOError: sysctlbyname failed for 'hw.optional.neon'. Detail: [errno 1] Operation not permitted
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 229821952000, 'estimate_sha256': '6d3b51a2acab20de507d1a7da63ac3bcbfd55fb56161f1fdd66f7531bc9258e0'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 576, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8768, 'estimated_write_seconds': 0.004672, 'available_bytes': 229821919232, 'estimate_sha256': 'ec8bc9a99c4428fe83c7f50b7daef592c90616d20bcb204e91684b4eb466996c'}
+Residual cache estimate: {'sequence_lengths': [3], 'boundaries': ['embedding.raw', 'embedding.residual', 'layer.0.post_attention', 'layer.0.output', 'layer.1.post_attention', 'layer.1.output', 'readout.normalized'], 'width': 16, 'dtype': 'bfloat16', 'bytes_per_value': 2, 'total_nonpadding_tokens': 3, 'shard_bytes': 64, 'residual_bytes': 672, 'metadata_bytes': 4096, 'temporary_bytes': 4096, 'required_bytes': 8864, 'estimated_write_seconds': 0.004768, 'available_bytes': 229821919232, 'estimate_sha256': '2450dba5db2a27ebbe0ebd03c5d3d13a19879383078821bd16d488616d76608f'}
+Storage operation=upload object=07468a14745f4ac1b91823b793c7c1d9ec53c972790bd0636cb1ab5226031c41 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpv4zcjy4u/a/shards/scope-16ebe98cdba415b7e9bd7dd90e913eb39618b87ccecc37023bc0f1edb9888984.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+Storage operation=upload object=d45ad5be4eebfa48c3d87721d367b35b85eef80fac02ff7f76fbc14683b9a47b path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpaqp14_wh/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 357, in _step
+    raise ValueError('Sealed source changed before transfer')
+ValueError: Sealed source changed before transfer
+Storage operation=verify object=7d7f794a92be4078d168cbcd9f5d7a83adb086b3198f245fedd075df170f552e path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp7gh5ia0o/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 365, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage.py", line 219, in verify
+    raise ValueError('Remote length or service-validated SHA256 mismatch')
+ValueError: Remote length or service-validated SHA256 mismatch
+Storage operation=verify object=15a4b218d12e9bb1ff51b923f6e97b750e430ef01824b8f5d8e2986c168cd379 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmph2y87jhn/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=REMOTE_VERIFIED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 371, in _step
+    self.ledger.update(row['id'], 'MANIFEST_COMMITTED', ref, release=False)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1167, in __call__
+    return self._mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1171, in _mock_call
+    return self._execute_mock_call(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py", line 1232, in _execute_mock_call
+    result = effect(*args, **kwargs)
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage_filesystem.py", line 107, in crash
+    if state == 'MANIFEST_COMMITTED': raise OSError('lost receipt response')
+                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: lost receipt response
+Storage operation=upload object=fbbe2a794c7515a6b5d4cb95e1675cb6da6db948f131fe5e57e2e97e7188bd4a path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp5c_jjaxs/local/archive/shards/namespace-9ff3dc93fb3a1fd062413c6f67b3574cadd6cb3e7bf23120e0946d5fafaaf131.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 349, in _step
+    remote = self.client(policy); path = Path(row['path'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 334, in client
+    client = self.factory(policy); client.check_private(); self.clients[key] = client
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 133, in transport
+    client.check_private()
+    ~~~~~~~~~~~~~~~~~~~~^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_filesystem.py", line 20, in check_private
+    raise OSError('Filesystem destination is not mounted; refusing local fallback')
+OSError: Filesystem destination is not mounted; refusing local fallback
+nnsight is not detected. Please install via 'pip install nnsight' for nnsight backend.
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-1.5b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-3b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-7b-instruct; continuing within pilot-inference
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/qwen2.5-14b-instruct; continuing within pilot-inference
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/gemma-2-9b-it; continuing within pilot-inference
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Model handoff verified: s3://fixture/llama-3.1-8b-instruct; continuing within pilot-inference
+Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpi2euaq75/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+Storage operation=upload object=b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmpuhrz209b/artifacts/job/residuals/shards/scope-6462a73e4723fa564b18e19a4c11b8f32d93f51761c8c4a7deb2244850d7651f.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 354, in _step
+    remote.verify({k:v for k,v in ref.items() if k!='receipt_key'})
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 41, in verify
+    if data is None: raise FileNotFoundError('missing object')
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: missing object
+usage: python3 -m unittest [-h] --root ROOT --scope SCOPE [--timeout TIMEOUT]
+                           [--report REPORT]
+                           {status,drain,verify}
+python3 -m unittest: error: --report must be a new file under ROOT/reports/transfers
+{"action": "verify", "error": "Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167", "experiment_completion": "UNCONFIRMED", "host_loss_recovery": "UNCONFIRMED", "status": "FAILED", "traceback": "Traceback (most recent call last):\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 162, in main\n    result = transfer(args.root, args.action, scope=args.scope, timeout=args.timeout)\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 118, in transfer\n    verify_rows(rows_for(ledger, root, scope), service)\n    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_transfer.py\", line 61, in verify_rows\n    raise ValueError('Object has no committed upload receipt: '+row['id'])\nValueError: Object has no committed upload receipt: b4e5f856947ec500c24e5dc541bf88ac427be8b1cafc8b63022b7176e00d0167\n"}
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-3b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-7b-instruct / pilot-inference / joint / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / independent / capture=components
+Production sweep: qwen2.5-14b-instruct / pilot-inference / joint / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / independent / capture=components
+Production sweep: gemma-2-9b-it / pilot-inference / joint / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / independent / capture=components
+Production sweep: llama-3.1-8b-instruct / pilot-inference / joint / capture=components
+Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/joint / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: gemma-2-9b-it/joint / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/joint / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-3b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-7b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-14b-instruct/independent / pilot-inference
+Production preflight: gemma-2-9b-it/independent / pilot-inference
+Production preflight: llama-3.1-8b-instruct/independent / pilot-inference
+Production preflight: qwen2.5-1.5b-instruct/independent / pilot-inference
+Production sweep: qwen2.5-1.5b-instruct / pilot-inference / independent / capture=components
+----------------------------------------------------------------------
+Ran 384 tests in 119.359s
+
+OK (skipped=3)

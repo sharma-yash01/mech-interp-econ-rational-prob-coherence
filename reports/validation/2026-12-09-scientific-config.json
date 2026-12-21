@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-09",
+  "status": "CONFIGURATION_INTERFACE_CHECKS_PASS",
+  "scope": "Offline configuration/interface/regression checks only; no scientific gate or production acceptance",
+  "focused_regression": {
+    "tests": 58,
+    "failures": 0,
+    "errors": 0,
+    "patterns": [
+      "test_scientific_spec.py",
+      "test_golden.py",
+      "test_stage0_analysis.py",
+      "test_stage0_profiles.py",
+      "test_stage0_pairs_freeze.py",
+      "test_scorers.py",
+      "test_freeze.py",
+      "test_response_protocol.py",
+      "test_sweep.py"
+    ]
+  },
+  "final_configuration_recheck": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 0
+  },
+  "existing_gate_values_unchanged": true,
+  "runtime_automation_implemented": false,
+  "production_launch_performed": false,
+  "files": {
+    "config/scientific-spec.yaml": "e37a081039944734f8b25ab8853e6352fa926c77fd1547d7c0398bfa203b68b6",
+    "config/analysis/behavior-fit-specs.json": "fa3575dc86f9e25d87fff1107130aa970ead07ef8415da5c08c3a4e4a10a3f47",
+    "config/analysis/profile-bindings.json": "49ecef85c5a11e020cc1e6e1ca6a895c1bc29cc964ad8b25349293d575470e5e",
+    "config/gates.yaml": "3979aeaa542bea66a90ca3491699248a86f82dd40430017f20e4d2e4aeb71108",
+    "config/gates.schema.json": "2f0552ae039b5373951d9712cae7aeff592b5def79fddc999f7fac226d7edbd7",
+    "config/source_manifest.json": "b68866fc0d4bafe44c7f252adab1f58e27b668e10b0255c86f4c22eb0fafdf0d",
+    "decisions/USER-2026-12-09-automation-scientific-spec.yaml": "a13de30467085be914c070751c7ee5e63dd15f0d1ef8f3ad3c67a605507c3383"
+  },
+  "limitations": [
+    "Numerical prediction/swap checks are not full synthetic recovery or instrument power.",
+    "Feature mixture, normalized pair and joint dataset adapters remain unimplemented.",
+    "Policy transitions, expanded freeze and causal drivers remain unimplemented.",
+    "Resource caps and target CUDA/storage acceptance remain unresolved."
+  ]
+}

@@ -1,0 +1,422 @@
+# Authoritative pre-freeze choices under the December 9 delegated authority.
+# Declarative specification: not yet consumed end to end by the production CLIs.
+# Numerical scientific gates live ONLY in config/gates.yaml. Values here are
+# estimand, algorithm, construction, optimization or numerical settings.
+schema_version: 1
+spec_id: y1-scientific-spec-2026-12-09-v1
+authority: decisions/USER-2026-12-09-automation-scientific-spec.yaml
+status: specified_pending_synthetic_acceptance_and_runtime_integration
+gate_file: config/gates.yaml
+fit_specs: config/analysis/behavior-fit-specs.json
+profile_bindings: config/analysis/profile-bindings.json
+provenance:
+  selection_basis: Primary-source methods plus explicit study-specific numerical choices; not universally optimal or source-prescribed values.
+  selected_without_model_outcomes: true
+  references:
+    contextual_noise: https://mpra.ub.uni-muenchen.de/11851/1/stochastically_more_risk_averse_nov2007.pdf
+    random_parameter_noise: https://bw.bse.eu/wp-content/uploads/2016/01/859-file.pdf
+    mixture_reference: https://arxiv.org/html/2609.22170v1
+    mpi: https://eml.berkeley.edu/~fechenique/published/pump.pdf
+    grouped_cv: https://scikit-learn.org/stable/modules/cross_validation.html
+    quadrature: https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.roots_hermitenorm.html
+    bounded_powell: https://docs.scipy.org/doc/scipy/reference/optimize.minimize-powell.html
+    topk_sae: https://arxiv.org/abs/2406.04093
+  amendment_notes:
+    DEF-17: Feature-scored Bradley-Terry mixture is a study extension, not a reproduction of the cited free-item model.
+    expanded_coverage: Full Steps 4-10 for every eligible roster model; conditional circuit/SAE work remains primary-only.
+    no_new_gate_pass: Configuration selection does not establish recovery, power, CUDA fidelity or scientific acceptance.
+
+coverage:
+  roster_source: config/experiment/full-sweep.yaml
+  models: [qwen2.5-1.5b-instruct, qwen2.5-3b-instruct, qwen2.5-7b-instruct, qwen2.5-14b-instruct, gemma-2-9b-it, llama-3.1-8b-instruct]
+  behavior: all_six_independent_primary_and_joint_secondary
+  variable_level_causal: all_eligible_models_steps_4_through_10
+  main_primary_candidate: qwen2.5-7b-instruct
+  cross_family_replication_candidates: [gemma-2-9b-it, llama-3.1-8b-instruct]
+  primary_candidate_ineligible: stop_headline_branch_unless_prescribed_no_coherent_model_descriptive_fallback_applies
+  no_coherent_screened_model: highest_prespecified_coherence_score_among_valid_mass_passing_models_descriptive_fit_only
+  exact_coherence_tie: roster_order
+  replication_ranking: lowest_primary_condition_validation_log_loss_among_passing_candidates
+  replication_exact_tie_order: [gemma-2-9b-it, llama-3.1-8b-instruct]
+  eligibility: per_model_valid_mass_coherence_or_descriptive_qualification_utility_or_EV_branch_C3_C7_and_instrument_power
+  require_power_for_each_causal_model: true
+  cohort_freeze_before_mechanistic_execution: true
+  conditional_circuit_and_sae: primary_model_only_after_C6_and_HUMAN_5_policy_transition
+  transfer: per_eligible_model_after_own_frozen_causal_procedure_and_CE_choice_agreement
+  supplemental_models: secondary_separate_model_results_never_rescue_primary
+  pooled_cross_model_p_value: none
+  population_level_generalization_claim: not_estimated_from_six_nonrandom_checkpoints
+  repeated_confirmation: forbidden
+  cross_model_activation_or_rotation_reuse: forbidden
+  compare_all_behavioral_fits_causally: false
+
+seeds:
+  stimulus_master: 20261119
+  analysis_master: 20261209
+  derive: first_16_hex_digits_of_SHA256_UTF8_joined_with_slash_master_model_condition_task_index
+  persist_expanded_seed_ledger: true
+  pilot_fold: 2026120901
+  fit_starts: 2026120902
+  joint_bootstrap: 2026120903
+  comparisons: 2026120904
+  pairs: 2026120905
+  power: 2026120906
+  synthetic_agents: {first: 2026121000, count: 100, step: 1}
+  das: [2026120907, 2026120908, 2026120909]
+  sae: [2026120910, 2026120911, 2026120912]
+
+behavior:
+  response: P_A_conditioned_on_A_or_B_from_recorded_label_probabilities
+  objective: conditional_probability_cross_entropy
+  per_row_weight: equal
+  fit_domains: {gain_families: [gain], cpt: [mixed_loss]}
+  primary_scope: gates.primary_analysis
+  cv: {folds: 5, grouping: connected_problem_components, selection_split: pilot, preserve_all_variants: true}
+  final_fit_splits: [pilot, train]
+  final_evaluation_split: validation
+  noise_selection: minimum_mean_primary_condition_pilot_CV_log_loss_within_each_family
+  family_selection: PLAN_DEF_2_and_C2_paired_CI_rule
+  exact_noise_tie: contextual_then_lexical_spec_id
+  contextual: {link: logit, scaling: menu_outcome_utility_range, equal_outcomes_probability_before_bias: 0.5}
+  random_parameter:
+    law: lognormal
+    location_interpretation: fitted_parameter_is_distribution_median
+    parameter_by_family: {crra: alpha, rdu: alpha, cpt: loss_aversion}
+    shared_draw_for_both_options: true
+    probability: quadrature_average_of_deterministic_rankings
+    quadrature: {rule: probabilists_Gauss_Hermite, nodes: 32, verification_nodes: 64, normalized_weight_sum: 1.0}
+    quadrature_check: compare_predictions_and_refitted_synthetic_recovery_at_both_orders_before_acceptance
+    quadrature_disagreement_action: stop_for_numerical_repair_no_outcome_based_choice
+    tie_probability: 0.5
+    position: additive_log_odds_after_integrating_rankings
+    position_clip_epsilon: 1.0e-8
+    not_applicable: {ev: no_free_preference_parameter, fixed_cues: no_free_preference_parameter, priority: specified_probabilistic_priority_mapping}
+  fit_starts: {count: 16, construction: explicit_in_fit_specs_first_anchor_then_seeded_latin_hypercube, positive_parameter_sampling: log_uniform, position_and_lapse_sampling: uniform}
+  optimizers:
+    smooth: {method: L-BFGS-B, options: {maxiter: 2000, ftol: 1.0e-10, gtol: 1.0e-6, maxls: 50}}
+    random_parameter: {method: Powell, options: {maxiter: 2000, maxfev: 100000, xtol: 1.0e-6, ftol: 1.0e-9}}
+  fit_failure: block_affected_comparison_keep_all_attempts_never_drop_rival
+  boundary_estimate: report_boundary_and_require_synthetic_identifiability_review_before_freeze_no_automatic_bound_expansion
+  contextual_payoff_cue_scale_dollars: 100.0
+  contextual_probability_cue_scale: 1.0
+  priority_applicability: two_outcome_nonnegative_gain_lotteries_and_sure_options
+  applicability_exclusions: derive_from_formal_domain_before_outcomes_persist_ids_and_reason
+  evaluation_intersection: compare_every_rival_on_same_prespecified_applicable_rows_report_all_exclusions
+  hit_tie_policy: half_credit
+  valid_mass_aggregation: mean
+  valid_mass_diagnostics: [minimum, p01, p05, median, share_below_gate]
+  calibration_bins: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+  preserve_empty_calibration_bins: true
+
+mixture:
+  status: specified_extension_requires_new_implementation_and_synthetic_recovery
+  method: feature_scored_Bradley_Terry_mixture
+  components_ref: behavior.mixture_of_orderings.K
+  fit_splits: [pilot]
+  evaluate_split: validation
+  features:
+    formal_units: canonical_dollars_and_probabilities
+    payoff_scale: 100.0
+    vector: [expected_x, expected_x_squared, expected_sqrt_x, min_x, max_x, probability_at_min, probability_at_max, max_outcome_probability, probability_positive_payoff, sure_indicator]
+    x_definition: payoff_divided_by_payoff_scale
+    duplicate_outcomes: combine_probabilities_before_feature_extraction
+    standardization: training_fold_unique_lotteries_only_constant_features_zero
+    score: dot_product_beta_k_standardized_features_no_intercept
+    prediction: sum_k_weight_k_sigmoid_score_k_A_minus_score_k_B_plus_position_times_A_first_sign
+    lapse: shared_symmetric_lapse_mixture_with_one_half
+    numerical_log_evaluation: logsumexp
+    parameter_bounds: {beta: [-10.0, 10.0], position: [-4.0, 4.0], lapse: [1.0e-6, 0.2], weight_logits: [-10.0, 10.0]}
+    weights: softmax_with_last_logit_fixed_zero
+    penalty: none_bounded_MLE
+  restarts: 20
+  initial_beta_sd: 0.1
+  initial_weights: uniform
+  initial_position: 0.0
+  initial_lapse: 0.02
+  optimizer: {method: L-BFGS-B, options: {maxiter: 5000, ftol: 1.0e-10, gtol: 1.0e-6, maxls: 50}}
+  dominant_component: unique_maximum_global_training_weight
+  tied_dominant_component: unresolved
+  if_both_K_win: intersection_of_their_dominant_component_agreement_scopes
+  item_scope: dominant_component_argmax_agrees_with_observed_modal_choice_exclude_ties
+  scope_before_confirmation: frozen_prediction_function_do_not_use_test_responses_to_select_interventions
+  preserve_unrestricted_primary_confirmation: true
+  evaluate_all_K: true
+  failure: unresolved_not_mixture_failure_or_PASS
+
+synthetic_agents:
+  design: actual_rendered_rounded_budgets_events_and_response_grids
+  random_counts_ref: profile.random_choosers
+  eu:
+    alpha_grid: [0.25, 0.5, 0.75, 1.0]
+    probabilities: formal_dataset_state_probabilities
+    choice: exact_argmax_over_actual_feasible_response_grid
+  maxmin:
+    alpha_grid: [0.5, 1.0]
+    ambiguity_epsilon_grid: [0.1, 0.2, 0.3]
+    vertices: one_minus_epsilon_times_stated_probability_vector_plus_epsilon_times_each_simplex_vertex
+    choice: maximize_minimum_expected_utility_over_vertices_on_actual_grid
+  state_dependent:
+    alpha_grid: [0.5, 1.0]
+    state_multipliers: [[1.0, 2.0, 4.0], [4.0, 1.0, 2.0], [2.0, 4.0, 1.0]]
+    choice: maximize_probability_weighted_state_scaled_power_utility_on_actual_grid
+  coherent_beliefs:
+    distribution: uniform_weak_compositions_of_20_integer_mass_units_over_actual_atoms
+    event_probability: exact_sum_of_atom_masses_divided_by_20
+    regenerate_on_grid_failure: false
+  independent_noise:
+    base: coherent_atom_report
+    increments_in_probability_grid_units: [-2, -1, 1, 2]
+    distribution: independent_uniform_per_event
+    endpoints: clip_to_zero_one
+    force_violation_or_redraw: false
+  ties: first_in_frozen_grid_retain_all_tied_indices
+  equality_tolerance: 1.0e-8
+  optimization: exact_finite_grid_enumeration
+  on_acceptance_failure: report_and_stop_no_agent_retuning_to_pass
+
+profile:
+  coherence_dataset: afriat:afriat-p0-dataset-000:combined:ccei
+  coherence_condition: independent
+  seu_forms: {'0': stated, '1': stated, '2': omitted, '3': omitted}
+  tie_policy: first_in_frozen_grid
+  retain_all_tied_indices: true
+  mpi:
+    aggregation: mean
+    normalization: expenditure_fraction
+    max_cycle_length: 4
+    max_cycles: 1000000
+    deduplication: cyclic_rotations_only_reverse_directed_cycles_distinct
+    analysis: exploratory
+    scope: bounded_length_exploratory
+    artifact_name: mpi_exploratory
+    resource_exhaustion: no_partial_scalar_record_incomplete
+    descriptive_summaries: [median, max]
+  exact_garp_and_ccei: full_dataset_not_bounded_by_MPI_cycle_length
+  scorer_numerics: {lp_tolerance: 1.0e-9, ccei_bisection_iterations: 48, seu_search: exact_distinct_consumption_ratios}
+  objective_eu: fixed_stated_probability_feasibility
+  transitivity: weak_stochastic_and_per_triple_convex_hull_ordering_mixture_separate_from_DEF_17
+  uncertainty: modal_plus_sampled_datasets_and_random_baselines_per_gates
+
+pairs:
+  split_counts_ref: stimuli.splits
+  split_seed: 2026120905
+  donor_pool: same_model_same_split_generated_from_frozen_formal_design_and_pilot_fit
+  no_test_outcomes: true
+  recipient_filter_ref: behavior.near_indifference_abs_gap_max
+  matching: [outcome_count, probability_format, template, token_length_gate]
+  option_B_swapped: false
+  iso_utility:
+    metric: absolute_utility_difference_divided_by_union_outcome_utility_range
+    tolerance_ref: cell2_filter.iso_utility_range_tolerance
+    zero_range: equal_values_only
+    implementation_status: normalization_adapter_required_existing_pairs_uses_raw_tolerance
+  pair_tail: {statistic: p95_absolute_predicted_logit_shift_per_pair_over_joint_draws, limit_ref: cell2_filter.pair_tail_limit}
+  aggregate_C3_ref: cell2_filter.p95_abs_pred_shift_max
+  counts:
+    test_per_cell_ref: stimuli.pairs_per_cell_test
+    validation_per_cell: 200
+    training_per_cell: 200
+    das_training_total_ref: stimuli.das_train_pairs
+    cells: [1, 2, 3, 4]
+  confounds:
+    folds: 5
+    fold_group: connected_problem_components
+    single_cues: [max_payoff, min_payoff, max_probability, option_position, digit_count]
+    joint_features: [position, label, digit_count, token_length, template]
+    preprocessing: training_fold_only_standard_scaling_and_one_hot_categories
+    logistic_parameters: {C: 1.0, solver: lbfgs, max_iter: 2000, tol: 1.0e-8, class_weight: null}
+    report_out_of_fold_predictions: true
+
+joint:
+  primary_condition: independent
+  secondary_condition: joint
+  feedback: prior_questions_and_own_modal_answers_only
+  full_transcript_recomputation: true
+  max_context_tokens: 8192
+  overlength: stop_affected_sequence_no_silent_truncation_or_reset
+  pilot_policy: config/joint/pilot-inference.yaml
+  train_validation:
+    group_by: problem_id
+    sort_by: [item_index, template, frame, order]
+    traversals: [forward, reverse]
+    maximum_turns: 25
+    reset: each_problem_and_traversal
+  profile:
+    group_key: [family, formal_dataset_or_matched_set_id, wording_id, template, frame, order]
+    order: item_index_then_prompt_id
+    traversals: [forward, reverse]
+    maximum_turns: 100
+    reset: each_complete_dataset_and_traversal_and_presentation
+    implementation_status: dataset_grouping_adapter_required_current_JointPolicy_supports_only_problem_or_matched_set
+  analysis:
+    estimand: paired_history_exposure_effect_on_choice_logit_gap_and_declared_profile_index
+    grouping: model_dataset_traversal_presentation
+    dependency_cluster: connected_components_of_problems_pairs_and_shared_histories
+    nuisance_covariates: [turn_index, prior_A_answer_fraction, cumulative_context_tokens, traversal]
+    stationary_preferences_claim: forbidden_for_varying_realized_histories
+    primary_mechanism_selection: never_use_joint_results
+
+power:
+  simulation_method: empirical_cluster_resampling_with_joint_parameter_deviations
+  simulations: 2000
+  bootstrap_repetitions_ref: bootstrap.gate_B
+  true_shifts_ref: power.true_shifts
+  input: pilot_behavioral_input_swap_rows_and_joint_fit_draws
+  layout: actual_construction_only_per_model_clusters_including_donor_reuse_and_B_strata
+  preserve_joint_draw_correlations: true
+  report_monte_carlo_se: true
+  acceptance_ref: power.target
+  below_target: stop_for_prescribed_redesign_before_freeze
+
+analysis:
+  bootstrap: {cluster_ref: bootstrap.cluster, gate_repetitions_ref: bootstrap.gate_B, descriptive_repetitions_ref: bootstrap.descriptive_B, primary_strata: option_B_type}
+  localization:
+    sites: [option_A_final_token, option_A_span, answer_position]
+    layers: all_residual_boundaries
+    eligible_split: train
+    metric: normalized_input_swap_effect
+    fallback_order: [prespecified_larger_contrasts, answer_position]
+    fallback_contrasts: top_quartile_absolute_pilot_predicted_value_differences_among_eligible_train_pairs
+    site_rank: descending_NPE_after_routing
+    exact_site_tie: ascending_layer_then_option_A_final_token_then_option_A_span_then_answer_position
+    count_ref: das.n_sites
+  probes:
+    estimator: ridge
+    alpha_grid: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]
+    outer_folds: 5
+    inner_folds: 5
+    groups: connected_problem_components
+    preprocessing: training_fold_only_standardization
+    curvature_grid: [0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0]
+    weighting_grid: [0.3, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
+    baselines: [parsed_numbers, layer_1, fixed_cluster_permuted_control_labels]
+    target_metrics: [R2, partial_R2, selectivity, RSA]
+    bridge_readout: per_model_per_listing_position_train_only_ridge_on_frozen_subspace
+  das:
+    backend: pyvene
+    language_model_weights: frozen
+    target_mapping: frozen_behavioral_counterfactual_P_A
+    targets_ref: das.targets
+    ranks_ref: das.ranks
+    optimizer: {name: Adam, lr: 0.001, betas: [0.9, 0.999], eps: 1.0e-8, weight_decay: 0.0}
+    epochs: 10
+    batch_size: 32
+    gradient_clip_norm: 1.0
+    rotation: orthonormal_parameterization
+    validation_selection: PLAN_step7_paired_CI_and_three_seed_finalist_rule
+    tied_target: unresolved
+    tied_configuration_within_target: smallest_rank_then_ascending_layer_then_site_id
+    seed_selection: median_validation_IA_of_finalist_three_seeds_ties_smallest_seed
+    controls: [permuted_target, matched_random_subspace, input_swap, no_patch, degradation]
+    controls_counts: gates_das_and_bootstrap
+    matched_training_budget: identical_epochs_optimizer_and_batch_order_across_targets_and_permuted_controls
+  confirmation:
+    allocation: once_per_model_frozen_winner_and_split_identity
+    full_site_floor_first: true
+    early_test_access: forbidden
+    resume: only_verified_committed_outputs_and_unexecuted_units_with_identical_frozen_procedure
+    ambiguous_executed_but_uncommitted_unit: stop_no_automatic_rerun
+    ledger: exclusive_compare_and_swap_durable_claim_and_per_unit_receipts
+  causal_reporting:
+    measures: [choice_logit_gap_change, cluster_bootstrap_95_CI, permuted_DAS_p95_comparison, matched_random_control, degradation, input_swap_fraction]
+    primary_gates: unchanged
+    extra_model_results: secondary_no_pooled_PASS_or_headline_rescue
+    omnibus_cross_model_test: none
+  degradation:
+    text_dataset: Salesforce/wikitext
+    text_configuration: wikitext-2-raw-v1
+    text_split: test
+    text_order: dataset_order_nonempty_rows_joined_by_two_newlines
+    block_tokens: 256
+    block_count: 128
+    block_selection: first_complete_nonoverlapping_blocks
+    likelihood: teacher_forced_all_noninitial_tokens_no_sampling
+    QA_dataset: allenai/ai2_arc
+    QA_configuration: ARC-Easy
+    QA_split: test
+    QA_selection: all_rows_in_dataset_order
+    QA_readout: single_label_token_logits_no_generation_original_choice_order
+    QA_prompt: question_then_letter_labeled_choices_then_instruction_to_return_only_the_letter
+    QA_labels: remap_in_original_order_to_A_B_C_D_E_and_verify_single_token
+    intervention_positions: answer_position_for_QA_all_predicted_token_positions_for_text_at_frozen_layers_and_subspace
+    resample_donors: other_documents_or_questions_within_same_degradation_split_seeded_mapping_no_self_donor
+    strength: one_full_declared_intervention_no_tuning_on_degradation_test_results
+    revisions_and_ids: resolve_immutable_dataset_commits_and_content_hashes_in_freeze_manifest_before_use
+    unresolved_asset_binding: block_affected_measurement
+    thresholds_ref: degradation
+  ablation:
+    primary_method_ref: circuit.ablation
+    donor: same_split_same_model_position_matched_resampling
+    sensitivity: [node, mean]
+    off_path: hold_non_target_paths_to_declared_recipient_baseline_with_explicit_hooks
+    no_op_controls: [self_donor, no_patch]
+  sae:
+    entry: primary_C6_and_HUMAN_5_policy_transition
+    pretrained: exact_checkpoint_revision_hook_normalization_license_match_and_fidelity_acceptance
+    if_no_compatible_asset: fit_auxiliary_SAE_on_frozen_primary_model_train_residuals
+    hook: winning_site_residual_stream_boundary
+    corpus: eligible_train_option_A_spans_all_declared_templates_no_test
+    split: problem_cluster_80_percent_fit_20_percent_validation_within_train
+    architecture: TopK
+    dictionary_width_multiplier: 8
+    k: 32
+    objective: mean_squared_reconstruction_error
+    normalization: fixed_training_corpus_per_dimension_center_and_global_RMS_scale_inverted_before_patching
+    optimizer: {name: Adam, lr: 0.0003, betas: [0.9, 0.999], eps: 1.0e-8, weight_decay: 0.0}
+    epochs: 20
+    batch_size: 256
+    decoder: unit_norm_columns
+    gradient_clip_norm: 1.0
+    seed_selection: lowest_validation_reconstruction_error_among_fidelity_passing_candidates_ties_smallest_seed
+    feature_selection: top_20_absolute_training_associations_for_utility_EV_payoff_probability_and_answer_identity_union
+    live_interventions: [same_model_donor_feature_resampling, feature_ablation, matched_random_features, decoder_reconstruction_only, no_op]
+    fidelity_ref: sae_fidelity
+    failure: terminal_inadequate_SAE_fidelity_no_feature_causal_claim
+  optional_cue_instruments:
+    DEF_8: reproduction_claim_disabled_until_source_specific_criterion_is_validated_preserve_max_payoff_patch
+    DEF_9: include_minimum_gain_and_probability_of_minimum_rank1_instruments_with_prescribed_permuted_controls
+    budget: include_in_complete_projection_do_not_silently_omit
+
+automation:
+  authorized_checkpoints: [HUMAN-1, HUMAN-2, HUMAN-3, HUMAN-4, HUMAN-5]
+  retain_manual: [HUMAN-6, NO_GO_continuation, SPEC_CONFLICT, novel_redesign]
+  runtime_implemented: false
+  transition_record: policy_hash_authority_hash_inputs_outputs_gate_reports_timestamp_model_scope_and_predecessor_closure
+  missing_prerequisite: blocked_never_implicit_approval
+  policy_configuration_is_not_evidence: true
+  freeze: all_scientific_configs_gates_source_snapshots_authority_seed_ledger_inputs_and_selected_model_artifacts
+  execution_amendment: decisions/USER-2026-12-09-modular-recovery.yaml
+  benchmark_policy: timing_memory_throughput_and_technical_feasibility_only
+  automatic_scope_reduction: forbidden
+  queue_policy: one_model_owner_CPU_fits_and_IO_overlap_GPU_tasks_batched_or_interleaved
+  preserve_cohort_Stage0_barrier: true
+  future_stage_preparation: synthetic_and_tiny_local_model_fixtures_only
+  held_out_authority: HUMAN_4_transition_plus_frozen_winner_and_exclusive_ledger
+
+resources:
+  logical_workstreams: 2
+  replacement_host_count_limit: null
+  gpu_owners_per_device: 1
+  cpu_analysis_workers: 4
+  GPU_work_concurrency: benchmark_before_enabling_multiple_streams
+  async_local_writes: opt_in
+  cloud_launch_authorized: false
+  required_operator_values:
+    provider_instance: null
+    gpu_memory_bytes: null
+    storage_destination: null
+    durable_capacity_bytes: null
+  unresolved_resource_values: block_production_launch
+
+implementation_requirements:
+  - Materialize CLI manifests from this specification and bind their hashes before execution.
+  - Implement evidence-bound automation guards; do not bypass existing signed guards with this YAML alone.
+  - Extend the two-model freeze builder to the declared six-model eligibility and reporting matrix.
+  - Implement and validate the DEF-17 feature-mixture prediction and dominant-scope procedure.
+  - Generate actual-design synthetic-agent evidence; preserve failures without retuning agents.
+  - Implement normalized pair matching and validate pair-tail coverage before using the chosen gate addition.
+  - Implement profile joint dataset grouping and history-conditioned profile analysis.
+  - Emit bounded MPI with exploratory filenames/tables/figures; keep exact GARP and CCEI separate.
+  - Validate quadrature and optimizer recovery including finite-grid objective plateaus and parameter-bound sensitivity.
+  - Implement full causal, degradation, circuit/SAE and all-model reporting drivers with one-time ledger acceptance.
+  - Bind actual degradation datasets and exact compatible SAE assets or fallback corpus manifests before their phases.

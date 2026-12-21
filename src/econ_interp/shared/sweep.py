@@ -30,7 +30,7 @@ class Phase(Strict):
 class JointPolicy(Strict):
     """Study-supplied history design, shared across models, not an implicit default."""
     schema_version: Literal[1]
-    group_by: Literal['problem_id', 'matched_set_id']
+    group_by: Literal['problem_id', 'matched_set_id', 'profile_dataset']
     sort_by: list[Literal['template', 'frame', 'order', 'item_index', 'wording_id', 'id']] = Field(min_length=1)
     maximum_turns: int = Field(gt=0)
     maximum_context_tokens: int = Field(gt=0)

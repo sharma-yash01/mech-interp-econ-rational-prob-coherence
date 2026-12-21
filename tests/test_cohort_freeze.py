@@ -1,0 +1,87 @@
+"""Isolated synthetic assembly tests; no repository freeze or scientific PASS."""
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from econ_interp.shared.io import write_json, read_json, digest, file_hash
+from econ_interp.shared.config_data import parse_data
+from econ_interp.shared.run_snapshot import resolve_configuration
+from econ_interp.stage0.cohort_freeze import prepare, finalize, ARTIFACTS
+from econ_interp.shared.guards import decision, Blocked
+from econ_mechanistic.shared.policy import produce_transition, REQUIRED
+
+ROOT = Path(__file__).parents[1]
+
+
+class CohortFreeze(unittest.TestCase):
+    def fixture(self, root):
+        policy = parse_data((ROOT/'config/scientific-spec.yaml').read_bytes())
+        gates = parse_data((ROOT/'config/gates.yaml').read_bytes())
+        write_json(root/'config/scientific-spec.yaml', policy)
+        write_json(root/'config/gates.yaml', gates)
+        write_json(root/'config/source_manifest.json', {})
+        for name in (policy['authority'], policy['automation']['execution_amendment']):
+            write_json(root/name, parse_data((ROOT/name).read_bytes()))
+        for name in ('requirements.lock', 'PLAN.md', 'AGENTS.md'):
+            (root/name).write_text('isolated assembly fixture\n')
+        write_json(root/'environment.json', {'status': 'RESOLVED', 'requirements_sha256': file_hash(root/'requirements.lock')})
+        configuration = dict(schema_version=1, kind='y1_combined_run_configuration',
+            common={'scientific_policy': policy, 'gates': gates}, system={}, inference={}, interpretability={},
+            persistence={'filename': 'run-config.json'}, required_paths=[])
+        write_json(root/'config/run/joint-job.yaml', configuration)
+        payload = {'run_id': 'assembly-fixture', **resolve_configuration(root)}
+        snapshot = {'payload': payload, 'snapshot_sha256': digest(payload)}
+        write_json(root/'run/run-config.json', snapshot)
+        evidence = {'source': 'isolated synthetic validator input; not scientific measurements'}
+        write_json(root/'evidence.json', evidence)
+        write_json(root/'output.json', {'status': 'TIMING_RECORDED'})
+        def report(gate, model=None, state='PASS'):
+            return dict(gate_id=gate, step=2, model=model, analysis='primary', inputs_sha256=digest(evidence),
+                        statistic=1., ci95=None, threshold={}, permuted_p95=None, decision=state, branch_taken='isolated_test',
+                        timestamp='2026-12-10T00:00:00Z', git_commit='isolated-assembly-test')
+        write_json(root/'benchmark.json', report('technical_benchmark'))
+        produce_transition(root, gate='HUMAN-1', model=None, inputs=['evidence.json'], outputs=['output.json'],
+            gate_reports=['benchmark.json'], evaluation={'decision': 'CONTINUE', 'branch': 'technical_feasibility'},
+            run_directory=root/'human1', run_id='assembly-fixture')
+        reports = []
+        for model in policy['coverage']['models']:
+            for gate in sorted(REQUIRED['HUMAN-2'] | {'C3.confounds'}):
+                name = 'gate-evidence/'+model+'.'+gate+'.json'
+                write_json(root/name, report(gate, model)); reports.append(name)
+        write_json(root/'synthetic.json', report('profile.power')); reports.append('synthetic.json')
+        write_json(root/'losses.json', {'gemma-2-9b-it': .2, 'llama-3.1-8b-instruct': .3})
+        (root/'prereg-text.md').write_text('Isolated synthetic preregistration fixture.\n')
+        models = {}
+        for model in policy['coverage']['models']:
+            path = 'config/models/'+model+'.yaml'
+            write_json(root/path, {'name': model})
+            artifacts = {}
+            for kind in ARTIFACTS:
+                name = 'model-artifacts/'+model+'/'+kind+'.json'
+                write_json(root/name, {'model': model, 'snapshot_sha256': snapshot['snapshot_sha256']})
+                artifacts[kind] = name
+            models[model] = {'model_config': path, 'artifacts': artifacts}
+        return dict(schema_version=2, run_snapshot='run/run-config.json', models=models, gate_reports=reports,
+                    inputs=['evidence.json'], validation_losses='losses.json', human1='decisions/HUMAN-1.json',
+                    environment_lock='environment.json', prereg_text='prereg-text.md',
+                    def_resolutions={f'DEF-{i}': 'existing recorded fixture resolution' for i in range(1,25)})
+
+    def test_six_model_freeze_and_idempotent_transition(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); config = self.fixture(root)
+            with patch('econ_interp.stage0.cohort_freeze.committed_source', return_value='isolated-assembly-test'):
+                result = prepare(root, config)
+                self.assertEqual(len(result['eligibility']['models']), 6)
+                first = finalize(root, run_directory=root/'run', run_id='assembly-fixture')
+                self.assertEqual(first, finalize(root, run_directory=root/'run', run_id='assembly-fixture'))
+            self.assertEqual(decision(root, 'HUMAN-2')['evaluation']['replication'], 'gemma-2-9b-it')
+
+    def test_missing_confounds_rejected_before_any_freeze_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder); config = self.fixture(root)
+            config['gate_reports'] = [p for p in config['gate_reports'] if 'C3.confounds' not in p]
+            with patch('econ_interp.stage0.cohort_freeze.committed_source', return_value='isolated-assembly-test'), self.assertRaises(Blocked):
+                prepare(root, config)
+            self.assertFalse((root/'prereg/frozen_candidate.json').exists())
+            self.assertFalse((root/'prereg/frozen.json').exists())

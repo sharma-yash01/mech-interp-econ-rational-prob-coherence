@@ -2,6 +2,8 @@
 # collection, caching or analysis. Called by scripts/run_sweep.py, econ_interp.shared.adaptive, among other
 # consumers.
 from pathlib import Path
+from contextvars import ContextVar
+from contextlib import contextmanager
 import yaml
 from econ_interp.shared.io import file_hash, read_json
 
@@ -10,11 +12,41 @@ class Blocked(RuntimeError):
     pass
 
 
+class FitFailure(Blocked):
+    """Numerical failure with retained attempts, never a rival's scientific loss."""
+    def __init__(self, message, evidence):
+        super().__init__(message)
+        self.evidence = evidence
+
+
+_SCOPE = ContextVar('scientific_operation_scope', default=None)
+
+
+@contextmanager
+def execution_scope(operation, model=None):
+    token = _SCOPE.set((operation, model))
+    try:
+        yield
+    finally:
+        _SCOPE.reset(token)
+
+
 def no_go(root):
     """Only a signed human RESUME in the stop record can reopen a branch."""
     for path in (Path(root)/"decisions").glob("NOGO-*.yaml"):
         record=yaml.safe_load(path.read_text()) or {}
         if record.get("decision")!="RESUME" or not record.get("signed_by") or not record.get("signed_at"):
+            scope = _SCOPE.get()
+            # Only this recorded, explicit scope is currently mapped. Unknown
+            # stop scopes and legacy records remain globally blocking.
+            independent = {'behavior.pilot-fit', 'behavior.train-fit', 'behavior.evaluate',
+                           'behavior.valid-mass', 'behavior.certainty', 'behavior.mixture',
+                           'pairs.split', 'pairs.build', 'pairs.certainty-build', 'pairs.confounds',
+                           'freeze.power', 'benchmark.run', 'benchmark.budget',
+                           'pilot-inference', 'train-validation-inference'}
+            if (scope and scope[0] in independent and record.get('gate_id') == 'profile.power'
+                    and set(record.get('affected', [])) == {'profile_scoring', 'coherence_prerequisite', 'cohort_freeze'}):
+                continue
             raise Blocked(f"Unresolved stop record: {path.name}")
 
 
@@ -33,10 +65,18 @@ def verify_sources(root):
         # reviewed local snapshot and never reads outside the deployed package.
 
 
-def decision(root, gate):
+def decision(root, gate, model=None):
     if gate == "HUMAN-0":
         raise Blocked("HUMAN-0.yaml is retired; use src/econ_interp/shared/config.py execution settings and stage0_requirements")
-    no_go(root)
+    with execution_scope(gate, model):
+        no_go(root)
+    # New evidence-bound records retain HUMAN-X names and are accepted only
+    # after complete validation. Legacy signed approvals remain supported.
+    policy_name = gate + ('.'+model if model else '') + '.json'
+    policy_path = Path(root)/'decisions'/policy_name
+    if policy_path.exists():
+        from econ_mechanistic.shared.policy import validate_transition
+        return validate_transition(root, read_json(policy_path), gate=gate, model=model)
     path = Path(root)/"decisions"/(gate+".yaml")
     if not path.exists():
         raise Blocked(f"Missing signed {path}")

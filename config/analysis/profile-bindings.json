@@ -1,0 +1,57 @@
+{
+  "garp": {
+    "symbol": "garp",
+    "arguments": {
+      "bundles": "bundles",
+      "prices": "prices"
+    },
+    "result_key": null
+  },
+  "ccei": {
+    "symbol": "ccei",
+    "arguments": {
+      "bundles": "bundles",
+      "prices": "prices"
+    },
+    "result_key": "value"
+  },
+  "seu": {
+    "symbol": "seu",
+    "arguments": {
+      "bundles": "bundles",
+      "prices": "prices"
+    },
+    "result_key": "value"
+  },
+  "mpi": {
+    "symbol": "mpi",
+    "arguments": {
+      "bundles": "bundles",
+      "prices": "prices"
+    },
+    "result_key": "value",
+    "options": {
+      "aggregation": "mean",
+      "normalization": "expenditure_fraction",
+      "max_cycle_length": 4,
+      "max_cycles": 1000000
+    }
+  },
+  "objective_eu": {
+    "symbol": "objective_eu",
+    "arguments": {
+      "bundles": "bundles",
+      "prices": "prices",
+      "state_probabilities": "state_probabilities"
+    },
+    "result_key": "feasible"
+  },
+  "dutch_book": {
+    "symbol": "dutch_book",
+    "arguments": {
+      "probabilities": "probabilities",
+      "incidence": "incidence"
+    },
+    "result_key": "value"
+  }
+}

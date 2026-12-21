@@ -1,0 +1,32 @@
+# Interpretability settings; declared methods do not grant stage/test access.
+schema_version: 1
+kind: gated_mechanistic_analysis
+runtime:
+  $file: config/runtime/h100.yaml
+model_weights: frozen
+attention_implementation: eager
+backend: pyvene
+entry: cohort_stage0_freeze_and_validated_HUMAN_2_transition
+execution:
+  localization: forward_interventions
+  DAS: gradients_for_instruments_only
+  attribution: gradients_with_frozen_model
+  SAE: auxiliary_dictionary_training_only
+settings:
+  $file: config/scientific-spec.yaml
+  $key: analysis
+capture:
+  default_after_entry: residual
+  recording:
+    $file: config/runtime/system-defaults.yaml
+    $key: capture.recording
+  available_components:
+    $file: config/runtime/system-defaults.yaml
+    $key: capture.components
+  consumer_inventory_required: true
+  head_mlp_capture: only_explicit_eligible_consumer_tasks
+  test_capture: only_frozen_one_time_Step8
+reporting:
+  primary_first: true
+  model_specific_fits_sites_rotations: true
+  completion: per_stage_required_evidence_or_explicit_terminal_status

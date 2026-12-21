@@ -4,7 +4,7 @@
 from fractions import Fraction
 import numpy as np
 from scipy.special import logit
-from econ_interp.stage0.behavior.choice_models import value
+from econ_interp.stage0.behavior.choice_models import value, outcome_value
 from econ_interp.stage0.behavior.noise import probability
 from econ_interp.shared.io import digest
 from econ_interp.shared.lotteries import Lottery
@@ -15,19 +15,31 @@ def extrema(option):
     return min(x for p, x in lottery.outcomes), max(x for p, x in lottery.outcomes)
 
 
-def cell_relation(recipient_a, donor_a, cell, family, params, *, iso_tolerance):
+def normalized_difference(a, b, family, params):
+    a = Lottery.from_dict(a) if isinstance(a, dict) else a
+    b = Lottery.from_dict(b) if isinstance(b, dict) else b
+    values = [outcome_value(float(x), family, params) for _, x in a.outcomes + b.outcomes]
+    span = max(values) - min(values)
+    delta = abs(value(a, family, params) - value(b, family, params))
+    return delta / span if span else (0. if delta == 0 else float('inf'))
+
+
+def cell_relation(recipient_a, donor_a, cell, family, params, *, iso_tolerance, iso_metric='raw'):
     r, d = Lottery.from_dict(recipient_a), Lottery.from_dict(donor_a)
     if len(r.outcomes) != len(d.outcomes):
         return False
     r_min, r_max = extrema(recipient_a)
     d_min, d_max = extrema(donor_a)
     delta = value(d, family, params)-value(r, family, params)
+    if iso_metric not in {'raw', 'union_outcome_utility_range'}:
+        raise ValueError('Unknown iso-utility metric')
+    distance = normalized_difference(r, d, family, params) if iso_metric != 'raw' else abs(delta)
     if cell == 1:
-        return r_max == d_max and abs(delta) > iso_tolerance
+        return r_max == d_max and distance > iso_tolerance
     if cell == 2:
-        return r_max != d_max and abs(delta) <= iso_tolerance
+        return r_max != d_max and distance <= iso_tolerance
     if cell == 3:
-        return r.ev == d.ev and abs(delta) > iso_tolerance
+        return r.ev == d.ev and distance > iso_tolerance
     if cell == 4:
         r_p = next(p for p, x in r.outcomes if x == r_max)
         d_p = next(p for p, x in d.outcomes if x == d_max)
@@ -43,7 +55,7 @@ def predicted_gap(row, fitted, gates):
     return float(logit(p))
 
 
-def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance):
+def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance, iso_metric='raw'):
     if fitted["fit_splits"] != ["pilot"]:
         raise ValueError("Pair design must use pilot-only fits")
     if iso_tolerance < 0 or count <= 0:
@@ -68,7 +80,7 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
                 reason = "DEF-13_training_condition"
             elif abs(donor["option_a_token_length"]-recipient["option_a_token_length"]) > gates["stimuli"]["confounds"]["donor_recipient_token_len_diff_max"]:
                 reason = "token_length"
-            elif not cell_relation(recipient["a"], donor["a"], cell, fitted["spec"]["family"], fitted["params"], iso_tolerance=iso_tolerance):
+            elif not cell_relation(recipient["a"], donor["a"], cell, fitted["spec"]["family"], fitted["params"], iso_tolerance=iso_tolerance, iso_metric=iso_metric):
                 reason = "cell_relation"
             if reason:
                 rejected.append({"id": identity, "reason": reason})
@@ -77,7 +89,7 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
             accepted.append({"id": identity, "cell": cell, "recipient": recipient,
                              "donor_a": donor["a"], "donor_problem_id": donor["problem_id"],
                              "predicted_change": predicted_gap(swapped, fitted, gates)-predicted_gap(recipient, fitted, gates),
-                             "pilot_fit_sha256": digest(fitted), "seed": seed})
+                             "pilot_fit_sha256": digest(fitted), "seed": seed, "iso_metric": iso_metric})
     if len(accepted) < count:
         return {"status": "INSUFFICIENT", "required": count, "available": len(accepted),
                 "pairs": [], "rejections": rejected}

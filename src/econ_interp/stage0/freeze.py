@@ -30,6 +30,9 @@ def committed_source(root):
 
 def prepare(root, config):
     require_step("freeze.prepare")
+    if config.get('schema_version') == 2:
+        from econ_interp.stage0.cohort_freeze import prepare as prepare_cohort
+        return prepare_cohort(root, config)
     root = Path(root).resolve()
     verify_sources(root)
     stage0_requirements(root)
@@ -100,7 +103,16 @@ def prepare(root, config):
     if len(budget_paths) != 1:
         raise Blocked("Declare exactly one benchmark/budget summary")
     budget = read_json(safe_path(root, budget_paths[0]))
-    if budget.get("status") != "PASS":
+    execution_amendment = root/'decisions/USER-2026-12-09-modular-recovery.yaml'
+    if execution_amendment.exists():
+        from econ_interp.shared.config_data import parse_data
+        amendment = parse_data(execution_amendment.read_bytes())
+        if amendment.get('instructions', {}).get('HUMAN_1') != 'timing_and_technical_feasibility_only_no_financial_gate_or_automatic_budget_cuts':
+            raise Blocked('Unrecognized technical benchmark authority')
+        if budget.get('status') != 'TIMING_RECORDED' or budget.get('scope_reduced') is not False:
+            raise Blocked('Current freeze requires native technical projection without scope cuts')
+        names.add(str(execution_amendment.relative_to(root)))
+    elif budget.get("status") != "PASS":
         approval = decision(root, "HUMAN-1")
         if approval.get("budget_sha256") != file_hash(root/budget_paths[0]):
             raise Blocked("HUMAN-1 must resolve the exact timing/budget report")
@@ -120,6 +132,14 @@ def prepare(root, config):
 def finalize(root):
     require_step("freeze.finalize")
     root = Path(root).resolve()
+    candidate_path = root/'prereg/frozen_candidate.json'
+    if candidate_path.exists() and read_json(candidate_path).get('schema_version') == 2:
+        from econ_interp.stage0.cohort_freeze import finalize as finalize_cohort
+        from econ_interp.shared.reports.review import current_run
+        context = current_run()
+        if context is None:
+            raise Blocked('Cohort finalization requires a run-local HUMAN-2 review context')
+        return finalize_cohort(root, run_directory=context['directory'], run_id=context['run_id'])
     approval = decision(root, "HUMAN-2")
     candidate = root/"prereg/frozen_candidate.json"
     if approval.get("frozen_sha256") != file_hash(candidate):

@@ -1,0 +1,100 @@
+# Entry point for complete run settings. References resolve to data, never executable imports.
+schema_version: 1
+kind: y1_combined_run_configuration
+integration_status: snapshot_tool_available_joint_controller_pending
+common:
+  human_review_authority:
+    $file: decisions/USER-2026-12-10-human-review-artifacts.yaml
+  configuration_authority:
+    $file: decisions/USER-2026-12-09-run-configuration.yaml
+  scientific_policy:
+    $file: config/scientific-spec.yaml
+  gates:
+    $file: config/gates.yaml
+  gate_schema:
+    $file: config/gates.schema.json
+  system_defaults:
+    $file: config/runtime/system-defaults.yaml
+  stimulus_design:
+    $file: config/stimuli.yaml
+  roster:
+    $file: config/experiment/full-sweep.yaml
+  models:
+    qwen2.5-1.5b-instruct:
+      $file: config/models/qwen2.5-1.5b-instruct.yaml
+    qwen2.5-3b-instruct:
+      $file: config/models/qwen2.5-3b-instruct.yaml
+    qwen2.5-7b-instruct:
+      $file: config/models/qwen2.5-7b-instruct.yaml
+    qwen2.5-14b-instruct:
+      $file: config/models/qwen2.5-14b-instruct.yaml
+    gemma-2-9b-it:
+      $file: config/models/gemma-2-9b-it.yaml
+    llama-3.1-8b-instruct:
+      $file: config/models/llama-3.1-8b-instruct.yaml
+  execution_amendment:
+    $file: decisions/USER-2026-12-09-modular-recovery.yaml
+  recovery:
+    $file: config/run/recovery.yaml
+  authority:
+    $file: decisions/USER-2026-12-09-automation-scientific-spec.yaml
+  source_manifest:
+    $file: config/source_manifest.json
+  dependency_lock:
+    $text: requirements/linux-nvidia.lock
+system:
+  operator:
+    $file: config/run/operator.yaml
+  resources:
+    $file: config/scientific-spec.yaml
+    $key: resources
+  automation:
+    $file: config/scientific-spec.yaml
+    $key: automation
+  legacy_settings_override: explicit_task_settings_take_precedence_no_implicit_environment_overrides
+  credentials: not_in_configuration
+inference:
+  $file: config/run/inference.yaml
+interpretability:
+  $file: config/run/interpretability.yaml
+persistence:
+  filename: run-config.json
+  once_per: data_run_id
+  resume: require_identical_snapshot_bytes
+  changed_configuration: new_run_id_and_output_directory
+  derived_results: append_only_task_manifests_reference_snapshot_hash
+  contains_executable_source: false
+required_paths:
+- system.operator.provider_instance
+- system.operator.gpu_memory_bytes
+- system.operator.storage_destination
+- system.operator.durable_capacity_bytes
+- system.operator.off_rental_cpu_allowed
+- system.operator.cpu_cores
+- system.operator.host_ram_bytes
+- system.operator.output_root
+- system.operator.storage_policy
+- system.operator.checkpoint_policy
+- system.operator.capture_consumer_inventory
+- system.operator.storage_policy.backend
+- system.operator.storage_policy.chunk_tokens
+- system.operator.storage_policy.max_object_bytes
+- system.operator.storage_policy.spool_bytes
+- system.operator.storage_policy.reserve_bytes
+- system.operator.storage_policy.reader_cache_bytes
+- system.operator.storage_policy.workers
+- system.operator.storage_policy.queue_objects
+- system.operator.storage_policy.attempts
+- system.operator.storage_policy.retry_seconds
+- system.operator.storage_policy.timeout_seconds
+- system.operator.storage_policy.remote_budget_bytes
+- system.operator.checkpoint_policy.destination
+- system.operator.checkpoint_policy.ownership
+- system.operator.checkpoint_policy.acceptance
+- system.operator.checkpoint_policy.interval_seconds
+- system.operator.checkpoint_policy.safe_point_seconds
+- system.operator.checkpoint_policy.shutdown_seconds
+- system.operator.checkpoint_policy.lease_seconds
+- system.operator.checkpoint_policy.maximum_pending_generations
+- system.operator.checkpoint_policy.maximum_pending_bytes
+- system.operator.checkpoint_policy.maximum_manifest_bytes

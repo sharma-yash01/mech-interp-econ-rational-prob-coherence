@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-09",
+  "scope": "Documentation reconciliation only; no scientific configuration or runtime changes",
+  "authority": "decisions/USER-2026-12-09-automation-scientific-spec.yaml",
+  "changed_authoring_documents": [
+    "context/ARTIFACT_HANDOFF.md",
+    "context/CODE_ORGANIZATION.md",
+    "context/SCORERS.md",
+    "context/cross-chat-context.md",
+    "context/proposal.md",
+    "plans/FILE_WIRING.md",
+    "plans/PLAN.md",
+    "plans/STAGE0_COMMANDS.md",
+    "plans/STAGE0_IMPLEMENTATION.md",
+    "plans/STATUS.md",
+    "plans/V14_LOCAL_AND_H100.md",
+    "plans/automation-amendment.md",
+    "plans/econ-test-plan.md",
+    "plans/melady-experiment-design-doc.md",
+    "plans/v2.5-plan.md"
+  ],
+  "old_manifest": {
+    "PLAN.md": {
+      "origin": "../plans/PLAN.md",
+      "origin_sha256": "9e9625405c9065079255d65c985fab28d4b3dc2f0bf3af6e74ff0105d76a045f",
+      "sha256": "9e9625405c9065079255d65c985fab28d4b3dc2f0bf3af6e74ff0105d76a045f"
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+      "origin_sha256": "3c036999ecb93518577c2865863ec163a92ce3d9903d78cdb86143190bc8842b",
+      "sha256": "11eac50465b421df4090dbbdc7c8b55c35f6b8333e4635d7f05eaf71ed177cb0"
+    },
+    "AGENTS.md": {
+      "origin": "../AGENTS.md",
+      "origin_sha256": "938e0f0408b95f990f04e99749d09a90fb2c6306ed920ce5368ef1b87a7a53ea",
+      "sha256": "2b1c7785c22bffdbf7c7897b057f52f3b1cb3927d60ff242fbf84a2c9105f0b4"
+    },
+    "config/contracts/proposal.md": {
+      "origin": "../context/proposal.md",
+      "origin_sha256": "d7402d39fcdcb4b8a78731faf4f8f852a0fe96cf5d5fd30890f753272848d28d",
+      "sha256": "d7402d39fcdcb4b8a78731faf4f8f852a0fe96cf5d5fd30890f753272848d28d"
+    }
+  },
+  "new_manifest": {
+    "PLAN.md": {
+      "origin": "../plans/PLAN.md",
+      "origin_sha256": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f",
+      "sha256": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f"
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+      "origin_sha256": "4028c1a8881bdf53a6c66f71e8dd9b217b8e2c80ae23d51e2f4ac11a8f426914",
+      "sha256": "a29273678be2f9789d0e2f04f1c1ee314c151b31e9d35df86b85fc00e2eb35f1"
+    },
+    "AGENTS.md": {
+      "origin": "../AGENTS.md",
+      "origin_sha256": "938e0f0408b95f990f04e99749d09a90fb2c6306ed920ce5368ef1b87a7a53ea",
+      "sha256": "2b1c7785c22bffdbf7c7897b057f52f3b1cb3927d60ff242fbf84a2c9105f0b4"
+    },
+    "config/contracts/proposal.md": {
+      "origin": "../context/proposal.md",
+      "origin_sha256": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a",
+      "sha256": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a"
+    }
+  },
+  "validation": {
+    "configuration_and_source_unittests": {
+      "command": "PYTHONPATH=src arch -arm64 ../mech-interp-venv/bin/python -m unittest discover -s tests -p test_scientific_spec.py -v",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0
+    },
+    "package_git_diff_check": "passed",
+    "authoring_markdown_local_targets_checked": 207,
+    "missing_local_targets": [],
+    "scope": "Local path existence, configuration interfaces and source hashes; no scientific or target acceptance"
+  },
+  "scientific_pass": false,
+  "cloud_execution": false,
+  "authoring_sha256": {
+    "context/ARTIFACT_HANDOFF.md": "bea2efd2d0e687ee8117e07766acefd9e36c0dca847dcb34e61b4c8d2627a9d1",
+    "context/CODE_ORGANIZATION.md": "edc6182c69af2f8279a1518c53b2f898b68b169ae2d02c979a016d60992e5a26",
+    "context/SCORERS.md": "1f7baaf2d4d6402948a9d08da9130eecfbb08429626f32a0f0bbee304e81a2f8",
+    "context/cross-chat-context.md": "429595118a4c7fb94b944a77b69a602e50f3dc1a26fce348ba0e1aa2d7092a3e",
+    "context/proposal.md": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a",
+    "plans/FILE_WIRING.md": "9f8d4b8846db4251607662a5b8c46e66e666a1c1657609c6cdb8429a4b527585",
+    "plans/PLAN.md": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f",
+    "plans/STAGE0_COMMANDS.md": "bdd4b0246d2c54b1f9e3884fcbb356c486ef4990f2897b76f861e16c47495043",
+    "plans/STAGE0_IMPLEMENTATION.md": "4028c1a8881bdf53a6c66f71e8dd9b217b8e2c80ae23d51e2f4ac11a8f426914",
+    "plans/STATUS.md": "7512ddafacc60d6d4f2204f32f538f20d81f88129bb99946ed5f5df276fe290b",
+    "plans/V14_LOCAL_AND_H100.md": "41c61c08845a7ce41b1a8b80dfde0b9792800b9360d0854082dc64594048bb65",
+    "plans/automation-amendment.md": "c5aababb5b6c3517632d0d8b12d951553a54b2c6216defb8cfa727b488e969b7",
+    "plans/econ-test-plan.md": "86281c6c2927cb2fe3aa4fedfa4326fbf4795ebb56ea70111b43a83f7ed45ee1",
+    "plans/melady-experiment-design-doc.md": "26bcff1c4425c6f3996b130f38137a667cb87c1303cf6800bfc808041549ff3f",
+    "plans/v2.5-plan.md": "026d061806c10102adf57cc278688a50d324009f1aaab7993792db645382d5ba"
+  }
+}

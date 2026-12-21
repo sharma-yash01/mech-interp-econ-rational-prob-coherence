@@ -34,6 +34,9 @@ def utility_gate(rows, predicted, ev, heuristic, parameter_intervals,
               and disagreement >= threshold["min_utility_ev_disagreement_dissociation"])
     return {"decision": "PASS" if passes else "FAIL", "branch": "utility" if passes else "ev",
             "comparisons": comparisons, "hit_rate": hit, "disagreement": disagreement,
+            "hit_rate_deficit_pts": 100*(best_heuristic_hit_rate-hit),
+            "best_heuristic_hit_rate": best_heuristic_hit_rate,
+            "parameter_intervals": parameter_intervals,
             "parameter_cis_include_ev": includes_ev}
 
 

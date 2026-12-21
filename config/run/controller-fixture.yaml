@@ -1,0 +1,15 @@
+# Scheduler-only fixture limits. These are never a production resource envelope.
+schema_version: 1
+limits:
+  cpu_workers: 4
+  io_workers: 2
+  host_ram_bytes: 16777216
+  gpu_memory_bytes: 1
+  pending_bytes: 16777216
+  walltime_seconds: 600
+  drain_seconds: 5
+task_estimate:
+  seconds: 1
+  ram_bytes: 1024
+  gpu_bytes: 0
+  output_bytes: 65536

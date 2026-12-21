@@ -1,0 +1,7 @@
+schema_version: 1
+group_by: problem_id
+sort_by: [item_index, template, frame, order]
+sequence_orders: [forward, reverse]
+maximum_turns: 25
+maximum_context_tokens: 8192
+analysis_grouping: secondary-problem-clusters-by-traversal-and-presentation

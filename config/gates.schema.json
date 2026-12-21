@@ -91,7 +91,9 @@
   },
   "cell2_filter": {
     "p95_abs_pred_shift_max": "number",
-    "equivalence_bound": "number"
+    "equivalence_bound": "number",
+    "pair_tail_limit": "number",
+    "iso_utility_range_tolerance": "number"
   },
   "power": {
     "target": "number",
@@ -231,5 +233,9 @@
   "compute": {
     "request_a100_hours": "number",
     "das_fit_a100_hours_planning": "list"
+  },
+  "sae_fidelity": {
+    "reconstruction_explained_variance_min": "number",
+    "require_existing_degradation_checks": "bool"
   }
 }

@@ -1,0 +1,140 @@
+test_intent_is_never_a_retryable_lease_and_changed_winner_blocked (test_combined_workflow.ConfirmationTests.test_intent_is_never_a_retryable_lease_and_changed_winner_blocked) ... ok
+test_verified_receipt_reused_and_corruption_fails (test_combined_workflow.ConfirmationTests.test_verified_receipt_reused_and_corruption_fails) ... ok
+test_ambiguous_confirmation_not_requeued (test_combined_workflow.WorkflowTests.test_ambiguous_confirmation_not_requeued) ... ok
+test_blocked_branch_does_not_stop_independent_work (test_combined_workflow.WorkflowTests.test_blocked_branch_does_not_stop_independent_work) ... ok
+test_cpu_gpu_overlap_dependencies_and_resume_no_replay (test_combined_workflow.WorkflowTests.test_cpu_gpu_overlap_dependencies_and_resume_no_replay) ... ok
+test_cycle_and_unguarded_test_rejected (test_combined_workflow.WorkflowTests.test_cycle_and_unguarded_test_rejected) ... ok
+test_full_graph_fixture_preparation_and_resume (test_combined_workflow.WorkflowTests.test_full_graph_fixture_preparation_and_resume) ... ok
+test_production_cannot_use_fixture_executor (test_combined_workflow.WorkflowTests.test_production_cannot_use_fixture_executor) ... ok
+test_profile_histories_preserve_datasets_and_presentations (test_combined_workflow.WorkflowTests.test_profile_histories_preserve_datasets_and_presentations) ... ok
+test_publication_overlaps_next_gpu_task (test_combined_workflow.WorkflowTests.test_publication_overlaps_next_gpu_task) ... ok
+test_roster_barrier_and_primary_only_circuit (test_combined_workflow.WorkflowTests.test_roster_barrier_and_primary_only_circuit) ... ok
+test_analytic_gradient (test_feature_mixture.FeatureMixtureTests.test_analytic_gradient) ... ok
+test_feature_merging_and_gain_domain (test_feature_mixture.FeatureMixtureTests.test_feature_merging_and_gain_domain) ... ok
+test_fit_predicts_unseen_and_protects_split (test_feature_mixture.FeatureMixtureTests.test_fit_predicts_unseen_and_protects_split) ... ok
+test_normalized_matching_scale_invariance_and_zero_range (test_feature_mixture.FeatureMixtureTests.test_normalized_matching_scale_invariance_and_zero_range) ... ok
+test_auxiliary_gradient_without_lm_gradients (test_mechanistic_kernels.KernelTests.test_auxiliary_gradient_without_lm_gradients) ... ok
+test_nested_probe_rejects_cluster_leakage (test_mechanistic_kernels.KernelTests.test_nested_probe_rejects_cluster_leakage) ... ok
+test_sae_train_only_normalization_and_no_causal_acceptance (test_mechanistic_kernels.KernelTests.test_sae_train_only_normalization_and_no_causal_acceptance) ... ok
+test_self_donor_noop_hook_cleanup_and_model_isolation (test_mechanistic_kernels.KernelTests.test_self_donor_noop_hook_cleanup_and_model_isolation) ... ok
+test_artifact_binding_and_fixture_rejection (test_mechanistic_policy.PolicyTests.test_artifact_binding_and_fixture_rejection) ... ok
+test_causal_summary_requires_controls_and_handles_zero_reference (test_mechanistic_policy.PolicyTests.test_causal_summary_requires_controls_and_handles_zero_reference) ... ok
+test_finalist_ties_and_test_contamination (test_mechanistic_policy.PolicyTests.test_finalist_ties_and_test_contamination) ... ok
+test_secondary_or_unresolved_cannot_authorize (test_mechanistic_policy.PolicyTests.test_secondary_or_unresolved_cannot_authorize) ... ok
+test_bootstrap_preserves_whole_clusters (test_stage0_analysis.BehavioralMath.test_bootstrap_preserves_whole_clusters) ... ok
+test_cpu_fit_recovers_synthetic_scale (test_stage0_analysis.BehavioralMath.test_cpu_fit_recovers_synthetic_scale) ... ok
+test_cross_entropy_keeps_soft_targets (test_stage0_analysis.BehavioralMath.test_cross_entropy_keeps_soft_targets) ... ok
+test_no_free_item_prediction_for_unseen_lottery (test_stage0_analysis.BehavioralMath.test_no_free_item_prediction_for_unseen_lottery) ... ok
+test_pilot_cluster_folds_and_ties (test_stage0_analysis.BehavioralMath.test_pilot_cluster_folds_and_ties) ... ok
+test_value_families_and_cpt_separate_gain_loss_weights (test_stage0_analysis.BehavioralMath.test_value_families_and_cpt_separate_gain_loss_weights) ... ok
+test_freeze_refuses_outside_paths_and_unsigned_decisions (test_stage0_pairs_freeze.PairAndFreezeContracts.test_freeze_refuses_outside_paths_and_unsigned_decisions) ... ok
+test_missing_cancellation_setting_cannot_pass (test_stage0_pairs_freeze.PairAndFreezeContracts.test_missing_cancellation_setting_cannot_pass) ... ok
+test_no_H100_to_A100_conversion (test_stage0_pairs_freeze.PairAndFreezeContracts.test_no_H100_to_A100_conversion) ... ok
+test_seeded_splits_balance_B_type (test_stage0_pairs_freeze.PairAndFreezeContracts.test_seeded_splits_balance_B_type) ... ok
+test_worked_cells (test_stage0_pairs_freeze.PairAndFreezeContracts.test_worked_cells) ... ok
+test_cluster_links_and_manifest (test_freeze.Protections.test_cluster_links_and_manifest) ... ok
+test_external_source_paths_are_rejected (test_freeze.Protections.test_external_source_paths_are_rejected) ... ok
+test_fixture_cannot_authorize_study_archive (test_freeze.Protections.test_fixture_cannot_authorize_study_archive) ... ok
+test_internal_proposal_remains_bound_without_authoring_workspace (test_freeze.Protections.test_internal_proposal_remains_bound_without_authoring_workspace) ... ok
+test_real_config_is_resolved_and_missing_design_still_fails (test_freeze.Protections.test_real_config_is_resolved_and_missing_design_still_fails) ... ok
+test_resume_integrity (test_freeze.Protections.test_resume_integrity) ... ok
+test_test_split_blocked_before_execution (test_freeze.Protections.test_test_split_blocked_before_execution) ... ok
+test_unsigned_approval_and_changed_freeze (test_freeze.Protections.test_unsigned_approval_and_changed_freeze) ... ok
+test_atomic_once_idempotent_and_changed_configuration_refused (test_run_snapshot.RunSnapshot.test_atomic_once_idempotent_and_changed_configuration_refused) ... ok
+test_duplicate_keys_python_tags_recursive_aliases_and_nonfinite_rejected (test_run_snapshot.RunSnapshot.test_duplicate_keys_python_tags_recursive_aliases_and_nonfinite_rejected) ... ok
+test_executable_traversal_and_cyclic_references_rejected (test_run_snapshot.RunSnapshot.test_executable_traversal_and_cyclic_references_rejected) ... ok
+test_malformed_entry_fails_before_creating_run_directory (test_run_snapshot.RunSnapshot.test_malformed_entry_fails_before_creating_run_directory) ... ok
+test_missing_nested_input_cannot_seal_and_environment_is_not_exported (test_run_snapshot.RunSnapshot.test_missing_nested_input_cannot_seal_and_environment_is_not_exported) ... ok
+test_real_entry_resolves_all_six_models_and_pending_operator_inputs (test_run_snapshot.RunSnapshot.test_real_entry_resolves_all_six_models_and_pending_operator_inputs) ... ok
+test_symlink_escape_and_changed_run_identity_rejected (test_run_snapshot.RunSnapshot.test_symlink_escape_and_changed_run_identity_rejected) ... ok
+test_authority_is_not_an_evidence_free_runtime_pass (test_scientific_spec.ScientificSpecification.test_authority_is_not_an_evidence_free_runtime_pass) ... ok
+test_new_gate_fields_do_not_replace_existing_thresholds (test_scientific_spec.ScientificSpecification.test_new_gate_fields_do_not_replace_existing_thresholds) ... ok
+test_prediction_finiteness_and_swap_symmetry_at_starts_and_bounds (test_scientific_spec.ScientificSpecification.test_prediction_finiteness_and_swap_symmetry_at_starts_and_bounds) ... ok
+test_profile_binding_options_match_config_and_scoring_interface (test_scientific_spec.ScientificSpecification.test_profile_binding_options_match_config_and_scoring_interface) ... ok
+test_quadrature_nodes_match_declared_standard_normal_rule (test_scientific_spec.ScientificSpecification.test_quadrature_nodes_match_declared_standard_normal_rule) ... ok
+test_roster_and_applicable_noise_families (test_scientific_spec.ScientificSpecification.test_roster_and_applicable_noise_families) ... ok
+test_sources_and_gate_references_resolve (test_scientific_spec.ScientificSpecification.test_sources_and_gate_references_resolve) ... ok
+test_every_plan_row (test_golden.Golden.test_every_plan_row) ... ok
+test_changed_bound_input_still_blocks_publication (test_checkpoint.CheckpointTests.test_changed_bound_input_still_blocks_publication) ... ok
+test_corruption_blocks_restore_without_fallback (test_checkpoint.CheckpointTests.test_corruption_blocks_restore_without_fallback) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489200128, "generation": "44259fce85cb4fa485f2832a351a242d"}
+ok
+test_failed_publication_preserves_previous_generation (test_checkpoint.CheckpointTests.test_failed_publication_preserves_previous_generation) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489200128, "generation": "b66777cccb584ea789a32b59b9a9b16c"}
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489056768, "generation": "d919c9db381a46a3a2bcee7cae3204c1"}
+ok
+test_filesystem_restore_without_any_original_state (test_checkpoint.CheckpointTests.test_filesystem_restore_without_any_original_state) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489200128, "generation": "9793cc7c4add44cfa73555c87fd86a20"}
+ok
+test_missing_capture_and_joint_parent_are_integrity_errors (test_checkpoint.CheckpointTests.test_missing_capture_and_joint_parent_are_integrity_errors) ... ok
+test_missing_launch_contract_still_blocks_publication (test_checkpoint.CheckpointTests.test_missing_launch_contract_still_blocks_publication) ... /Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:286: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x13aad8a90>
+  for level in list(self.possible_simple_keys):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_sqlite_backup_contains_committed_wal (test_checkpoint.CheckpointTests.test_sqlite_backup_contains_committed_wal) ... ok
+test_stale_owner_cannot_publish_and_latest_is_retained (test_checkpoint.CheckpointTests.test_stale_owner_cannot_publish_and_latest_is_retained) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489171456, "generation": "1eb6ff2c2e3e4560bcb4d5fc990d5e1f"}
+ok
+test_symlink_and_capacity_fail_before_publication (test_checkpoint.CheckpointTests.test_symlink_and_capacity_fail_before_publication) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 1, "available_bytes": 239489171456, "generation": "98d4348a890c4799a5b33039a3e9adc0"}
+ok
+test_unaccepted_profile_and_live_owner_block_restore (test_checkpoint.CheckpointTests.test_unaccepted_profile_and_live_owner_block_restore) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489171456, "generation": "c3be6b9754c94f63996a9c208b9ee2e7"}
+ok
+test_configuration_has_no_implicit_engineering_limits (test_checkpoint.FleetRecoveryTests.test_configuration_has_no_implicit_engineering_limits) ... ok
+test_missing_host_uses_only_last_verified_frontier (test_checkpoint.FleetRecoveryTests.test_missing_host_uses_only_last_verified_frontier) ... /Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x10516d4e0>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/site-packages/yaml/scanner.py:289: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x13aad8b80>
+  or self.index-key.index > 1024:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489200128, "generation": "67fedd38347649789e0074923911ea0a"}
+ok
+test_plan_or_database_conflict_rejected (test_checkpoint.FleetRecoveryTests.test_plan_or_database_conflict_rejected) ... ok
+test_missing_constructed_inputs_block_checkpoint (test_checkpoint.InputClosureTests.test_missing_constructed_inputs_block_checkpoint) ... ok
+test_target_dependency_lock_is_preserved (test_checkpoint.InputClosureTests.test_target_dependency_lock_is_preserved) ... Checkpoint cache estimate: {"required_bytes": 1055299, "maximum_pending_bytes": 10000000, "available_bytes": 239489146880, "generation": "3ea9e96099b24492918e3f6ed9a84aac"}
+ok
+test_enabled_writer_safe_point_and_epoch_fencing (test_checkpoint.LiveBarrierTests.test_enabled_writer_safe_point_and_epoch_fencing) ... Checkpoint cache estimate: {"required_bytes": 1055306, "maximum_pending_bytes": 10000000, "available_bytes": 239489138688, "generation": "0ff0e1f404c545ac891c2162656ea5d2"}
+ok
+test_joint_resume_after_removing_original_state_matches_reference (test_checkpoint.LiveBarrierTests.test_joint_resume_after_removing_original_state_matches_reference) ... Checkpoint cache estimate: {"required_bytes": 1058705, "maximum_pending_bytes": 10000000, "available_bytes": 239489122304, "generation": "4393a7e78ae243afaa3617a72acdccdf"}
+ok
+test_copied_filesystem_generation_relocates_object_store (test_checkpoint.RecoveryIntegrityTests.test_copied_filesystem_generation_relocates_object_store) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489150976, "generation": "92b274117293462b8cab62a91dbd1102"}
+Checkpoint cache estimate: {"required_bytes": 1056346, "maximum_pending_bytes": 10000000, "available_bytes": 239488847872, "generation": "052fc5567d3a4b67875b9fa4c236a2da"}
+ok
+test_ebs_conflicting_committed_branch_is_rejected (test_checkpoint.RecoveryIntegrityTests.test_ebs_conflicting_committed_branch_is_rejected) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489150976, "generation": "cb95d061ddc94dabbf5f6e2b1c644504"}
+Checkpoint cache estimate: {"required_bytes": 1055266, "maximum_pending_bytes": 10000000, "available_bytes": 239489007616, "generation": "3918216256064973b1d4e7ac743b7594"}
+ok
+test_legacy_storage_metadata_is_unchanged_when_ledger_relocates (test_checkpoint.RecoveryIntegrityTests.test_legacy_storage_metadata_is_unchanged_when_ledger_relocates) ... Checkpoint cache estimate: {"required_bytes": 1055376, "maximum_pending_bytes": 10000000, "available_bytes": 239489146880, "generation": "02c37953e9be41018078e4ef44672e8b"}
+ok
+test_traversal_manifest_never_publishes_destination (test_checkpoint.RecoveryIntegrityTests.test_traversal_manifest_never_publishes_destination) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489150976, "generation": "5c7ce7e900db4e4fb4a78ce67ccc584b"}
+ok
+test_s3_only_restore_and_cas_lost_response (test_checkpoint.S3CheckpointTests.test_s3_only_restore_and_cas_lost_response) ... Checkpoint cache estimate: {"required_bytes": 1071652, "maximum_pending_bytes": 10000000, "available_bytes": 239489150976, "generation": "8bd814be64b745c885834043d910bd55"}
+ok
+test_version_mismatch_is_integrity_error (test_checkpoint.S3CheckpointTests.test_version_mismatch_is_integrity_error) ... ok
+test_restore_is_independent_of_exported_runtime_environment (test_checkpoint.ShutdownTests.test_restore_is_independent_of_exported_runtime_environment) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489150976, "generation": "b697de582bd746678f7c4a163b3930c8"}
+ok
+test_stop_marker_fences_other_process_binding (test_checkpoint.ShutdownTests.test_stop_marker_fences_other_process_binding) ... Checkpoint cache estimate: {"required_bytes": 1055268, "maximum_pending_bytes": 10000000, "available_bytes": 239489142784, "generation": "ed971824972f4621a46d6d5efc6f4fe4"}
+ok
+test_baseline_joint_handoff_dependencies_and_failure_stop (test_fleet.Fleet.test_baseline_joint_handoff_dependencies_and_failure_stop) ... ok
+test_expired_attempt_cannot_commit_or_heartbeat (test_fleet.Fleet.test_expired_attempt_cannot_commit_or_heartbeat) ... ok
+test_identity_and_task_mutation_fail_closed (test_fleet.Fleet.test_identity_and_task_mutation_fail_closed) ... ok
+test_local_inference_done_releases_gpu_but_does_not_satisfy_dependency (test_fleet.Fleet.test_local_inference_done_releases_gpu_but_does_not_satisfy_dependency) ... ok
+test_production_plan_full_roster_shards_and_joint_dependencies (test_fleet.Fleet.test_production_plan_full_roster_shards_and_joint_dependencies) ... ok
+test_two_four_eight_gpu_capacity_distinct_models_and_shards (test_fleet.Fleet.test_two_four_eight_gpu_capacity_distinct_models_and_shards) ... ok
+test_duplicate_enqueue_and_atomic_aggregate_reservation (test_storage_async.AsyncStorage.test_duplicate_enqueue_and_atomic_aggregate_reservation) ... ok
+test_failure_retains_local_capture_and_retries_without_inference (test_storage_async.AsyncStorage.test_failure_retains_local_capture_and_retries_without_inference) ... Storage operation=upload object=07468a14745f4ac1b91823b793c7c1d9ec53c972790bd0636cb1ab5226031c41 path=/private/var/folders/h_/vlpjqhpd6ld_3pdvw5ssn3wm0000gn/T/tmp4sa2p_r0/a/shards/scope-16ebe98cdba415b7e9bd7dd90e913eb39618b87ccecc37023bc0f1edb9888984.safetensors ledger_state=LOCAL_SEALED
+Traceback (most recent call last):
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/src/econ_interp/shared/storage_async.py", line 358, in _step
+    result = remote.put(path, ref['key'])
+  File "/Users/yashaswisharma/Desktop/Academia Career/usc-gradschool/thesis/y1-proj-mech-interp-util/mech-interp-econ-rational-prob-coherence/tests/test_storage.py", line 33, in put
+    if self.fail: raise OSError('expired credentials')
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: expired credentials
+ok
+test_payload_requests_leave_capacity_for_completion (test_storage_async.AsyncStorage.test_payload_requests_leave_capacity_for_completion) ... ok
+test_pooled_transport_checks_private_access_before_any_export (test_storage_async.AsyncStorage.test_pooled_transport_checks_private_access_before_any_export) ... ok
+test_producer_has_no_network_calls_and_verifier_owns_eviction (test_storage_async.AsyncStorage.test_producer_has_no_network_calls_and_verifier_owns_eviction) ... ok
+test_receipt_resolves_pinned_version_after_local_eviction_and_lost_put_response (test_storage_async.AsyncStorage.test_receipt_resolves_pinned_version_after_local_eviction_and_lost_put_response) ... ok
+test_remote_artifact_exchange_across_roots_and_concurrent_imports (test_storage_async.AsyncStorage.test_remote_artifact_exchange_across_roots_and_concurrent_imports) ... ok
+test_sdk_low_level_calls_and_conditional_checksum_contract (test_storage_async.AsyncStorage.test_sdk_low_level_calls_and_conditional_checksum_contract) ... ok
+test_wait_timeout_and_failed_state_are_distinct (test_storage_async.AsyncStorage.test_wait_timeout_and_failed_state_are_distinct) ... ok
+test_slurm_wrapper_uses_submission_root_and_requires_allocation (test_carc_collection.CarcCollection.test_slurm_wrapper_uses_submission_root_and_requires_allocation) ... ok
+
+----------------------------------------------------------------------
+Ran 98 tests in 15.327s
+
+OK

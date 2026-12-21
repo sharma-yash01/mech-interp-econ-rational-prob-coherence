@@ -1,0 +1,18 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-10'
+source: Explicit request to continue v2.5 implementation with run-local, metric-justified NO-GO Markdown and retained HUMAN-X review labels.
+checkpoint_approval: false
+instructions:
+  implementation_scope: remaining_v2_5_software_and_fixture_validation
+  seu_diagnosis: deferred_by_user
+  checkpoint_labels: retain_HUMAN_1_through_6_for_analytical_review
+  no_go_artifact: durable_run_local_Markdown_with_machine_readable_evidence_companion
+  justification: collected_metrics_applicable_criteria_exact_threshold_sources_and_breaches
+  missing_evidence: distinguish_not_measured_from_measured_failure_never_invent_values
+  documentation: update_top_level_plans_and_context_including_cross_chat_handoff
+preserved:
+  - Evidence-bound HUMAN-1–5 automation; the HUMAN label does not fabricate a signature
+  - Human NO-GO resolution and HUMAN-6 headline/venue decisions
+  - Existing SEU stop, scientific thresholds, controls and protected held-out execution
+  - Fixture-only preparation; no cloud launch or scientific PASS granted

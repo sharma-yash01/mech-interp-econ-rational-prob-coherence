@@ -1,0 +1,133 @@
+{
+  "date": "2026-12-09",
+  "scope": "Data-only run configuration, migrated system defaults and immutable snapshot writer",
+  "old_manifest": {
+    "PLAN.md": {
+      "origin": "../plans/PLAN.md",
+      "origin_sha256": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f",
+      "sha256": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f"
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+      "origin_sha256": "4028c1a8881bdf53a6c66f71e8dd9b217b8e2c80ae23d51e2f4ac11a8f426914",
+      "sha256": "a29273678be2f9789d0e2f04f1c1ee314c151b31e9d35df86b85fc00e2eb35f1"
+    },
+    "AGENTS.md": {
+      "origin": "../AGENTS.md",
+      "origin_sha256": "938e0f0408b95f990f04e99749d09a90fb2c6306ed920ce5368ef1b87a7a53ea",
+      "sha256": "2b1c7785c22bffdbf7c7897b057f52f3b1cb3927d60ff242fbf84a2c9105f0b4"
+    },
+    "config/contracts/proposal.md": {
+      "origin": "../context/proposal.md",
+      "origin_sha256": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a",
+      "sha256": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a"
+    }
+  },
+  "new_manifest": {
+    "PLAN.md": {
+      "origin": "../plans/PLAN.md",
+      "origin_sha256": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f",
+      "sha256": "3200148a331e0aed79d65ae7c83221c3b8bc2cd22275522cb7db1549e561f94f"
+    },
+    "STAGE0_IMPLEMENTATION.md": {
+      "origin": "../plans/STAGE0_IMPLEMENTATION.md",
+      "origin_sha256": "66a948a9178e8168a8946388952922f4a736651b7460fdb050a42b3fe66f8613",
+      "sha256": "3c08f97a0eb3514c7a3535ef92a448ea60c616485873cc1bfcb50c17c59d4a6e"
+    },
+    "AGENTS.md": {
+      "origin": "../AGENTS.md",
+      "origin_sha256": "f6e17e4719cfa591f0ebd00fc663d7be18f76c583f21b834b966304aa9e05dfc",
+      "sha256": "ecb161572ca1ec76b4d6c1adc69d65bf3133b99420e69e90c53d208fc1efa7fe"
+    },
+    "config/contracts/proposal.md": {
+      "origin": "../context/proposal.md",
+      "origin_sha256": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a",
+      "sha256": "0ec85346069d8b7ac435b7097b95942d91e66cd4e52270028d3b43072871895a"
+    }
+  },
+  "changed_documentation": [
+    "plans/RUN_CONFIGURATION.md",
+    "AGENTS.md",
+    "mech-interp-econ-rational-prob-coherence/AGENTS.md",
+    "plans/STAGE0_COMMANDS.md",
+    "plans/STAGE0_IMPLEMENTATION.md",
+    "plans/STAGE0_COMMANDS.md",
+    "plans/FILE_WIRING.md",
+    "plans/v2.5-plan.md",
+    "plans/STATUS.md",
+    "context/ARTIFACT_HANDOFF.md",
+    "context/CODE_ORGANIZATION.md",
+    "context/SCIENTIFIC_SPEC.md",
+    "context/cross-chat-context.md",
+    "plans/ASYNC_EBS.md",
+    "plans/v2.4-exec.md",
+    "mech-interp-econ-rational-prob-coherence/README.md"
+  ],
+  "scientific_threshold_changes": false,
+  "cloud_execution": false,
+  "validation": {
+    "initial_focused_tests": 47,
+    "final_configuration_source_release_tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "unique_tests_across_runs": 50,
+    "package_diff_check": "passed",
+    "documentation_local_links": 202,
+    "preview_status": "CONFIGURATION_INCOMPLETE",
+    "preview_source_count": 24,
+    "unresolved_fields": [
+      "file:requirements/linux-nvidia.lock",
+      "system.operator.provider_instance",
+      "system.operator.gpu_memory_bytes",
+      "system.operator.hard_walltime_seconds_per_job",
+      "system.operator.spending_cap",
+      "system.operator.spending_currency",
+      "system.operator.storage_destination",
+      "system.operator.durable_capacity_bytes",
+      "system.operator.resubmission_counts_as_new_job",
+      "system.operator.off_rental_cpu_allowed",
+      "system.operator.cpu_cores",
+      "system.operator.host_ram_bytes",
+      "system.operator.output_root",
+      "system.operator.capture_consumer_inventory",
+      "system.operator.storage_policy.backend",
+      "system.operator.storage_policy.chunk_tokens",
+      "system.operator.storage_policy.max_object_bytes",
+      "system.operator.storage_policy.spool_bytes",
+      "system.operator.storage_policy.reserve_bytes",
+      "system.operator.storage_policy.reader_cache_bytes",
+      "system.operator.storage_policy.workers",
+      "system.operator.storage_policy.queue_objects",
+      "system.operator.storage_policy.attempts",
+      "system.operator.storage_policy.retry_seconds",
+      "system.operator.storage_policy.timeout_seconds",
+      "system.operator.storage_policy.remote_budget_bytes",
+      "system.operator.checkpoint_policy.destination",
+      "system.operator.checkpoint_policy.ownership",
+      "system.operator.checkpoint_policy.acceptance",
+      "system.operator.checkpoint_policy.interval_seconds",
+      "system.operator.checkpoint_policy.safe_point_seconds",
+      "system.operator.checkpoint_policy.shutdown_seconds",
+      "system.operator.checkpoint_policy.lease_seconds",
+      "system.operator.checkpoint_policy.maximum_pending_generations",
+      "system.operator.checkpoint_policy.maximum_pending_bytes",
+      "system.operator.checkpoint_policy.maximum_manifest_bytes"
+    ],
+    "scope": "Offline configuration/identity/guard/capture/fleet and standalone deployment checks; not scientific acceptance or a cloud run"
+  },
+  "authority": "decisions/USER-2026-12-09-run-configuration.yaml",
+  "file_sha256": {
+    "config/run/joint-job.yaml": "7ab082b81ec4c3ae60123add87a0647a4f2c0c456309170e59c6d1db3170b25e",
+    "config/run/inference.yaml": "44b738a32ff67d2a62e888fb70b67275375d087dd57855d0979f49fd8acc0d15",
+    "config/run/interpretability.yaml": "9439ddd7c474e4ee60af0a71118c1bbe5e2183fd1ffb27665aa2c97d1d79865e",
+    "config/run/operator.yaml": "74ee4c6ff47a53e87a7d8dc353049fd6dac2266df811814165076406fb373641",
+    "config/runtime/system-defaults.yaml": "449829814ce2de400e00a40343695ebd9828fb3855f8a45c67cd7b292a559dec",
+    "scripts/snapshot_run_config.py": "b2eda57b2b6153ccf075de89330b1b9026e581949d1f3325fb0204853c7dd01e",
+    "src/econ_interp/shared/run_snapshot.py": "7c0fd5e068f309a476753128f41e4d298e26a541565fff0981e399788f5d94a4",
+    "src/econ_interp/shared/config_data.py": "03138bc2162c88b6e73ab7c72e43e13c22d47ebb94d959ea20de037715e02d41",
+    "src/econ_interp/shared/config.py": "06504de456f8bfffee034d565434a81dea49631b96e3df9056b69f51a625403a",
+    "src/econ_interp/shared/capture_config.py": "3222763c899b7acc4d4fba50785cec21af4f19e2708534546c5304c290549de0",
+    "src/econ_interp/shared/io.py": "548a923b55dba2f7d4ce347d72124ab45b36adab59a3923e974136f1c2985569",
+    "config/source_manifest.json": "9fa206a8b6f50e7e6439baab29a235ff39224de1c27b6dcf31b59d33da2a399c"
+  }
+}

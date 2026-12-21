@@ -75,7 +75,11 @@ def source_hash():
     root = source_root()
     files = sorted(p for namespace in ("econ_interp", "econ_mechanistic")
                    for p in (root / namespace).rglob("*.py"))
-    return digest({str(p.relative_to(root)): file_hash(p) for p in files})
+    identities = {str(p.relative_to(root)): file_hash(p) for p in files}
+    # These values previously lived in Python; retain their run-identity coverage.
+    settings = root.parent / "config/runtime/system-defaults.yaml"
+    identities["config/runtime/system-defaults.yaml"] = file_hash(settings)
+    return digest(identities)
 
 
 class RecordStore:

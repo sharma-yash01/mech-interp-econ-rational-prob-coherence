@@ -1,0 +1,13 @@
+# Engineering settings only. Production destination acceptance is still required.
+schema_version: 1
+periodic_seconds: 60
+shutdown_seconds: 90
+spot_poll_seconds: 5
+spot_safety_seconds: 15
+metadata_timeout_seconds: 1
+metadata_max_bytes: 4096
+maximum_manifest_bytes: 16777216
+publication:
+  critical: {workers: 1, pending_bytes: 67108864}
+  measurement: {workers: 1, pending_bytes: 1073741824}
+  analysis: {workers: 1, pending_bytes: 67108864}

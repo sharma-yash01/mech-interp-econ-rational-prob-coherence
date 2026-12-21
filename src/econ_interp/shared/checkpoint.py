@@ -88,6 +88,7 @@ def sqlite_backup(source, target):
 class Objects:
     """Filesystem or existing SDK transport; no LIST and no garbage collection."""
     def __init__(self, locator, policy=None, remote=None):
+        self.cas_lock = threading.RLock()
         self.locator = str(locator).rstrip('/')
         self.remote = remote
         if self.locator.startswith('s3://'):
@@ -160,6 +161,12 @@ class Objects:
             return read_json(path), head['ETag']
 
     def cas(self, name, value, etag):
+        # Independent publication lanes share this transport. Serialize local
+        # CAS transactions without weakening the cross-process ownership lock.
+        with self.cas_lock:
+            return self._cas(name, value, etag)
+
+    def _cas(self, name, value, etag):
         deadline_check()
         payload = canonical(value)+b'\n'
         if not self.remote:

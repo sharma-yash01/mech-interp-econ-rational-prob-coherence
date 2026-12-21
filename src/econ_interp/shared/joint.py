@@ -60,7 +60,7 @@ def schedule_from_baseline(baseline_path, baseline_relative_path, *, group_by,
     report = read_json(baseline_path/'complete.json')
     if report.get('condition') != 'independent' or report.get('status') not in {'PASS', 'COMPLETE_EXPLORATORY'}:
         raise ValueError('Completed independent baseline required')
-    if group_by not in {'problem_id', 'matched_set_id'} or not sort_by or not set(sort_by) <= {'template', 'frame', 'order', 'item_index', 'wording_id', 'id'}:
+    if group_by not in {'problem_id', 'matched_set_id', 'profile_dataset'} or not sort_by or not set(sort_by) <= {'template', 'frame', 'order', 'item_index', 'wording_id', 'id'}:
         raise ValueError('Explicit supported sequence grouping and ordering required')
     rows = []
     for name, sha in report['results_sha256'].items():
@@ -82,7 +82,19 @@ def schedule_from_records(rows,baseline_relative_path,*,group_by,sort_by,maximum
     if not sequence_orders or len(set(sequence_orders))!=len(sequence_orders) or not set(sequence_orders)<={'forward','reverse'}:
         raise ValueError('Declare distinct forward/reverse sequence orders')
     groups = defaultdict(list)
-    for r in rows: groups[r[group_by]].append(r)
+    for r in rows:
+        if group_by == 'profile_dataset':
+            dataset = r.get('formal', {}).get('dataset_id') or r.get('matched_set_id')
+            if not dataset or r.get('split') != 'profile':
+                raise ValueError('Profile histories require an explicit formal dataset or matched-set identity')
+            if any(k not in r for k in ('family', 'wording_id', 'template', 'frame', 'order')):
+                raise ValueError('Profile history presentation identity is incomplete')
+            group_id = 'profile-' + digest([r['family'], dataset, r['wording_id'], r['template'], r['frame'], r['order']])
+        elif group_by in {'problem_id', 'matched_set_id'}:
+            group_id = r[group_by]
+        else:
+            raise ValueError('Unknown joint grouping')
+        groups[group_id].append(r)
     def key(row):
         return tuple(int(row.get(k, -1)) if k in {'item_index', 'wording_id'}
                      else str(row.get(k, '')) for k in sort_by)+(row['id'],)

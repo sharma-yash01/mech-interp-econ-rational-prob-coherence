@@ -10,87 +10,15 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator, model_serial
 from econ_interp.shared.capture_config import CaptureMode, DEFAULT_CAPTURE_MODE, capture_recording
 
 
-# Execution switches: edit here, then invoke the corresponding CLI command.
-# True permits a command; it does not run it or waive its scientific prerequisites.
-# Unknown/missing switches fail closed. These settings replace HUMAN-0.yaml.
-ENABLED_STEPS: dict[str, bool] = {
-    "setup": True,
-    "build": True,
-    "collect.pilot-inference": True,
-    "collect.profile-inference": True,
-    "collect.train-validation-inference": True,
-    "behavior.pilot-fit": True,
-    "behavior.train-fit": True,
-    "behavior.evaluate": True,
-    "behavior.valid-mass": True,
-    "behavior.certainty": True,
-    "behavior.mixture": True,
-    "profile.vendor": True,
-    "profile.evaluate": True,
-    "pairs.split": True,
-    "pairs.build": True,
-    "pairs.certainty-build": True,
-    "pairs.confounds": True,
-    "benchmark.run": True,
-    "benchmark.budget": True,
-    "freeze.power": True,
-    "freeze.prepare": True,
-    "freeze.finalize": True,
-    "environment.lock": True,
-    "model.resolve": True,
-}
+# Editable values live in YAML; preserve these public names for existing consumers.
+from econ_interp.shared.config_data import system_defaults
 
-# Resolve DEF-19 here with 1–3 distinct model YAML paths under config/models/.
-# Each selected checkpoint must be an additional open-weight 7B–20B instruct model.
-# No model choice or successful scorer verification is inferred from a switch.
-ADDITIONAL_MODEL_CONFIGS: tuple[str, ...] = ("config/models/qwen2.5-14b-instruct.yaml",)
-
-# v2.2 engineering controls. All new tunable values live here; CLI arguments
-# select resources, never scientific thresholds. None means derive from inputs.
-PARALLEL_DEFAULTS = {
-    "maximum_batch_size": 8,
-    "candidate_batch_size": 8,
-    "maximum_padded_tokens": None,
-    "maximum_capture_bytes": None,
-    "copy_buffer_bytes": None,
-    "serializer_workers": 1,
-    "memory_fraction": 0.5,
-    "asynchronous_storage": True,
-    "asynchronous_local_writes": False,
-    "maximum_pending_write_batches": 2,
-    "local_write_buffer_bytes": 8 * 1024 ** 3,
-}
-FLEET_DEFAULTS = {
-    "gpus": None, "maximum_gpus": 8, "groups_per_shard": None,
-    "shards_per_gpu": 4, "coordinator_workers": 2,
-    "maximum_pending_finalizations": 2,
-    "lease_seconds": 300.0, "heartbeat_seconds": 10.0,
-    "poll_seconds": 0.25, "request_timeout_seconds": 30.0,
-    "sqlite_timeout_seconds": 30.0, "attempts": 3,
-    "host": "127.0.0.1", "port": 8765,
-    "cpu_threads_per_worker": 1, "ledger_path": "artifacts/fleet",
-    "token_environment": "Y1_FLEET_TOKEN",
-    "token_bytes": 32, "http_max_body_bytes": 16777216,
-    "maximum_s3_requests": 32, "endpoint_environment": "Y1_FLEET_ENDPOINT",
-    "reserved_completion_requests": 4,
-    "host_workers_environment": "Y1_HOST_GPU_WORKERS", "default_host_workers": 1,
-}
-UPLOAD_DEFAULTS = {
-    "transport": "sdk", "workers": 2, "verification_workers": 2,
-    "audit_workers": 4, "poll_seconds": 0.25,
-    "retry_base_seconds": 1.0, "retry_max_seconds": 60.0,
-    "attempts": 5, "request_timeout_seconds": 60.0,
-    "sqlite_timeout_seconds": 30.0, "lease_seconds": 300.0,
-    "spool_high_fraction": 0.9, "spool_low_fraction": 0.7,
-    "ledger_path": "artifacts/upload-ledger.sqlite",
-    "wait_timeout_seconds": 3600.0, "audit_page_objects": 256,
-    "http_pool_connections": 8, "schema_version": 1,
-    "sdk_request_attempts": 1,
-    "maximum_host_requests": 8,
-    "reserved_completion_requests": 2,
-    "audit_revalidate_after_seconds": 0.0,
-    "object_overhead_bytes": 4096,
-}
+_SYSTEM_DEFAULTS = system_defaults()
+ENABLED_STEPS = _SYSTEM_DEFAULTS["enabled_steps"]
+ADDITIONAL_MODEL_CONFIGS = tuple(_SYSTEM_DEFAULTS["additional_model_configs"])
+PARALLEL_DEFAULTS = _SYSTEM_DEFAULTS["parallel"]
+FLEET_DEFAULTS = _SYSTEM_DEFAULTS["fleet"]
+UPLOAD_DEFAULTS = _SYSTEM_DEFAULTS["upload"]
 PARALLEL_EXIT_CODES = {'BLOCKED': 2, 'FAILED': 1, 'TIMEOUT': 124}
 PARALLEL_DEPENDENCIES = {'boto3': '1.40.76', 'botocore': '1.40.76', 's3transfer': '0.14.0', 'jmespath': '1.0.1'}
 PARALLEL_ARCHIVE_SCHEMA = 4
@@ -103,11 +31,11 @@ def parallel_settings():
 def require_step(name):
     from econ_interp.shared.guards import Blocked
     if name not in ENABLED_STEPS:
-        raise Blocked(f"Unknown execution step {name!r}; declare it in src/econ_interp/shared/config.py")
+        raise Blocked(f"Unknown execution step {name!r}; declare it in config/runtime/system-defaults.yaml")
     if type(ENABLED_STEPS[name]) is not bool:
-        raise Blocked(f"ENABLED_STEPS[{name!r}] must be a Python bool")
+        raise Blocked(f"ENABLED_STEPS[{name!r}] must be a boolean")
     if not ENABLED_STEPS[name]:
-        raise Blocked(f"Step {name!r} is disabled in src/econ_interp/shared/config.py")
+        raise Blocked(f"Step {name!r} is disabled in config/runtime/system-defaults.yaml")
 
 
 def stage0_requirements(root):
@@ -120,7 +48,7 @@ def stage0_requirements(root):
     if (not isinstance(picks, tuple) or not 1 <= len(picks) <= 3
             or any(not isinstance(p, str) or not p for p in picks)
             or len(set(picks)) != len(picks)):
-        raise Blocked("Set ADDITIONAL_MODEL_CONFIGS in src/econ_interp/shared/config.py to 1–3 distinct model config paths")
+        raise Blocked("Set additional_model_configs in config/runtime/system-defaults.yaml to 1–3 distinct model config paths")
     models = []
     for name in picks:
         path = (root/name).resolve()
@@ -359,7 +287,7 @@ class RunConfig(Strict):
         if self.parallel is not None:
             local_keys = {'asynchronous_local_writes','maximum_pending_write_batches','local_write_buffer_bytes'}
             if not set(PARALLEL_DEFAULTS)-local_keys <= set(self.parallel) or set(self.parallel)-set(PARALLEL_DEFAULTS):
-                raise ValueError('Parallel controls must resolve completely from config.py')
+                raise ValueError('Parallel controls must resolve completely from system-defaults.yaml')
             for key in ('maximum_batch_size', 'candidate_batch_size', 'serializer_workers'):
                 if type(self.parallel[key]) is not int or self.parallel[key] <= 0:
                     raise ValueError('Invalid parallel batch limit')

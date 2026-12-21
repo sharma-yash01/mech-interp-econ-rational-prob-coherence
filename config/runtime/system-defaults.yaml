@@ -1,0 +1,116 @@
+# Editable execution settings. Values migrated unchanged from config.py/capture_config.py.
+# Protocol/schema constants and validation remain in code. Credentials are never stored here.
+# Legacy capture default is preserved; the combined inference config explicitly selects off.
+schema_version: 1
+enabled_steps:
+  setup: true
+  build: true
+  collect.pilot-inference: true
+  collect.profile-inference: true
+  collect.train-validation-inference: true
+  behavior.pilot-fit: true
+  behavior.train-fit: true
+  behavior.evaluate: true
+  behavior.valid-mass: true
+  behavior.certainty: true
+  behavior.mixture: true
+  profile.vendor: true
+  profile.evaluate: true
+  pairs.split: true
+  pairs.build: true
+  pairs.certainty-build: true
+  pairs.confounds: true
+  benchmark.run: true
+  benchmark.budget: true
+  freeze.power: true
+  freeze.prepare: true
+  freeze.finalize: true
+  environment.lock: true
+  model.resolve: true
+additional_model_configs:
+- config/models/qwen2.5-14b-instruct.yaml
+parallel:
+  maximum_batch_size: 8
+  candidate_batch_size: 8
+  maximum_padded_tokens: null
+  maximum_capture_bytes: null
+  copy_buffer_bytes: null
+  serializer_workers: 1
+  memory_fraction: 0.5
+  asynchronous_storage: true
+  asynchronous_local_writes: false
+  maximum_pending_write_batches: 2
+  local_write_buffer_bytes: 8589934592
+fleet:
+  gpus: null
+  maximum_gpus: 8
+  groups_per_shard: null
+  shards_per_gpu: 4
+  coordinator_workers: 2
+  maximum_pending_finalizations: 2
+  lease_seconds: 300.0
+  heartbeat_seconds: 10.0
+  poll_seconds: 0.25
+  request_timeout_seconds: 30.0
+  sqlite_timeout_seconds: 30.0
+  attempts: 3
+  host: 127.0.0.1
+  port: 8765
+  cpu_threads_per_worker: 1
+  ledger_path: artifacts/fleet
+  token_environment: Y1_FLEET_TOKEN
+  token_bytes: 32
+  http_max_body_bytes: 16777216
+  maximum_s3_requests: 32
+  endpoint_environment: Y1_FLEET_ENDPOINT
+  reserved_completion_requests: 4
+  host_workers_environment: Y1_HOST_GPU_WORKERS
+  default_host_workers: 1
+upload:
+  transport: sdk
+  workers: 2
+  verification_workers: 2
+  audit_workers: 4
+  poll_seconds: 0.25
+  retry_base_seconds: 1.0
+  retry_max_seconds: 60.0
+  attempts: 5
+  request_timeout_seconds: 60.0
+  sqlite_timeout_seconds: 30.0
+  lease_seconds: 300.0
+  spool_high_fraction: 0.9
+  spool_low_fraction: 0.7
+  ledger_path: artifacts/upload-ledger.sqlite
+  wait_timeout_seconds: 3600.0
+  audit_page_objects: 256
+  http_pool_connections: 8
+  schema_version: 1
+  sdk_request_attempts: 1
+  maximum_host_requests: 8
+  reserved_completion_requests: 2
+  audit_revalidate_after_seconds: 0.0
+  object_overhead_bytes: 4096
+capture:
+  default_mode: components
+  modes:
+  - 'off'
+  - residual
+  - components
+  recording:
+    trajectories: all_candidates
+    storage_dtype: bfloat16
+    shard_bytes: 67108864
+    metadata_bytes: 67108864
+    temporary_bytes: 268435456
+    io_bytes_per_second: 104857600.0
+  components:
+    'off': []
+    residual:
+    - residual
+    components:
+    - residual
+    - attention
+    - qkv
+    - heads
+    - mlp
+    - normalization

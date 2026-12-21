@@ -1,18 +1,70 @@
 # Stage 0 implementation and H100 collection plan
 
-Status: P0–P4 infrastructure has been implemented in this repository; acceptance remains blocked on resolved study settings, scorer/HUMAN-0, dependency validation and actual GPU checks. See that repository's `reports/implementation_status.md`. Stage 0 and GPU readiness are not complete.
+**December 9 authority/configuration update:** see [decisions](decisions.md),
+[accepted automation policy](automation-amendment.md) and package
+`config/scientific-spec.yaml`. Routine HUMAN-1–5 pauses are replaced by validated
+evidence-bound policy transitions; current CLI guards/controller still need that
+implementation. Scientific dependencies and protected-test restrictions remain.
+Do not treat historical commands or local tests as a production launch approval.
+
+
+**Status (reconciled December 10, 2026):**
+- **Implemented:** P0–P9 code exists in `../mech-interp-econ-rational-prob-coherence`, including fitting, profiles, pairs, the benchmark and freeze (`scripts/step0*.py`).
+- **Done:** only Step 1a (stimuli, compiled Nov 23, seed 20261119; see [STUDY_DESIGN.md](STUDY_DESIGN.md)) and exploratory 8-problem format checks.
+- **Not done:** no completed behavioral screen, model fits, passing scientific gate set, preregistration or HUMAN-2. A synthetic profile-power FAIL/NO-GO is recorded; full synthetic acceptance has not run.
+
+Since this plan was written:
+- Scorers are study-owned (`src/econ_interp/stage0/profile/scorers.py`; decision `USER-2026-11-19-evaluation-scope`), so the vendoring task in P4 is superseded.
+- HUMAN-0 YAML is retired. Screen models are set in `config/runtime/system-defaults.yaml` (Qwen2.5-14B added), and all six models run in `config/experiment/full-sweep.yaml`.
+- Choice and CE prompts use the empty-assistant protocol (`empty_assistant_ce_codes_v1`).
+
+**Implemented locally, still requiring production integration:** shared Stage 0
+component registry/CLI; feature-scored DEF-17 mixture; normalized pair matching;
+profile grouping/policy YAMLs; actual-grid synthetic agents; exploratory MPI routing
+and INCOMPLETE results without a scalar; fixture controller with modular execution,
+publication lanes, interruption/recovery and protected intents. Real pyvene CPU
+checks and tiny-model DAS restart equivalence pass. The joint controller still
+rejects production.
+
+**Open implementation/evidence gaps:**
+- Integrate fit/evaluation manifests and validate recovery, applicability and convergence.
+- Resolve `decisions/NOGO-profile.power.yaml` before full synthetic/profile acceptance: prescribed EU agents fail E=1 on the first actual rounded SEU design. No agent, grid or threshold was retuned.
+- Materialize complete joint sequences and implement profile/history analysis.
+- Bind normalized matching in production; validate pair yield/tails, donors, confounds and aggregate C3.
+- Verify all six assets and accept the actual GPU/storage environment.
+- Bind production task handlers, branch-complete transition publication, every legacy guard and six-model freeze.
+- Resolve the Linux NVIDIA lock; accept live CUDA/S3 and cross-provider recovery.
+
+Current validation is recorded in package
+`reports/validation/2026-12-09-modular-recovery.json`: 366 tests, three hardware
+skips, no failures/errors, then 21 passing policy/freeze checks after final edits.
+These ran with a temporary dependency overlay, not a resolved target environment.
+
+Numeric scientific choices are recorded in `config/scientific-spec.yaml` and its
+linked files. They are not new PI questions or evidence of passed gates.
+
+
+Current completion backlog: [v2.5-plan.md](v2.5-plan.md). Physical module ownership:
+[CODE_ORGANIZATION](../context/CODE_ORGANIZATION.md). The existing `econ_interp.stage0.runner`
+dispatcher is now a package; CLI/import names remain unchanged. Later stages
+contain numerical kernels; complete production scientific drivers remain open.
+
+See `reports/readiness/full-suite.json` and `reports/readiness/sweep-model-resolution.json`.
 
 ## 1. Scope and authority
 
-Implement Stage 0 of [PLAN.md](PLAN.md), including its seeded-stimulus and full-residual-archive amendments. Follow `AGENTS.md`, `../context/proposal.md`, and PLAN source precedence. Numeric scientific thresholds and counts come from PLAN and then `config/gates.yaml`; do not duplicate them as independent constants in code or this checklist. The current working plan is `plans/PLAN.md`; correct the stale `context/PLAN.md` references in AGENTS.md when implementing repository setup, without altering its operating rules.
+Implement Stage 0 of [PLAN.md](PLAN.md), including its seeded-stimulus and full-residual-archive amendments. Follow `../AGENTS.md`, `config/contracts/proposal.md`, and PLAN source precedence. Numeric scientific thresholds and counts come from PLAN and then `config/gates.yaml`; do not duplicate them as independent constants in code or this checklist. The current working plan is `PLAN.md`; recorded user amendments govern their explicit scope.
 
 The collection workload is fixed-weight inference: no fine-tuning, optimizer on model weights, free generation, chain of thought, or training checkpoints. Behavioral curve/noise fitting is a separate statistical analysis. The existing DEF-18 DAS timing benchmark fits an intervention instrument with the language model frozen; it is a separate explicit command, never a side effect of inference. It remains a Stage 0 requirement unless explicitly amended; an inference-only collection run does not imply that benchmark or the whole stage is complete.
 
-Stage 0 collects permitted behavioral data and prepares a reproducible experiment. Residual collection on study prompts begins in Stage 1 after HUMAN-2; held-out test collection waits until Step 8 and HUMAN-4. Build the archive machinery now and validate it using synthetic tensors/a tiny local model. Do not implement later-stage causal analyses or launch their data collection as part of this plan. Profile-only tasks remain behavioral under the current specification.
+Stage 0 collects permitted behavioral data and prepares a reproducible experiment. Residual collection on study prompts begins in Stage 1 after HUMAN-2; held-out test collection waits until Step 8 and HUMAN-4. Build the archive machinery now and validate it using synthetic tensors/a tiny local model. Fixture-only later-stage implementation is authorized by the December 9 amendment; study-data execution remains gated. Profile-only tasks remain behavioral under the current specification.
 
 ## 2. Build order and milestones
 
-Implement these packages in order of dependency. They are engineering work packages, not additional scientific stages or approvals. Checkboxes remain unchecked until the named acceptance evidence exists.
+The following P0–P9 lists retain the original deliverables and acceptance criteria;
+unchecked boxes do not mean every associated implementation is absent. Current
+code/evidence status is above and in v2.5. Work follows dependencies; these are
+engineering packages, not additional scientific stages or approvals.
 
 | Package | Deliverable | Depends on |
 | --- | --- | --- |
@@ -20,11 +72,11 @@ Implement these packages in order of dependency. They are engineering work packa
 | P1 | Artifact schemas, seed/parameter ledger, protected split handling | P0 |
 | P2 | Model adapters, deterministic scoring, streaming residual infrastructure | P1 |
 | P3 | All Stage 0 stimulus generators and coverage tests | P1; P2 for tokenizer checks |
-| P4 | Vendored scorer integration, inference orchestration, H100 preflight | P2–P3, HUMAN-0 |
+| P4 | Study-owned scorer integration, inference orchestration, H100 preflight | P2–P3, recorded roster/scorer authority |
 | P5 | Pilot fitting, uncertainty, behavioral gates | P4 |
 | P6 | Rationality profiles and synthetic-agent checks | P4 |
 | P7 | Model-specific pairs, split manifest, confounds and C3 | Pilot portion of P5 |
-| P8 | Pilot-only DAS timing and budget report | Pilot stimuli, P2, HUMAN-0 |
+| P8 | Pilot-only DAS timing and technical workload projection | Pilot stimuli, P2, recorded roster authority |
 | P9 | Power, final selections, freeze and HUMAN-2 handoff | P5–P8 |
 
 **First implementation:** P0/P1, followed by one vertical slice: seeded pilot lottery → ledger → rendered prompt → tokenized input → label scores → persisted row → exact regeneration. This slice validates the interfaces; complete every required stimulus family and acceptance check before claiming general Stage 0 readiness.
@@ -37,8 +89,8 @@ Implement these packages in order of dependency. They are engineering work packa
 - [ ] Pin a tested dependency set in `requirements.lock`, including the specified HF, pyvene, numerical, dataframe and safetensors tooling. Verify the lock on the target Linux/CUDA environment; no vLLM or implicit quantization substitution.
 - [ ] Materialize provisional `config/gates.yaml` from PLAN Appendix C, with schema validation. All gates read it. Changes before freeze remain recorded; after freeze hash mismatch fails.
 - [ ] Define schemas for `config/stimuli.yaml`, `config/models/*.yaml`, and `config/experiment/stage0.yaml`, including seeds, paths, selected tasks, run phases, model revision, scoring/capture modes, batching and shard configuration. Reject missing required fields and unknown keys.
-- [ ] Implement the PLAN §2.4 gate-report writer and decision-file checks. Preserve PASS/FAIL/BETWEEN/UNRESOLVED semantics. A signed HUMAN decision is supplied by the human, never generated as approval by code.
-- [ ] Maintain `reports/stage0_spec_gaps.md`: source reference, affected task, unresolved choice, required resolution, and status. Stop the affected work on missing scientific choices; proceed with independent infrastructure. On an actual proposal conflict, follow SPEC-CONFLICT/NOGO recording and stop rules.
+- [ ] Implement the PLAN §2.4 gate-report writer and decision-file checks. Preserve PASS/FAIL/BETWEEN/UNRESOLVED semantics. Under December 9 authority, HUMAN-1–5 use validated evidence-bound policy records. Actual human signatures (HUMAN-6/exceptions) are never generated as approval by code.
+- [ ] Maintain `reports/stage0_spec_gaps.md`: source reference, affected task, unresolved choice, required resolution, and status. Resolve missing pre-freeze choices within delegated authority and record/validate them before dependent execution; proceed with independent infrastructure. On an actual proposal conflict, follow SPEC-CONFLICT/NOGO recording and stop rules.
 
 Acceptance: configuration and gate reports validate; missing approvals, changed frozen inputs, and unresolved required settings prevent dependent execution. Existing proposal arithmetic is represented by every row of `tests/test_golden.py`.
 
@@ -103,15 +155,15 @@ Acceptance: all required stimulus families have deterministic fixtures and forma
 
 ## 7. P4 — Scorer access, inference orchestration and first H100 run
 
-- [ ] Obtain `andrews_scorers.py` with its source commit, vendor read-only, record its checksum and run its supplied synthetic-agent tests. Do not independently recreate CCEI/E/L(p) implementations when the dependency is unavailable.
-- [ ] Obtain signed `decisions/HUMAN-0.yaml` covering scorer access and additional behavioral-screen models. Stop at HUMAN-0 if unmet.
+- [x] ~~Vendor `andrews_scorers.py`~~ Superseded Nov 19: study-owned scorers in `src/econ_interp/stage0/profile/scorers.py`. Still required: run their synthetic-agent power checks (random choosers fail GARP; E separates EU from non-SEU agents; L(p) separates coherent from noisy reporters) before scoring model data.
+- [x] ~~Signed `decisions/HUMAN-0.yaml`~~ Retired: screen models are set in `config/runtime/system-defaults.yaml` and `config/experiment/full-sweep.yaml`.
 - [ ] Implement bounded, resumable inference batches keyed by stable prompt IDs. Keep scoring separate from fitting so data can be analyzed on CPU without rerunning the GPU. Record failures and incomplete grids; do not silently score partial candidate sets.
 - [ ] Resolve the actual H100 device/VRAM variant and runtime, model access and disk path. Check available GPU memory, RAM, writable disk, dependency compatibility, and pinned checkpoint availability. Do not infer capacity solely from parameter count.
 - [ ] Measure peak VRAM and throughput on permitted representative prompts, including longest eligible sequences and largest candidate grids. Tune batch/candidate microbatch size without changing stimuli. No truncation to make a run fit. If one-item inference cannot fit, report that model as not runnable under this configuration; do not silently quantize or replace it.
 - [ ] Produce `reports/h100_preflight.json`: device/runtime identity, model/revision, tested lengths/batches, measured peak memory, throughput, input/config hashes, disk estimate and resumability check. Persisting residuals is independently capacity-tested on permitted fixture data; behavioral readiness is not proof of residual-capture capacity.
-- [ ] Keep actual H100 timing separate from A100 planning units. Do not use an assumed conversion factor to claim compliance with the A100-hour budget.
+- [ ] Keep measured timing in the actual apparatus' units. Do not silently convert H100 to A100 time. Financial admission and automatic scope cuts are removed by the modular-recovery amendment.
 
-**H100 behavioral-ready milestone:** P0–P4 acceptance, resolved task settings and HUMAN-0 are complete. At this point pilot and independent profile behavior can be collected before P5–P9 are finished. Confirmatory train/validation behavior additionally requires the P7 split manifest. No study residual archive is produced by Stage 0 inference commands.
+**H100 behavioral-ready milestone:** P0–P4 acceptance and resolved task settings are complete under the recorded roster/scorer authority (HUMAN-0 retired). At this point pilot and independent profile behavior can be collected before P5–P9 are finished. Confirmatory train/validation behavior additionally requires the P7 split manifest. No study residual archive is produced by Stage 0 inference commands.
 
 ## 8. P5 — Behavioral fitting and selection
 
@@ -146,14 +198,14 @@ Acceptance: scorer tests and formal conversion fixtures pass; random baselines u
 
 Acceptance: test split remains unscored; every pair and variant has valid provenance/cluster membership; C3 and confound results meet their specified acceptance or stop with the prescribed report.
 
-## 11. P8 — Required timing benchmark and compute account
+## 11. P8 — Required timing benchmark and technical workload projection
 
 - [ ] Implement only the minimal DEF-18 timing harness on pilot stimuli and a random target. Keep pretrained weights frozen; this is intervention-instrument optimization, not LLM training.
 - [ ] Run the specified primary/replication-candidate timing jobs only after prerequisites. Retain wall-clock/memory accounting; discard fitted instruments and activation data as required. Do not reuse the benchmark to select a site or claim a scientific result.
-- [ ] Recompute compute/storage estimates, including full residual archival I/O for later stages. H100 measurements are reported as H100 measurements; unresolved A100-budget comparison is recorded for HUMAN-1 rather than guessed.
-- [ ] If the budget condition triggers, stop at HUMAN-1 and follow the prescribed equal-target cut order. If the user prohibits even fitting this disposable instrument, record that the benchmark requires a plan amendment; do not quietly mark Stage 0 complete.
+- [ ] Recompute technical time/memory/storage estimates, including fitting, interventions, controls and archival I/O for later stages. Bind measured apparatus/model/operation identities; do not infer cross-device timing equivalence.
+- [ ] Bind HUMAN-1 to validated technical benchmark evidence. Spending and host lifetime remain operator-managed; no spending cap, financial verdict, allocation-count cap or automatic scope cut is part of this design.
 
-Acceptance: benchmark/budget report exists, and any required HUMAN-1 decision is signed. The inference CLI never launches this benchmark implicitly.
+Acceptance: native-unit technical projection exists, and HUMAN-1 binds the exact measurement/workload evidence through the validated policy path. `TIMING_RECORDED` is not a scientific PASS. The inference CLI never launches this benchmark implicitly.
 
 ## 12. P9 — Power, freeze and Stage 0 exit
 
@@ -161,14 +213,14 @@ Acceptance: benchmark/budget report exists, and any required HUMAN-1 decision is
 - [ ] Apply model/family/noise selection and all branches from the completed primary behavioral/coherence reports. Leave unresolved outcomes unresolved.
 - [ ] Resolve the DEF register, including paper checks and later-stage settings that must be frozen now; record explicit overrides in the required decision file. Do not implement later-stage analyses just to fill these fields.
 - [ ] Prepare `prereg/PREREG.md`, `prereg/frozen.json`, model configurations, stimulus/split/ledger/template hashes, capture configuration and source revision. Record the new full-archive storage plan; do not quote the compact-cache estimates as its storage budget.
-- [ ] Present the complete review bundle at HUMAN-2; keep execution blocked until the signed decision exists. Any approved changes require regenerating the affected hashes before finalizing the freeze/tag.
+- [ ] Produce the complete HUMAN-2 evidence bundle; keep execution blocked until the policy transition validates every prerequisite and freeze hash. Any approved changes require regenerating the affected hashes before finalizing the freeze/tag.
 - [ ] Verify `test_freeze.py` catches changes to every frozen input and verifies the decision references the final manifest. Emit a Stage 0 completion summary linking the required artifacts and C2/C3/C7/coherence reports.
 
-Acceptance: Stage 0 deliverables in PLAN Appendix B exist, required gates/branches and signed decisions are recorded, and the approved freeze is internally consistent. The outcome is a behavioral foundation and a frozen utility-or-EV target for the next stage, not an internal localization result.
+Acceptance: Stage 0 deliverables in PLAN Appendix B exist, required gates/branches and validated policy transitions are recorded, and the approved freeze is internally consistent. The outcome is a behavioral foundation and a frozen utility-or-EV target for the next stage, not an internal localization result.
 
 ## 13. CLI contract and run sequence
 
-These are the full Stage 0 entrypoints. Setup, stimulus build and inference collection now have implementations; fitting, profiling, pair construction, benchmarking and freeze remain planned. See the repository README for currently supported commands. Implement one CLI per study step; phases share libraries and artifact schemas.
+These are the full Stage 0 entrypoints. All of them now have implementations; fitting, profiling, pairs, benchmark and freeze are unvalidated on real model data. See the repository README for currently supported commands. Implement one CLI per study step; phases share libraries and artifact schemas.
 
 | Entrypoint | Responsibilities |
 | --- | --- |
@@ -182,22 +234,29 @@ These are the full Stage 0 entrypoints. Setup, stimulus build and inference coll
 
 Each CLI accepts an experiment config, applicable model config, explicit phase and output root, with dry-run/resume support. It checks source hashes, decision requirements and split eligibility before loading weights. Dry-run reports work counts and storage estimates and does not query a model. Logs and completion manifests identify which families/phases remain incomplete.
 
-Run sequence: setup/HUMAN-0 → build → pilot/profile inference → pilot fitting → pairs/splits → train/validation inference and final behavioral/profile gates → power/freeze/HUMAN-2. Run the separate pilot timing benchmark at its authorized point and stop at HUMAN-1 if required.
+Run sequence: setup/recorded roster-scorer authority → build → pilot/profile inference → pilot fitting → pairs/splits → train/validation inference and final behavioral/profile gates → power/freeze/HUMAN-2. Run the separate pilot timing benchmark at its authorized point and stop at HUMAN-1 if required.
 
-## 14. Known settings to resolve before dependent execution
+## 14. Configuration integration before dependent execution
 
-Do not treat this list as permission to invent defaults. Check proposal/PLAN and available decisions first; record only choices still unresolved in the gap report.
+Use `config/scientific-spec.yaml`, linked fit/profile files and `config/gates.yaml`
+for the selected scientific/analysis settings. The roster, study-owned scorers,
+fit/noise definitions, MPI scope, pair rules, joint policies and power settings
+are recorded. [Decisions](decisions.md) lists remaining operator inputs.
 
-- Additional screen models, scorer source/access, pinned model revisions and actual GPU/storage environment.
-- Exact secondary wording and family-specific coverage domains, bin/stratum quotas, distributions and seed values; mixed/loss payoff bounds, Afriat price distribution/range, dataset multiplicity and belief-partition content where unspecified.
-- Statistical likelihood/optimization conventions, noise distributions and parameter bounds not already defined by the cited models; priority-heuristic applicability exclusions, mixture generalization and formal weak-transitivity comparison details.
-- C3 pair-level cancellation criterion and any required numerical tolerance that the authoritative sources have not specified.
-- Capture boundary mappings for each selected architecture, permitted trajectories, shard/batch capacities and validated H100 runtime. These are engineering settings, but must be explicit and reproducible.
-- Source and unit-consistent compute evidence for the benchmark; the current absence of git metadata, if still applicable, blocks a real commit hash/tag.
+- Materialize phase manifests and missing adapters without silently substituting
+  legacy defaults. Bind exact model/tokenizer, dataset/corpus and policy hashes.
+- Validate recovery, applicability, coverage and actual-design synthetic power;
+  configured values alone cannot close these requirements.
+- Record target topology, capacity, placement, runtime/lock acceptance and actual
+  benchmark units. Capture contracts and size estimates remain consumer-specific.
+- If a further scientific convention is needed, resolve it within delegated
+  pre-freeze scope and record it before use. Conflicts, NO-GOs, new scope and
+  resource exceptions retain their human decision boundary.
+
 
 ## 15. When the GPU can be used
 
-1. **Behavioral collection:** immediately after the P0–P4/HUMAN-0 readiness milestone, with the model passing preflight on the actual H100. This does not wait for all statistical-analysis code or Stage 0 completion. Only manifest-authorized prompts run.
+1. **Behavioral collection:** immediately after the P0–P4 readiness milestone and recorded roster/scorer authority, with the model passing preflight on the actual H100. This does not wait for all statistical-analysis code or Stage 0 completion. Only manifest-authorized prompts run.
 2. **Full residual collection:** after Stage 0/HUMAN-2, when the Stage 1 collection entrypoint passes its archive/space preflight; use already eligible train/validation prompts and persist all configured residual boundaries for offline processing. This plan builds the reusable machinery, not a premature Stage 1 analysis.
 3. **Held-out residuals/results:** only the authorized one-time Step 8 run after HUMAN-4, with the frozen winner and input hashes verified.
 

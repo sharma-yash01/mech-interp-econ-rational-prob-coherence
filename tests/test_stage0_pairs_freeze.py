@@ -50,3 +50,16 @@ class PairAndFreezeContracts(unittest.TestCase):
         result = budget({"a100_hours_per_fit": .5}, {"a100_hours_per_fit": .5}, gates, overhead_a100_hours=21, include_def9=False)
         self.assertEqual(result["primary_fits"]+result["replication_fits"], 74)
         self.assertEqual(result["a100_hours"], 58)
+
+    def test_current_projection_is_native_timing_without_financial_gate(self):
+        from econ_interp.stage0.benchmark import technical_projection
+        measurement={'m':{'seconds_per_unit':3600,'model_revision':'revision',
+                         'operation':'das','apparatus':'H100','peak_memory_bytes':100}}
+        tasks=[{'measurement_id':'m','model_revision':'revision','operation':'das','units':1000}]
+        report=technical_projection(measurement,tasks)
+        self.assertEqual(report['serial_seconds'],3600000)
+        self.assertEqual(report['status'],'TIMING_RECORDED')
+        self.assertFalse(report['scope_reduced'])
+        self.assertNotIn('decision',report)
+        with self.assertRaises(Blocked):
+            technical_projection(measurement,[{**tasks[0],'model_revision':'another'}])

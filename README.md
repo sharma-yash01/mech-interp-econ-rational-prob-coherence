@@ -12,7 +12,7 @@ search apparatus retain their stable paths. Both namespaces ship in this package
 do not co-install the sibling apparatus copy as another provider of the namespace.
 
 Stage 0 is incomplete. The two fixed H100 jobs require a dependency controller,
-bounded signed-decision checkpoints and all required live measurements; the
+validated evidence-bound checkpoint transitions and all required live measurements; the
 current sweep runs only one collection phase. Organization is not scientific or
 GPU acceptance. Authoring references: [completion plan](../plans/v2.5-plan.md),
 [code map](../context/CODE_ORGANIZATION.md), [status](../plans/STATUS.md).
@@ -23,11 +23,11 @@ Stage 0 uses `--capture off` except separately authorized pilot scope.
 
 v2.2 adds opt-in prompt/candidate/joint batching, durable asynchronous uploads and
 fenced fleets through eight GPUs, including multiple manually configured hosts.
-New controls and SDK pins live in `src/econ_interp/shared/config.py`. After bootstrap and the
+Editable controls live in `config/runtime/system-defaults.yaml`; protocol/SDK constants remain in code. After bootstrap and the
 existing storage setup, launch one eligible phase with
 `bash scripts/run_experiment.sh pilot-inference --parallel --gpus 8 --capture components --storage-env`.
 Use `scripts/run_sweep.py --help` for fleet/status/recovery actions and the optional
-operator [execution guide](../plans/v2.2-exec.md). Offline fixtures do not establish
+operator [execution guide](../plans/archive/v2.2-exec.md). Offline fixtures do not establish
 H100/S3 acceptance. Existing invocations retain serial behavior.
 
 This repository contains both `econ_interp` and `econ_mechanistic`, the configuration, tests,
@@ -75,7 +75,7 @@ when resuming in a new shell. `HF_HOME` may point to a persistent cache director
 Stage 0 foundation and collection infrastructure for Y1, **Utility or Comparison?**
 The independent collector now supports the validated empty-assistant choice
 boundary and single-token CE amount codes through a versioned response protocol.
-Start with the external [main-path runbook](../plans/v1.3-main-path-runbook.md) for
+Start with the external [main-path runbook](../plans/archive/v1.3-main-path-runbook.md) for
 the next complete 72-prompt pilot and current readiness gaps. Historical artifacts
 retain their original protocol. Joint/component collection and full-study
 acceptance remain outstanding.
@@ -132,49 +132,37 @@ not satisfy real-model acceptance. On this Mac, the installed Torch wheel requir
 
 ## Execution controls and setup checklist
 
-Edit [src/econ_interp/shared/config.py](src/econ_interp/shared/config.py) to control which commands may run:
+Edit `enabled_steps` and `additional_model_configs` in
+[system-defaults.yaml](config/runtime/system-defaults.yaml), retaining other keys.
+A true switch permits the explicitly invoked command only; it does not pass gates.
+The six-model roster and study-owned scorers are already adopted. Require their
+actual-design synthetic acceptance, target validation and applicable transitions.
+HUMAN-1–5 policy integration remains pending in the legacy signed-file guards.
 
-```python
-# Set entries in the existing dictionary; keep all other entries intact.
-ENABLED_STEPS["collect.pilot-inference"] = True
-ENABLED_STEPS["profile.evaluate"] = False
-ENABLED_STEPS["benchmark.run"] = False
+The future combined job starts at [joint-job.yaml](config/run/joint-job.yaml),
+with separate [inference](config/run/inference.yaml),
+[interpretability](config/run/interpretability.yaml) and
+[operator](config/run/operator.yaml) settings. Canonical scientific choices remain
+in `config/scientific-spec.yaml`; YAML references embed them into the run record.
+
+```bash
+python scripts/snapshot_run_config.py --preview
+# After resolving all required operator inputs and the target dependency lock:
+python scripts/snapshot_run_config.py --run-id DATA_RUN_ID --run-directory artifacts/runs/DATA_RUN_ID
 ```
 
-The dictionary includes every implemented command/action and each collection
-phase. `True` permits an explicitly invoked command; `False` blocks it before work
-starts, including dry runs. Unknown keys and non-boolean values fail closed.
-Disabling a prerequisite does not waive its required outputs for downstream steps.
-CLI flags still identify the requested action and its experiment input file.
-
-**User-requested workflow amendment:** `decisions/HUMAN-0.yaml` is no longer required
-or read. This supersedes the HUMAN-0 approval-file instructions in the original
-PLAN/AGENTS snapshots. Model selection lives in `ADDITIONAL_MODEL_CONFIGS` in
-`config.py`; scorer access is verified from the actual files and test evidence.
-Later signed checkpoints, frozen scientific gates and test-split restrictions remain
-in force. `config.py` is included in the preregistration source hashes; freeze the
-desired switches before HUMAN-2, since editing them afterward changes frozen source.
-
-- [ ] Select 1–3 additional open-weight, 7B–20B instruct models and add their
-  configurations under `config/models/`, including pinned model/tokenizer revisions.
-- [ ] Set `ADDITIONAL_MODEL_CONFIGS` to a tuple of those repository-relative YAML
-  paths in `src/econ_interp/shared/config.py`, and set the desired `ENABLED_STEPS` booleans there.
-- [ ] Obtain the original `andrews_scorers.py`, its source commit and supplied
-  synthetic-agent tests. Vendor the scorer unchanged and read-only; do not recreate it.
-- [ ] Record the source commit and checksum in `config/scorer_provenance.json`.
-- [ ] In the provisioned venv, run the scorer's supplied tests and save their actual
-  result. A passing report must include `status: PASS` and the matching
-  `scorer_sha256`; reference it through `synthetic_test_report` in the provenance file.
-- [ ] Run the setup checks and resolve reported blockers before study collection.
-
-Completing this checklist does not replace environment, configuration or H100
-preflight validation. No approval or test result is implied by these instructions.
+This saves one immutable `run-config.json`, containing data and source hashes,
+without executable code or credentials. Identical resumes reuse it; changed
+settings require a new identity/directory. No cloud execution or scientific PASS
+is implied. The joint controller/phase adapters still need implementation; existing
+phase CLIs do not consume this new entry format. Authoring guide:
+[RUN_CONFIGURATION](../plans/RUN_CONFIGURATION.md).
 
 ## Study collection sequence
 
 1. Resolve the gap register, pin checkpoint/tokenizer commits, verify label IDs,
-   define all scientific strata/wordings/seeds and vendor the shared scorer read-only.
-   Set model selections and command switches in `src/econ_interp/shared/config.py`.
+   validate the recorded scientific settings and study-owned scorer acceptance.
+   Set permitted command switches in `config/runtime/system-defaults.yaml`.
 2. Build resolved study stimuli with `step01a_build.py --config config/stimuli.yaml
    --output artifacts/stimuli`. Inspect its ledger, coverage and acceptance reports.
 3. Run `step02_behavior.py --config config/experiment/stage0.yaml --dry-run`.
@@ -223,7 +211,8 @@ numbers and heterogeneous formal records. JSON is also retained for transparent 
 Production collection defaults to `--capture components`. The single policy
 selector is accepted by `run_sweep.py`, `step02_behavior.py`, phase launchers,
 `preflight_h100.sh`, and the CARC supervisor. Modes are `components`, `residual`,
-and `off`; definitions and the default live only in `src/econ_interp/shared/capture_config.py`.
+and `off`; definitions and the default live in `config/runtime/system-defaults.yaml`.
+The combined inference configuration explicitly selects capture off.
 An explicit CLI selection overrides `Y1_CAPTURE` in shell launchers. Historical
 exploratory/diagnostic configs retain their explicit capture-off settings.
 

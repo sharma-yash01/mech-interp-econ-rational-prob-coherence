@@ -1,0 +1,23 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-09'
+source: Explicit user approval of the revised modular execution and portable recovery plan.
+checkpoint_approval: false
+instructions:
+  spending: operator_monitored_only_no_financial_configuration_admission_or_scheduling
+  logical_workstreams: 2
+  replacement_hosts: continue_existing_logical_workstream_no_allocation_count_cap
+  lambda_stop: operator_initiated_graceful_when_possible
+  aws_spot: IMDSv2_notice_watcher_and_periodic_durable_checkpoints
+  recovery_sources: [retained_filesystem, s3]
+  modules: independently_scriptable_with_shared_guards
+  cheap_analysis: recompute_from_verified_inputs_and_seeds
+  held_out: no_replay_of_ambiguous_executed_units
+  HUMAN_1: timing_and_technical_feasibility_only_no_financial_gate_or_automatic_budget_cuts
+preserved:
+  - Scientific thresholds, controls, protected tests and cohort prerequisites
+  - Historical run identities and immutable snapshots
+  - HUMAN-6 and exceptional scientific decisions
+not_granted:
+  - Cloud provisioning or study execution without prerequisites
+  - Scientific PASS or permission to replay held-out confirmation

@@ -30,19 +30,24 @@ class PackageLayout(unittest.TestCase):
         seen = []
 
         def record(path):
-            seen.append(path.relative_to(ROOT / "src").as_posix())
+            seen.append(path.relative_to(ROOT).as_posix())
             return "fixture-file-hash"
 
         with patch("econ_interp.shared.io.file_hash", side_effect=record):
             io.source_hash()
-        self.assertIn("econ_interp/stage0/runner.py", seen)
-        self.assertIn("econ_interp/shared/io.py", seen)
-        self.assertIn("econ_mechanistic/shared/path_patching.py", seen)
-        self.assertIn("econ_mechanistic/stage2a/__init__.py", seen)
+        self.assertIn("src/econ_interp/stage0/runner.py", seen)
+        self.assertIn("src/econ_interp/shared/io.py", seen)
+        self.assertIn("src/econ_mechanistic/shared/path_patching.py", seen)
+        self.assertIn("src/econ_mechanistic/stage2a/__init__.py", seen)
+        self.assertIn("config/runtime/system-defaults.yaml", seen)
 
     def test_source_hash_ignores_other_installed_packages(self):
         with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
+            root = Path(directory) / "src"
+            root.mkdir()
+            settings = root.parent / "config/runtime/system-defaults.yaml"
+            settings.parent.mkdir(parents=True)
+            settings.write_text("batch_size: 1\n")
             for namespace in ("econ_interp", "econ_mechanistic"):
                 (root / namespace).mkdir()
                 (root / namespace / "__init__.py").write_text("# fixture\n")
@@ -51,6 +56,9 @@ class PackageLayout(unittest.TestCase):
                 (root / "unrelated.py").write_text("# other distribution\n")
                 self.assertEqual(before, io.source_hash())
                 (root / "econ_mechanistic" / "__init__.py").write_text("# changed\n")
+                self.assertNotEqual(before, io.source_hash())
+                before = io.source_hash()
+                settings.write_text("batch_size: 2\n")
                 self.assertNotEqual(before, io.source_hash())
 
     def test_record_store_reads_legacy_records_and_rejects_changed_identity(self):

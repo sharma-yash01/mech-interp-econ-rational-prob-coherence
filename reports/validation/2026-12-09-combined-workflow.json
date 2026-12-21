@@ -1,0 +1,82 @@
+{
+  "cli_fixture": {
+    "run_and_resume_complete": true,
+    "scientific_pass": false,
+    "tasks": 167
+  },
+  "cloud_launched": false,
+  "code_sha256": "7f5c275841c7304d6d64de673f67027cf6844821c2f467e55fd10db9adf3c590",
+  "date": "2026-12-09",
+  "earlier_broad_discovery": {
+    "errors": 23,
+    "errors_reason": "Installed huggingface-hub 1.8.0 conflicts with transformers <1.0 requirement",
+    "failure_reason": "Relative PYTHONPATH did not survive subprocess cwd change; corrected invocation passes in final focused suite",
+    "failures": 1,
+    "scope": "Earlier diagnostic run, not final-source full-suite acceptance",
+    "skipped": 4,
+    "status": "NOT_PASS",
+    "tests": 342
+  },
+  "environment": {
+    "huggingface-hub": "1.8.0",
+    "numpy": "2.2.3",
+    "pydantic": "2.12.5",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.16.3",
+    "torch": "2.10.0",
+    "transformers": "4.57.6"
+  },
+  "files": {
+    "config/joint/profile-inference.yaml": "445b4e95692549633d1d72068e2015cf6fb16f56ee191c7a4d38c8af97117b90",
+    "config/joint/train-validation-inference.yaml": "443858110af922046f496508ef7f64fbe030a7336624889e948957190bbcfd09",
+    "config/run/controller-fixture.yaml": "fb76d6c0a23b05ee22b9a93f5b0d511c14bb298e3019a67dadaf8167edc4d177",
+    "scripts/run_joint_job.py": "48a7770f6ad665e25abc4c58055460611d2102650910153753852b51a87887f2",
+    "src/econ_interp/shared/joint.py": "1508640f98d5343a3a1be72c736245d825f267484aac83732baf72e0c89b5f9f",
+    "src/econ_interp/shared/sweep.py": "0945c30dd468a9759ebde7d5ff6b2539cbcd00bd90b23f822fea8e8674791d50",
+    "src/econ_interp/stage0/behavior/feature_mixture.py": "82300f6733a7e8476c110b04383ce97c000cc2d5c5e59ceece494e09521d75e1",
+    "src/econ_interp/stage0/runner.py": "ad42371781f7e38c80ba9d48cbd4f4b9184f8c66f8cd9408ae7d51f4ddbb85b2",
+    "src/econ_interp/stage0/stimuli/pairs.py": "2d4e26ac42b72feed85c7d19df2a6a947ffb1443a866f6aed4cd4a02394b30e9",
+    "src/econ_mechanistic/__init__.py": "6d378bfec2e71ccf865c112d54cf038c3ca4f37fad7c200c054e5f268a33902e",
+    "src/econ_mechanistic/shared/__init__.py": "307f544da340a9c3b4650e52579419984afc16914689bb1f255c215fd13e5fcf",
+    "src/econ_mechanistic/shared/causal_reporting.py": "c9747632913fef190c3b901283928522557f0deda3421af0b95246e3ec232e10",
+    "src/econ_mechanistic/shared/confirmation.py": "12ae3d124b23c4a1ca2da645b775acd11506fc9901e958af7cd504eb513f78b6",
+    "src/econ_mechanistic/shared/controller.py": "72baaa6e3d75517e6c7267e8357e0357251282a0201ae3a362c37204339d41ac",
+    "src/econ_mechanistic/shared/interventions.py": "9ad0cd1f15d8a874e92c234bb50fbe202b899bf79a625f7c9e8eac3da2dc8a5b",
+    "src/econ_mechanistic/shared/job_cli.py": "63b77785fe7ee092638eb155757137f84925570dc662e0e53bdc8f462b8b6708",
+    "src/econ_mechanistic/shared/paired_search.py": "99ba045924088dfbdff4edb26c868f17858b36a4cd61225f4f1dcbc7591d7d60",
+    "src/econ_mechanistic/shared/path_patching.py": "ca3cf734bcfb523db703d6b25516c5b3e8a3462609d0b2d5449d3f76256ac617",
+    "src/econ_mechanistic/shared/policy.py": "fecd0862610f59c685ac7812a64eea735c605753fcd12a24d55186aafe51a163",
+    "src/econ_mechanistic/shared/workflow.py": "92f88c5709bc5fdba0e685d54f0c89bb0b829249740ed5777f9bd1fa88bf99ec",
+    "src/econ_mechanistic/stage1/__init__.py": "3d9867f8925714306fe12e01f30f09bd2eb9c1da34f5bae10d23dc3ed63bb612",
+    "src/econ_mechanistic/stage1/localization.py": "0df5ceba56fd8e9d9826716b6ef309262b862dac749b151fb8eb79abe5e52ff1",
+    "src/econ_mechanistic/stage1/probes.py": "8e54f3188c4422b7226806260f126c64d9dd38224bf96f9391661261b3d674da",
+    "src/econ_mechanistic/stage2a/__init__.py": "acc02f92a387113b08983f08c05848d918e8fac9cb9b5feb6c34e90799b9ee16",
+    "src/econ_mechanistic/stage2a/das.py": "c9b66d8f0607b220595dfccbca6046f5f94edf450d716ad2025ef0e4b2a7fa12",
+    "src/econ_mechanistic/stage2a/selection.py": "e814f1e5efd55da1448c1d6ff3b307c5f17dd9859fd611d5c9795678ea348dfc",
+    "src/econ_mechanistic/stage2b/__init__.py": "ecbfe0148fd707fd9754b6e1e71c99867c2f5984f91a91fc41aba37de0ed410a",
+    "src/econ_mechanistic/stage2b/sae.py": "3ccab7804e20a7d0be055b7b8910fb2684fafb4887cd7ceabe13aa066e5e3ce6",
+    "src/econ_mechanistic/stage3/__init__.py": "5fe41fc74f3602f39f3816492f371ba4b63dd3684c16b0ade8768f65557479b5",
+    "tests/test_combined_workflow.py": "afdf0f90ba20086c63595856673b729980142dcff4ad3a40d328e1b8017ea6ed",
+    "tests/test_feature_mixture.py": "2e5f4799f5ce4d50a452c867c6b0cb3510b13098b73c9efe46753ae290b94869",
+    "tests/test_mechanistic_kernels.py": "9478b73e91ce3c227cd4a8f6481105dde28612599886f56eb711d7fa218d3633",
+    "tests/test_mechanistic_policy.py": "1ff5f2cec28666397240d1838982bcabaaea77df978934c0ec59ab3276610452"
+  },
+  "focused_tests": {
+    "command": "PYTHONPATH=\"$PWD/src:$PWD/tests\" arch -arm64 /usr/local/bin/python3 -m unittest test_combined_workflow test_feature_mixture test_mechanistic_kernels test_mechanistic_policy test_stage0_analysis test_stage0_pairs_freeze test_freeze test_run_snapshot test_scientific_spec test_golden test_checkpoint test_fleet test_storage_async test_carc_collection.CarcCollection.test_slurm_wrapper_uses_submission_root_and_requires_allocation -v",
+    "count": 98,
+    "log_sha256": "1ecb1d7a5fcc7280026689933220c3274b8eeb3b957c17fd353c42b336934017",
+    "result": "PASS"
+  },
+  "kind": "offline_partial_implementation_validation",
+  "production_ready": false,
+  "pyvene_local_acceptance": "NOT_RUN_DEPENDENCY_ABSENT",
+  "remaining": [
+    "production task adapters and complete scientific drivers",
+    "branch-complete transition producers and six-model freeze",
+    "production durable ownership, allocation accounting and deadline integration",
+    "actual-design synthetic acceptance and target GPU/S3 acceptance",
+    "operator resource envelope"
+  ],
+  "schema_version": 1,
+  "scientific_pass": false
+}

@@ -1,0 +1,1 @@
+{"fixture":true,"operator_stop":{"all_167_tasks_complete_after_resume":true,"exit_code":3,"incomplete_before_resume":true},"restore":"RESTORED","resume_selected_complete":true,"scientific_pass":false,"selected_tasks":2,"supervisor_exit":{"deadline_expired":false,"exit_code":0,"recovery":"Use the last verified checkpoint; inspect protected intents before continuation"}}

@@ -39,6 +39,8 @@ if 'include-system-site-packages = true' in (Path(sys.prefix)/'pyvenv.cfg').read
     raise SystemExit('System site packages must be disabled')
 PY
 lock=requirements/linux-nvidia.lock
+direct=requirements.in
+if [[ -f requirements/linux-nvidia.in ]]; then direct=requirements/linux-nvidia.in; fi
 if [[ -f "$lock" ]]; then
     # Local code comes from this package, never from PyPI or sibling checkouts.
     install_file=$(mktemp)
@@ -53,7 +55,7 @@ Path(sys.argv[2]).write_text('\n'.join(line for line in lines
 PY
     "$py" -m pip install -r "$install_file"
 else
-    "$py" -m pip install -r requirements/linux-nvidia.in
+    "$py" -m pip install -r "$direct"
 fi
 "$py" -m pip install --no-deps -e "$Y1_ROOT"
 "$py" - <<'PY'
@@ -74,7 +76,7 @@ from econ_interp.shared.runtime import inspect_runtime
 print(inspect_runtime('cuda:0', 'bfloat16'))
 PY
 if [[ ! -f "$lock" ]]; then
-    "$py" scripts/lock_environment.py --action lock --platform linux-nvidia --requirements requirements/linux-nvidia.in
+    "$py" scripts/lock_environment.py --action lock --platform linux-nvidia --requirements "$direct"
 fi
 # Also verifies existing lock pins; never rewrites an existing lock on resume.
 Y1_PYTHON="$py" bash scripts/preflight_h100.sh pilot-inference --environment-only

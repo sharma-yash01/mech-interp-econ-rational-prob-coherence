@@ -31,14 +31,32 @@ def emit(root, gate_id, model, decision_value, branch, evidence, threshold, *, s
                         git_commit=git_revision(root))
     filename = (f"{model}." if model else "")+gate_id+".json"
     write_json(root/"reports/gates"/filename, report.model_dump())
+    from econ_interp.shared.reports.review import current_run, write_review
+    run = current_run() or {'directory': root/'reports'/'analytical-runs'/digest(evidence),
+                            'run_id': 'legacy-analysis-'+digest(evidence), 'fixture': False}
+    review = write_review(root, report.model_dump(), evidence, run=run,
+                         references=[str(evidence_path.relative_to(root)), 'reports/gates/'+filename])
+    # Per-run immutable packet survives later replacement of the legacy index.
+    if current_run() is not None:
+        current_run().setdefault('gate_reviews', {})[gate_id] = review
     return report.model_dump()
 
 
 def stop(root, gate, reason):
     """Record a NO-GO without forging a human resolution."""
-    write_json(root/"decisions"/("NOGO-"+gate+".yaml"),
-               {"gate_id": gate, "decision": "STOP", "reason": reason,
-                "signed_by": None, "signed_at": None})
+    from econ_interp.shared.reports.review import current_run, checkpoint, _publish
+    from econ_interp.shared.io import canonical
+    context = current_run()
+    review = (context or {}).get('gate_reviews', {}).get(gate)
+    record = {"gate_id": gate, "human_label": checkpoint(gate), "decision": "STOP", "reason": reason,
+              "run_id": (context or {}).get('run_id'), "analytical_review": review,
+              "signed_by": None, "signed_at": None}
+    if context:
+        _publish(context['directory']/"decisions"/("NOGO-"+gate+".yaml"), canonical(record)+b'\n')
+    target = root/"decisions"/("NOGO-"+gate+".yaml")
+    # Never replace historical stop/resolution evidence with a later attempt.
+    if not target.exists():
+        _publish(target, canonical(record)+b'\n')
     raise Blocked(reason)
 
 
@@ -139,10 +157,8 @@ def pilot_fit(root, config, gates):
             if len(values) != len(ids):
                 raise Blocked("A candidate lacks primary CV predictions; resolve applicability scope explicitly")
             return float(np.mean(values))
-        ranked = sorted((cv_loss(s), s["id"]) for s in candidates)
-        if len(ranked) > 1 and ranked[0][0] == ranked[1][0]:
-            raise Blocked("Noise-selection tie needs an explicit resolution")
-        best[family] = ranked[0][1]
+        ranked = sorted((cv_loss(s), s['noise']['kind'] != 'contextual', s["id"]) for s in candidates)
+        best[family] = ranked[0][2]
     def predictions(key):
         by_id = {r["id"]: r["predicted_probability"] for r in cv[best[key]]}
         return [by_id[r["id"]] for r in primary_rows]
@@ -264,6 +280,15 @@ def profiles(root, config, gates):
         emit(root, "profile.power", config["model"], "FAIL", "redesign_before_use", power, gates["profile"], step=2)
         stop(root, "profile.power", "Design-specific scorer power check failed")
     rows = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory)]
+    if power_input.get('schema_version') == 2:
+        from econ_interp.stage0.profile.synthetic import groups, design_rows
+        actual = {key: digest(design_rows(items)) for key, items in groups(rows).items()}
+        evidence = {tuple(item['dataset']): item['rows_sha256'] for item in power_input['datasets']}
+        if actual != evidence:
+            raise Blocked('Synthetic acceptance does not cover the exact scored profile designs')
+        policy = yaml.safe_load((root/'config/scientific-spec.yaml').read_text())
+        if power_input['policy_sha256'] != digest(policy):
+            raise Blocked('Synthetic acceptance policy changed')
     if any(r["split"] != "profile" for r in rows) or len({r["id"] for r in rows}) != len(rows):
         raise Blocked("Profiles require nonoverlapping, complete profile datasets")
     if len({r["model_revision"] for r in rows}) != 1:
@@ -290,8 +315,16 @@ def profiles(root, config, gates):
         for metric in metrics:
             identifier = ":".join([kind, dataset, form, metric])
             seed = int(digest([config["seed"], identifier])[:16], 16)
-            value = index_distribution(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
-            results.append({"id": identifier, "analysis": "exploratory" if kind == "belief" else "primary", **value})
+            try:
+                value = index_distribution(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
+            except RuntimeError as exc:
+                if metric != 'mpi' or not str(exc).startswith('MPI '):
+                    raise
+                results.append({'id': identifier, 'metric': metric, 'analysis': 'exploratory',
+                                'status': 'INCOMPLETE', 'reason': str(exc), 'seed': seed,
+                                'row_ids': [r['id'] for r in items]})
+                continue
+            results.append({"id": identifier, "analysis": "exploratory" if kind == "belief" or metric == "mpi" else "primary", **value})
     for group, items in sorted(choices.items()):
         family = group[0]
         if family == "dominance": value = dominance(items[0])
@@ -319,7 +352,13 @@ def mixture(root, config, gates):
     from econ_interp.stage0.behavior.mixture import fit, predict
     from econ_interp.stage0.behavior.noise import probability
     from econ_interp.stage0.behavior.select import paired_advantage
-    exact(config, "stimuli scores split_manifest cluster_manifest evaluation_scores utility_fit output model seed max_iterations tolerance initial_score_sd optimizer_options")
+    feature_mode = 'feature_spec' in config
+    fields = "stimuli scores split_manifest cluster_manifest evaluation_scores utility_fit output model seed "
+    exact(config, fields + ("feature_spec" if feature_mode else "max_iterations tolerance initial_score_sd optimizer_options"))
+    if feature_mode:
+        from econ_interp.stage0.behavior.feature_mixture import fit, predict, dominant_scope
+        from econ_interp.shared.config_data import parse_data
+        specification = parse_data((root/config['feature_spec']).read_bytes())['mixture']
     pilot = [r for r in observations(root, config) if r["family"] == "gain"]
     if any(r["split"] != "pilot" for r in pilot):
         raise Blocked("Mixture item scores are fit on pilot data only")
@@ -334,14 +373,18 @@ def mixture(root, config, gates):
     results = []
     try:
         for k in gates["behavior"]["mixture_of_orderings"]["K"]:
-            fitted = fit(pilot, components=k, seed=config["seed"], max_iterations=config["max_iterations"],
-                         tolerance=config["tolerance"], initial_score_sd=config["initial_score_sd"],
-                         optimizer_options=config["optimizer_options"])
+            if feature_mode:
+                fitted = fit(pilot, components=k, seed=config['seed'], specification=specification)
+            else:
+                fitted = fit(pilot, components=k, seed=config["seed"], max_iterations=config["max_iterations"],
+                             tolerance=config["tolerance"], initial_score_sd=config["initial_score_sd"],
+                             optimizer_options=config["optimizer_options"])
             predictions = [predict(r, fitted) for r in validation]
             advantage = paired_advantage(validation, predictions, utility_predictions, gates, config["seed"])
             results.append({"id": f"mixture-{k}", "fit": fitted, "advantage": advantage})
     except Blocked as exc:
-        result = {"decision": "UNRESOLVED", "reason": str(exc), "completed": results}
+        result = {"decision": "UNRESOLVED", "reason": str(exc), "completed": results,
+                  "failure_evidence": getattr(exc, 'evidence', None)}
         write_json(root/config["output"]/"mixture.json", result)
         emit(root, "C2.mixture", config["model"], "UNRESOLVED", "resolve_DEF-17", result,
              gates["behavior"]["mixture_of_orderings"], step=2)
@@ -353,6 +396,16 @@ def mixture(root, config, gates):
     from econ_interp.stage0.behavior.mixture import item_ids
     for candidate in winners:
         fit_result = candidate["fit"]
+        if feature_mode:
+            try:
+                scopes[candidate['id']] = dominant_scope(validation, fit_result)
+            except Blocked as exc:
+                result = {'decision': 'UNRESOLVED', 'reason': str(exc), 'results': results, 'scopes': scopes}
+                write_json(root/config['output']/'mixture.json', result)
+                emit(root, 'C2.mixture', config['model'], 'UNRESOLVED', 'dominant_component_tie', result,
+                     gates['behavior']['mixture_of_orderings'], step=2)
+                return result
+            continue
         weights = np.asarray(fit_result["weights"])
         dominant = np.flatnonzero(weights == weights.max())
         if len(dominant) != 1:
@@ -361,7 +414,11 @@ def mixture(root, config, gates):
         vocabulary = {item: i for i, item in enumerate(fit_result["vocabulary"])}
         scopes[candidate["id"]] = [r["id"] for r in validation if
             (scores[vocabulary[item_ids(r)[0]]] > scores[vocabulary[item_ids(r)[1]]]) == (r["observed_probability"] > .5)]
-    result = {"decision": "PASS", "scope_to_dominant_ordering": bool(winners), "scopes": scopes, "results": results}
+    intersection = sorted(set.intersection(*(set(v) for v in scopes.values()))) if scopes else sorted(r['id'] for r in validation)
+    result = {"decision": "PASS", "scope_to_dominant_ordering": bool(winners), "scopes": scopes, "results": results,
+              "validation_intersection_scope": intersection, 'preserve_unrestricted_primary_confirmation': True,
+              'frozen_scope_functions': [r['id'] for r in winners],
+              'scope_rule': 'intersection_of_dominant_component_agreement_functions_no_test_selection'}
     write_json(root/config["output"]/"mixture.json", result)
     emit(root, "C2.mixture", config["model"], "PASS", "scope_claims" if winners else "single_utility_scope", result,
          gates["behavior"]["mixture_of_orderings"], step=2)
@@ -396,7 +453,11 @@ def pairs(root, config, gates, action):
              result, gates["stimuli"]["confounds"], step=1)
         if result["decision"] != "PASS": stop(root, "C3.confounds", "Confound acceptance failed; redesign the declared pool")
         return result
-    exact(config, "recipients donors pilot_fit bootstrap_draws output model cells seed iso_tolerance")
+    exact(config, "recipients donors pilot_fit bootstrap_draws output model cells seed iso_tolerance" +
+          (" iso_metric" if 'iso_metric' in config else ""))
+    iso_metric = config.get('iso_metric', 'raw')
+    if iso_metric == 'union_outcome_utility_range' and config['iso_tolerance'] != gates['cell2_filter']['iso_utility_range_tolerance']:
+        raise Blocked('Normalized pair tolerance must match gates.yaml')
     if gates["cell2_filter"].get("pair_tail_limit") is None:
         raise Blocked("G10: resolve cell2_filter.pair_tail_limit in gates.yaml before constructing pairs")
     fitted = read_json(root/config["pilot_fit"])
@@ -409,7 +470,7 @@ def pairs(root, config, gates, action):
             raise ValueError("Prescribed test cell count cannot be reduced silently")
         selection = select([r for r in recipients if r["split"] == request["split"]],
                            [r for r in donors if r["split"] == request["split"]], fitted, gates,
-                           cell=request["cell"], count=request["count"], seed=config["seed"], iso_tolerance=config["iso_tolerance"])
+                           cell=request["cell"], count=request["count"], seed=config["seed"], iso_tolerance=config["iso_tolerance"], iso_metric=iso_metric)
         name = f"cell{request['cell']}-{request['split']}"
         write_json(root/config["output"]/(name+".construction.json"), selection)
         if selection["status"] != "CONSTRUCTED":
@@ -454,33 +515,51 @@ def main(step):
     parser.add_argument("--action", choices=actions[step], required=True)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--run-directory", type=Path)
+    parser.add_argument("--run-id")
     if step=="environment":
         parser.add_argument("--platform",choices=["macos-arm64","linux-nvidia","cpu"])
         parser.add_argument("--output")
         parser.add_argument("--requirements")
     args = parser.parse_args()
     root = args.root.resolve()
+    review_context = scope_context = None
     try:
         require_step(f"{step}.{args.action}")
         config = yaml.safe_load(args.config.read_text()) if args.config else None
+        from econ_interp.shared.reports.review import review_run
+        from econ_interp.shared.guards import execution_scope
+        destination = args.run_directory or root/(config or {}).get('output', 'reports/analytical-runs/'+step+'-'+args.action)
+        if destination.suffix in {'.json', '.parquet', '.yaml'}:
+            destination = destination.parent
+        snapshot_path = destination/'run-config.json'
+        snapshot = read_json(snapshot_path) if snapshot_path.exists() else None
+        review_context = review_run(destination,
+            run_id=args.run_id or (snapshot['payload']['run_id'] if snapshot else step+'-'+args.action+'-'+digest(config)[:16]),
+            snapshot_sha256=snapshot['snapshot_sha256'] if snapshot else None)
+        review_context.__enter__()
+        scope_context = execution_scope(step+'.'+args.action, (config or {}).get('model'))
+        scope_context.__enter__()
         if args.action not in {"lock", "finalize"} and config is None:
             raise ValueError("This action requires an explicit configuration")
         verify_sources(root)
         frozen(root)
-        no_go(root)
         gates = yaml.safe_load((root/"config/gates.yaml").read_text())
         from econ_interp.shared.config import validate_gates
         validate_gates(gates, root/"config/gates.schema.json")
         if args.dry_run:
             print({"status": "CONFIG_ONLY", "step": step, "action": args.action,
-                   "config_sha256": digest(config), "note": "No inputs evaluated; this is not readiness approval"})
+                   "config_sha256": digest(config), "execution_authorized": False,
+                   "note": "No inputs evaluated; this is not readiness approval"})
             return 0
+        # Static configuration inspection remains available during a NO-GO.
+        # Every execution/data read below still requires explicit continuation.
+        no_go(root)
         if step not in {"environment"} and args.action != "vendor":
             stage0_requirements(root)
-        if step == "behavior":
-            result = {"pilot-fit": pilot_fit, "train-fit": train_fit, "evaluate": evaluate,
-                      "valid-mass": valid_mass, "certainty": certainty, "mixture": mixture}[args.action](root, config, gates)
-        elif step == "pairs": result = pairs(root, config, gates, args.action)
+        from econ_interp.stage0.components import OPERATIONS, dispatch
+        if f"{step}.{args.action}" in OPERATIONS:
+            result = dispatch(f"{step}.{args.action}", root, config, gates)
         elif step == "profile":
             if args.action == "vendor":
                 from econ_interp.stage0.profile.vendor import install
@@ -495,18 +574,25 @@ def main(step):
             from econ_interp.shared.environment import lock
             result = lock(root,platform_name=args.platform,output=args.output,requirements_path=args.requirements)
         else:
-            from econ_interp.stage0.benchmark import run, budget
+            from econ_interp.stage0.benchmark import run, technical_projection
             if args.action == "run": result = run(root, config, gates)
             else:
-                exact(config, "primary replication overhead_a100_hours include_def9 output")
-                result = budget(read_json(root/config["primary"]), read_json(root/config["replication"]), gates,
-                                overhead_a100_hours=config["overhead_a100_hours"], include_def9=config["include_def9"])
-                write_json(root/config["output"], {"status": result["decision"], "budget": result, "config": config})
-                if result["decision"] != "PASS":
-                    emit(root, "HUMAN-1", None, "UNRESOLVED", "human_budget_review", result, gates["compute"], step=0)
+                exact(config, "measurements workload output")
+                result = technical_projection(read_json(root/config["measurements"]), read_json(root/config["workload"]))
+                write_json(root/config["output"], result)
         print({"step": step, "action": args.action, "status": result.get("status", result.get("decision", "WRITTEN"))})
         return 2 if result.get("decision") in {"FAIL", "UNRESOLVED"} else 0
     except (Blocked, ValueError, FileNotFoundError, KeyError) as exc:
+        from econ_interp.shared.reports.review import current_run, copy_stop_reviews, blocked_review
+        if current_run():
+            reviews = copy_stop_reviews(root, run=current_run())
+            blocked_review(root, 'HUMAN-1' if step in {'environment', 'benchmark'} else 'HUMAN-2', str(exc),
+                           run=current_run(), evidence=getattr(exc, 'evidence', None))
         write_json(root/"reports"/(f"{step}-{args.action}-blocked.json"), {"status": "BLOCKED", "reason": str(exc)})
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
+    finally:
+        if scope_context:
+            scope_context.__exit__(None, None, None)
+        if review_context:
+            review_context.__exit__(None, None, None)

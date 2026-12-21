@@ -1,0 +1,57 @@
+# Inference and CPU behavioral-analysis settings; no study activation capture.
+schema_version: 1
+kind: behavioral_inference
+runtime:
+  $file: config/runtime/h100.yaml
+run_template:
+  $file: config/experiment/stage0.yaml
+capture: 'off'
+model_weights: frozen
+autograd: false
+attention_implementation: eager
+generation: false
+conditions:
+- independent
+- joint
+phase_order:
+- pilot-inference
+- profile-inference
+- train-validation-inference
+split_access:
+  pilot-inference:
+  - pilot
+  profile-inference:
+  - profile
+  train-validation-inference:
+  - train
+  - validation
+parallel:
+  $file: config/runtime/system-defaults.yaml
+  $key: parallel
+behavior_fitting:
+  $file: config/scientific-spec.yaml
+  $key: behavior
+mixture:
+  $file: config/scientific-spec.yaml
+  $key: mixture
+synthetic_agents:
+  $file: config/scientific-spec.yaml
+  $key: synthetic_agents
+profiles:
+  $file: config/scientific-spec.yaml
+  $key: profile
+pairs:
+  $file: config/scientific-spec.yaml
+  $key: pairs
+joint_histories:
+  $file: config/scientific-spec.yaml
+  $key: joint
+power:
+  $file: config/scientific-spec.yaml
+  $key: power
+fit_specs:
+  $file: config/analysis/behavior-fit-specs.json
+profile_bindings:
+  $file: config/analysis/profile-bindings.json
+pilot_history:
+  $file: config/joint/pilot-inference.yaml
