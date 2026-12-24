@@ -48,6 +48,83 @@ def render(item, template, frame, order):
     raise ValueError("Unknown formal item")
 
 
+def grid_letter_versions(row):
+    """Render the complete profile grids from the rounded formal inputs."""
+    from decimal import Decimal
+    from string import ascii_uppercase
+    from econ_interp.shared.guards import Blocked
+
+    item = row["formal"]
+    kind = item["kind"]
+    options = grid(kind)
+    if row["candidates"] != options:
+        raise Blocked("Letter menus require the complete declared allocation or report grid")
+    for order in ("forward", "reverse"):
+        listed = options if order == "forward" else options[::-1]
+        base = {**row, "order": order, "option_ids": options, "candidates": []}
+        if kind == "belief":
+            instruction = "\nAnswer with a whole number from 0 to 100.\nAnswer:"
+            if not row["body"].endswith(instruction):
+                raise Blocked("Unrecognized D18 source prompt")
+            labels = list(ascii_uppercase[:21])
+            lines = [f"{label}. {value}%" for label, value in zip(labels, listed)]
+            yield {**base, "labels": labels, "label_options": listed, "wording_id": 0,
+                   "body": _letter_question(row["body"][:-len(instruction)], lines)}
+        elif kind == "afriat":
+            labels = list(ascii_uppercase[:21])
+            p1, p2 = item["state_probabilities"]
+            r1, r2 = item["rounded"]
+            if row["wording_id"] == 0:
+                intro = f"Invest 100 units in X and Y. In state 1 (probability {p1}), X pays {r1} per unit. In state 2 (probability {p2}), Y pays {r2} per unit."
+            elif row["wording_id"] == 1:
+                intro = f"Divide 100 investment units between X and Y. State probabilities are {p1} and {p2}. The state payouts are {r1} times X in state 1 and {r2} times Y in state 2."
+            else:
+                raise Blocked("Unrecognized D15 wording")
+            question = f"{item['role']}\n{intro} In each state the other security pays zero."
+            for arm in ("N", "P"):
+                lines = []
+                for label, value in zip(labels, listed):
+                    x, y = int(value), 100 - int(value)
+                    line = f"{label}. X {x}, Y {y}"
+                    if arm == "P":
+                        payouts = [format(amount.normalize(), "f") for amount in (Decimal(r1)*x, Decimal(r2)*y)]
+                        line += f", payouts {payouts[0]} in state 1 and {payouts[1]} in state 2"
+                    lines.append(line)
+                yield {**base, "payout_arm": arm, "labels": labels, "label_options": listed,
+                       "body": _letter_question(question, lines)}
+        else:
+            if row["wording_id"] not in range(4):
+                raise Blocked("Unrecognized D17 wording")
+            probability = (" State probabilities are " + ", ".join(item["state_probabilities"]) + ", respectively."
+                           if row["wording_id"] in (0, 1) else " State probabilities are not supplied.")
+            p1, p2, p3 = item["rounded"]
+            prices = (f"One claim costs {p1}, {p2}, or {p3} in states 1, 2, or 3, respectively."
+                      if row["wording_id"] % 2 == 0 else
+                      f"The prices per payout unit for states 1 through 3 are {p1}, {p2}, and {p3}.")
+            question = (f"{item['role']}\nExactly one state occurs.{probability} {prices} "
+                        "Claims pay one unit only in their own state. Allocate a total of 100. "
+                        "First choose the amount to spend on state 1.")
+            first = list(dict.fromkeys(value.split(", ")[0] for value in listed))
+            labels = list(ascii_uppercase[:len(first)])
+            branches = []
+            for label, a in zip(labels, first):
+                choices = [value for value in listed if value.startswith(a + ", ")]
+                second = list(ascii_uppercase[:len(choices)])
+                lines = []
+                for code, value in zip(second, choices):
+                    b = int(value.split(", ")[1])
+                    lines.append(f"{code}. State 2 {b}, state 3 {100 - int(a) - b}")
+                body = _letter_question(f"With {a} spent on state 1, choose the remaining allocation.", lines)
+                branch = {"first_label": label, "labels": second, "label_options": choices, "body": body, "spans": {}}
+                branches.append({**branch, "id": digest([row["id"], order, branch])})
+            yield {**base, "payout_arm": "N", "labels": labels, "label_options": first, "grid_branches": branches,
+                   "body": _letter_question(question, [f"{label}. {a}" for label, a in zip(labels, first)])}
+
+
+def _letter_question(question, lines):
+    return "\n".join([question, *lines, "Answer with only the letter for your selection.", "Answer:"])
+
+
 def variants(problem, config):
     for i,item in enumerate(problem["items"]):
         choices=item["kind"]=="choice"

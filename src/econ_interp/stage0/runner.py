@@ -22,20 +22,24 @@ def exact(config, names):
 
 
 def emit(root, gate_id, model, decision_value, branch, evidence, threshold, *, step, statistic=None, ci=None):
-    evidence_path = root/"reports"/(f"{model}." if model else "")/(gate_id+".evidence.json")
+    from econ_interp.shared.reports.review import current_run, write_review
+    context = current_run()
+    fixture = bool(context and context['fixture'])
+    reports_dir = (context['directory'] if fixture else root)/"reports"
+    evidence_path = reports_dir/(f"{model}." if model else "")/(gate_id+".evidence.json")
     write_json(evidence_path, evidence)
     report = GateReport(gate_id=gate_id, step=step, model=model, analysis="primary",
                         inputs_sha256=digest(evidence), statistic=statistic, ci95=ci,
                         threshold=threshold, permuted_p95=None, decision=decision_value,
-                        branch_taken=branch, timestamp=datetime.now(timezone.utc).isoformat(),
-                        git_commit=git_revision(root))
+                        branch_taken=branch, timestamp="fixture" if fixture else datetime.now(timezone.utc).isoformat(),
+                        git_commit="fixture" if fixture else git_revision(root))
     filename = (f"{model}." if model else "")+gate_id+".json"
-    write_json(root/"reports/gates"/filename, report.model_dump())
-    from econ_interp.shared.reports.review import current_run, write_review
+    gate_path = reports_dir/"gates"/filename
+    write_json(gate_path, report.model_dump())
     run = current_run() or {'directory': root/'reports'/'analytical-runs'/digest(evidence),
                             'run_id': 'legacy-analysis-'+digest(evidence), 'fixture': False}
     review = write_review(root, report.model_dump(), evidence, run=run,
-                         references=[str(evidence_path.relative_to(root)), 'reports/gates/'+filename])
+                         references=[str(evidence_path.relative_to(root)), str(gate_path.relative_to(root))])
     # Per-run immutable packet survives later replacement of the legacy index.
     if current_run() is not None:
         current_run().setdefault('gate_reviews', {})[gate_id] = review
@@ -55,7 +59,7 @@ def stop(root, gate, reason):
         _publish(context['directory']/"decisions"/("NOGO-"+gate+".yaml"), canonical(record)+b'\n')
     target = root/"decisions"/("NOGO-"+gate+".yaml")
     # Never replace historical stop/resolution evidence with a later attempt.
-    if not target.exists():
+    if not (context and context['fixture']) and not target.exists():
         _publish(target, canonical(record)+b'\n')
     raise Blocked(reason)
 
@@ -89,7 +93,12 @@ def valid_mass(root, config, gates):
         raise ValueError("Declare valid-label-mass aggregation")
     grouped = defaultdict(list)
     for row in rows:
-        if row["labels"]:
+        if "steps" in row["readout"]:
+            for i, step in enumerate(row["readout"]["steps"]):
+                stage = "conditional" if i else "first"
+                key = f"{row['template']}/{row['formal']['kind']}/{stage}"
+                grouped[key].append(step["valid_label_mass"])
+        elif row["labels"]:
             grouped[row["template"]].append(row["readout"]["valid_label_mass"])
     if not grouped:
         raise ValueError("No label readouts")
@@ -265,7 +274,7 @@ def certainty(root, config, gates):
 def profiles(root, config, gates):
     from econ_interp.stage0.behavior.data import join
     from econ_interp.stage0.profile.adapter import Scorer
-    from econ_interp.stage0.profile.datasets import index_distribution
+    from econ_interp.stage0.profile.datasets import index_distribution, option_a_distribution
     from econ_interp.stage0.profile.choice_indices import dominance, independence, weak_transitivity, regularity, sampled_index
     from econ_interp.stage0.profile.power import check
     from econ_interp.stage0.profile.vendor import verify
@@ -276,10 +285,33 @@ def profiles(root, config, gates):
         raise Blocked("Synthetic power evidence does not match the scorer/design")
     power = check(power_input, gates, equality_tolerance=config["equality_tolerance"])
     write_json(root/config["output"]/"profile_power.json", power)
-    if power["decision"] != "PASS":
-        emit(root, "profile.power", config["model"], "FAIL", "redesign_before_use", power, gates["profile"], step=2)
-        stop(root, "profile.power", "Design-specific scorer power check failed")
+
+    split_power = power_input.get("schema_version") == 3
+    if split_power:
+        from econ_interp.shared.response_protocol import GRID_PROTOCOL
+        from econ_interp.stage0.profile.datasets import profile_groups, grouped_design_hashes
+        from econ_interp.stage0.profile.power import family_admission
+        if power_input.get("fixture") is not False:
+            raise Blocked("Fixture acceptance cannot authorize model profile scoring")
+        policy = yaml.safe_load((root/"config/scientific-spec.yaml").read_text())
+        if power_input["policy_sha256"] != digest(policy) or config["seu_forms"] != policy["profile"]["seu_forms"]:
+            raise Blocked("Synthetic policy or SEU form binding changed")
+        admission = family_admission(power)
+        if not admission["afriat"]:
+            raise Blocked("Afriat acceptance is required before scoring coherence")
+    else:
+        admission = {"afriat": True, "seu": True, "belief": True}
+        if power["decision"] != "PASS":
+            raise Blocked("Historical synthetic evidence did not pass")
     rows = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory)]
+    if split_power:
+        grouped = profile_groups(rows, config["seu_forms"])
+        expected = {tuple(item["dataset"]): item["rows_sha256"] for item in power_input["datasets"]}
+        if grouped_design_hashes(grouped) != expected or any(
+                r.get("response_protocol") != GRID_PROTOCOL for items in grouped.values() for r in items):
+            raise Blocked("Synthetic acceptance does not bind the exact scored grid designs")
+    elif any(r.get("response_protocol") == "empty_assistant_grid_letters_v2" for r in rows):
+        raise Blocked("Grid scoring requires split instrument acceptance")
     if power_input.get('schema_version') == 2:
         from econ_interp.stage0.profile.synthetic import groups, design_rows
         actual = {key: digest(design_rows(items)) for key, items in groups(rows).items()}
@@ -301,30 +333,86 @@ def profiles(root, config, gates):
     for row in rows:
         formal = row["formal"]
         kind = formal["kind"]
-        if kind in {"afriat", "seu", "belief"}:
+        if not split_power and kind in {"afriat", "seu", "belief"}:
             dataset = formal.get("dataset_id", formal.get("batch_id"))
             form = config["seu_forms"][str(row["wording_id"])] if kind == "seu" else "combined"
             groups[(kind, dataset, form)].append(row)
         elif kind == "choice":
             choices[(row["family"], row["matched_set_id"], row["template"], row["frame"], row["order"])].append(row)
+    if split_power:
+        for (kind, dataset, role, arm, form), items in grouped.items():
+            if kind in {"afriat", "seu"}:
+                form = arm + ":" + form
+            group = (kind, dataset, form)
+            if group in groups:
+                raise Blocked("Profile identifiers require distinct fixed-role datasets")
+            groups[group] = items
     results = []
     for group, items in sorted(groups.items()):
         kind, dataset, form = group
+        if not admission[kind]:
+            continue
         metrics = {"afriat": ["ccei", "garp", "mpi"], "seu": ["seu"], "belief": ["dutch_book"]}[kind]
-        if kind == "seu" and form == "stated": metrics = metrics + ["objective_eu"]
+        if split_power and kind == "afriat":
+            metrics += ["continuous_garp"]
+        if kind == "seu" and form in {"stated", "N:stated"}: metrics = metrics + ["objective_eu"]
+        if split_power and kind == "seu":
+            metrics += ["menu_seu", "objective_dominance", "menu_objective_eu"] if form == "N:stated" else ["menu_seu", "seu_dominance"]
+        if split_power and kind == "belief":
+            metrics += ["dutch_book_interval"]
         for metric in metrics:
             identifier = ":".join([kind, dataset, form, metric])
             seed = int(digest([config["seed"], identifier])[:16], 16)
             try:
-                value = index_distribution(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
+                measure = option_a_distribution if split_power else index_distribution
+                value = measure(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
             except RuntimeError as exc:
-                if metric != 'mpi' or not str(exc).startswith('MPI '):
+                mpi_exhausted = metric == 'mpi' and str(exc).startswith('MPI ')
+                if not mpi_exhausted and not (split_power and kind in {"seu", "belief"}):
                     raise
-                results.append({'id': identifier, 'metric': metric, 'analysis': 'exploratory',
+                results.append({'id': identifier, 'metric': metric,
+                                'analysis': 'exploratory' if mpi_exhausted or kind == "belief" else "primary",
                                 'status': 'INCOMPLETE', 'reason': str(exc), 'seed': seed,
                                 'row_ids': [r['id'] for r in items]})
                 continue
             results.append({"id": identifier, "analysis": "exploratory" if kind == "belief" or metric == "mpi" else "primary", **value})
+    if split_power:
+        arm_p = {r["id"].replace(":P:", ":N:"): r for r in results if r.get("metric") == "ccei" and ":P:" in r["id"]}
+        arithmetic = [{"id": r["id"], "arm_N": r["modal"], "arm_P": arm_p[r["id"]]["modal"],
+                       "p_minus_n": arm_p[r["id"]]["modal"]-r["modal"]}
+                      for r in results if r["id"] in arm_p]
+        if arithmetic:
+            results.append({"id": "afriat_payout_display", "analysis": "primary", "comparisons": arithmetic})
+        from econ_interp.stage0.profile.budget_fits import fit_budget_utilities
+        by_instrument = defaultdict(list)
+        for (kind, dataset, role, arm, form), items in grouped.items():
+            if kind in {"afriat", "seu"} and admission[kind]:
+                by_instrument[(kind, role, arm, form)].extend(items)
+        for instrument, items in sorted(by_instrument.items()):
+            fits = fit_budget_utilities(items, policy["profile"]["budget_utility_fits"],
+                                        seed=int(digest([config["seed"], instrument])[:16], 16),
+                                        stated=instrument[-1] != "omitted")
+            results.append({"id": "budget-fit-exploratory-" + digest(instrument),
+                            "analysis": "exploratory", "instrument": list(instrument), "fits": fits})
+    ce_reports = []
+    if split_power:
+        from econ_interp.stage0.profile.ce import compare as compare_ce, summary as ce_summary
+        from econ_interp.stage0.profile.choice_indices import probabilities as role_probabilities
+        valued = {row["problem_id"]: {} for row in rows if row["family"] == "preference_reversal"}
+        for row in rows:
+            if row["family"] == "preference_reversal" and row["formal"]["kind"] == "ce":
+                valued[row["problem_id"]][row["item_index"]] = row["readout"]
+        for group, items in sorted(choices.items()):
+            if group[0] == "preference_reversal":
+                choice, = items
+                a, b = valued[choice["problem_id"]][1], valued[choice["problem_id"]][2]
+                p = role_probabilities(choice)
+                report = compare_ce(a, b, "a" if p["a"] > p["b"] else "b" if p["b"] > p["a"] else None)
+                ce_reports.append({"id": ":".join(group), "analysis": "primary", **report})
+        if ce_reports:
+            results.extend(ce_reports)
+            results.append({"id": "ce_rule_sensitivity", "analysis": "primary",
+                            "summary": ce_summary(ce_reports, gates["transfer"]["ce_choice_order_agreement_min"])})
     for group, items in sorted(choices.items()):
         family = group[0]
         if family == "dominance": value = dominance(items[0])
@@ -344,7 +432,7 @@ def profiles(root, config, gates):
     passed = coherent["modal"] >= gates["profile"]["coherence_precondition"]["ccei_min"] and coherent["modal"] > coherent["random_p95"]
     emit(root, "C2.coherence", config["model"], "PASS" if passed else "FAIL", "coherent" if passed else "descriptive_fit", coherent,
          gates["profile"]["coherence_precondition"], step=2, statistic=float(coherent["modal"]))
-    return {"status": "PROFILE_WRITTEN", "coherent": passed, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
+    return {"status": "PROFILE_WRITTEN", "coherent": passed, "accepted_instruments": admission, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
 
 
 def mixture(root, config, gates):
@@ -508,15 +596,16 @@ def power(root, config, gates):
 def main(step):
     parser = argparse.ArgumentParser(description="Explicit Stage 0 analysis/assembly; no automatic next stage")
     parser.add_argument("--root", type=Path, default=package_root())
-    actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture"],
-               "profile": ["evaluate", "vendor"], "pairs": ["split", "build", "certainty-build", "confounds"],
-               "benchmark": ["run", "budget"], "freeze": ["power", "prepare", "finalize"],
+    actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture", "build-cluster-manifest"],
+               "profile": ["evaluate", "vendor", "synthetic"], "pairs": ["split", "build", "certainty-build", "confounds"],
+               "benchmark": ["run", "smoke", "budget"], "freeze": ["power", "prepare", "finalize"],
                "environment": ["lock"]}
     parser.add_argument("--action", choices=actions[step], required=True)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--run-directory", type=Path)
     parser.add_argument("--run-id")
+    parser.add_argument("--fixture", action="store_true", help="Use a verified fixture manifest and isolated reports")
     if step=="environment":
         parser.add_argument("--platform",choices=["macos-arm64","linux-nvidia","cpu"])
         parser.add_argument("--output")
@@ -532,11 +621,16 @@ def main(step):
         destination = args.run_directory or root/(config or {}).get('output', 'reports/analytical-runs/'+step+'-'+args.action)
         if destination.suffix in {'.json', '.parquet', '.yaml'}:
             destination = destination.parent
+        if args.fixture and (step, args.action) not in {("behavior", "build-cluster-manifest"), ("profile", "synthetic")}:
+            raise Blocked("Fixture mode is available only for the manifest-verified local commands")
+        destination = destination.resolve()
+        if args.fixture and not destination.is_relative_to(root/"reports/fixtures"):
+            raise Blocked("Fixture CLI reports must be under reports/fixtures")
         snapshot_path = destination/'run-config.json'
         snapshot = read_json(snapshot_path) if snapshot_path.exists() else None
         review_context = review_run(destination,
             run_id=args.run_id or (snapshot['payload']['run_id'] if snapshot else step+'-'+args.action+'-'+digest(config)[:16]),
-            snapshot_sha256=snapshot['snapshot_sha256'] if snapshot else None)
+            snapshot_sha256=snapshot['snapshot_sha256'] if snapshot else None, fixture=args.fixture)
         review_context.__enter__()
         scope_context = execution_scope(step+'.'+args.action, (config or {}).get('model'))
         scope_context.__enter__()
@@ -554,9 +648,10 @@ def main(step):
             return 0
         # Static configuration inspection remains available during a NO-GO.
         # Every execution/data read below still requires explicit continuation.
-        no_go(root)
-        if step not in {"environment"} and args.action != "vendor":
-            stage0_requirements(root)
+        if not args.fixture:
+            no_go(root)
+            if step not in {"environment"} and args.action not in {"vendor", "smoke"}:
+                stage0_requirements(root)
         from econ_interp.stage0.components import OPERATIONS, dispatch
         if f"{step}.{args.action}" in OPERATIONS:
             result = dispatch(f"{step}.{args.action}", root, config, gates)
@@ -576,6 +671,9 @@ def main(step):
         else:
             from econ_interp.stage0.benchmark import run, technical_projection
             if args.action == "run": result = run(root, config, gates)
+            elif args.action == "smoke":
+                from econ_interp.stage0.benchmark import fixture_smoke
+                result = fixture_smoke(root, config)
             else:
                 exact(config, "measurements workload output")
                 result = technical_projection(read_json(root/config["measurements"]), read_json(root/config["workload"]))
@@ -588,7 +686,8 @@ def main(step):
             reviews = copy_stop_reviews(root, run=current_run())
             blocked_review(root, 'HUMAN-1' if step in {'environment', 'benchmark'} else 'HUMAN-2', str(exc),
                            run=current_run(), evidence=getattr(exc, 'evidence', None))
-        write_json(root/"reports"/(f"{step}-{args.action}-blocked.json"), {"status": "BLOCKED", "reason": str(exc)})
+        if not args.fixture:
+            write_json(root/"reports"/(f"{step}-{args.action}-blocked.json"), {"status": "BLOCKED", "reason": str(exc)})
         print(f"BLOCKED: {exc}", file=sys.stderr)
         return 2
     finally:

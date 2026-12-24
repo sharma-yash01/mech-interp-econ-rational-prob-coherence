@@ -136,6 +136,31 @@ def measurements(gate, evidence, report, gates):
         add('Power at the prespecified zero-shift acceptance scenario', 'e.results.0.power', 'ge', 'power.target')
         # All scenario metrics remain in evidence; nonzero-shift rows are
         # sensitivity reports, not newly invented acceptance gates.
+    elif gate == 'profile.power.seu':
+        criteria = gates['profile']['option_a']
+        for name, row in evidence['checks'].get('rates', {}).items():
+            kind = row['kind']
+            if row['accepted'] is None:
+                continue
+            threshold = {'eu': 'eu_accept_min', 'state_varying': 'state_varying_reject_min',
+                         'random': 'random_reject_min'}[kind]
+            rate = 'accept' if kind == 'eu' else 'reject'
+            checks.append(criterion(f'{name} {rate} share', row['rates'][rate], 'ge',
+                                    criteria[threshold], 'profile.option_a.'+threshold))
+            checks.append(criterion(f'{name} unresolved share', row['rates']['unresolved'], 'le',
+                                    criteria['unresolved_max'], 'profile.option_a.unresolved_max'))
+        for name, row in evidence['checks'].get('dominance', {}).items():
+            checks.append(criterion(f'{name} random dominance CI lower', row['ci95'][0], 'gt',
+                                    criteria['dominance_random_ci_lower_gt'], 'profile.option_a.dominance_random_ci_lower_gt'))
+            checks.append(criterion(f'{name} no EU dominance flags', int(row['eu']), 'eq', 1, None))
+    elif gate.startswith('profile.power.'):
+        for name, values in evidence['checks'].items():
+            for key, observed in values.items():
+                if type(observed) is bool:
+                    checks.append(criterion(f'{name} {key}', int(observed), 'eq', 1, None))
+                elif key == 'random_fail_share':
+                    checks.append(criterion(f'{name} random GARP failure share', observed, 'ge',
+                                            gates['profile']['garp_power_random_fail_min'], 'profile.garp_power_random_fail_min'))
     elif gate == 'profile.power':
         checks.extend(_profile_checks(evidence.get('synthetic_evidence', evidence), gates, evidence.get('equality_tolerance')))
     elif gate == 'C1.winner':

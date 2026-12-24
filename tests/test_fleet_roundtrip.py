@@ -20,9 +20,9 @@ from econ_interp.shared.sweep import Sweep
 from econ_interp.shared.fleet import plan,worker
 from econ_interp.shared.fleet_cli import initialize
 from econ_interp.shared.io import source_hash
-from econ_interp.shared.io import digest,write_json
+from econ_interp.shared.io import digest, file_hash, read_json, write_json
 from econ_interp.stage0.stimuli.subset import select_units
-from econ_interp.shared.response_protocol import PROTOCOL
+from econ_interp.shared.response_protocol import GRID_PROTOCOL
 
 
 class FleetRoundtrip(unittest.TestCase):
@@ -37,7 +37,8 @@ class FleetRoundtrip(unittest.TestCase):
         origin=Path(__file__).resolve().parents[1]
         records=[{'id':f'p{p}-{i}','problem_id':f'p{p}','ledger_id':f'l{p}','split':'pilot','analysis':'primary',
             'family':'gain','body':f'Question {p} item {i}\nAnswer:','spans':{},'labels':['A','B'],'candidates':[],
-            'response_protocol':PROTOCOL} for p in range(16) for i in range(2)]
+            'response_protocol': GRID_PROTOCOL, 'template': 'choice-fixture',
+            'formal': {'kind': 'choice'}} for p in range(16) for i in range(2)]
         def inputs(root,run):
             selected=[r for r in records if run.shard is None or r['problem_id'] in run.shard['problem_ids']]
             _,selection=select_units(selected)
@@ -74,6 +75,16 @@ class FleetRoundtrip(unittest.TestCase):
                     if task['kind']=='reduce':
                         from econ_interp.shared.sweep import JointPolicy
                         multiplier=len(load(root/task['payload']['joint_policy'],JointPolicy).sequence_orders) if task['payload']['run']['context_mode']=='joint' else 1
-                        self.assertEqual(ledger.result(task['id'])['report']['prompt_count'],len(records)*multiplier)
+                        reduced = ledger.result(task['id'])
+                        report = reduced['report']
+                        self.assertEqual(report['prompt_count'], len(records)*multiplier)
+                        summary = report['response_format_summary']
+                        mass = summary['valid_mass_by_template']['choice-fixture/choice/first']
+                        self.assertEqual(mass['count'], report['prompt_count'])
+                        self.assertEqual(mass['threshold'], .95)
+                        reference = report['response_format_summary_file']
+                        summary_path = root/reduced['run']['output_path']/reference['path']
+                        self.assertEqual(file_hash(summary_path), reference['sha256'])
+                        self.assertEqual(read_json(summary_path), summary)
                 self.assertEqual(initialize(root,value).status()['status'],'PHASE_COMPLETE')
         finally:torch.set_num_threads(previous)

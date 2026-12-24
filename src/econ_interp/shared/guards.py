@@ -42,7 +42,7 @@ def no_go(root):
             independent = {'behavior.pilot-fit', 'behavior.train-fit', 'behavior.evaluate',
                            'behavior.valid-mass', 'behavior.certainty', 'behavior.mixture',
                            'pairs.split', 'pairs.build', 'pairs.certainty-build', 'pairs.confounds',
-                           'freeze.power', 'benchmark.run', 'benchmark.budget',
+                           'freeze.power', 'benchmark.run', 'benchmark.budget', 'benchmark.smoke', 'environment.lock',
                            'pilot-inference', 'train-validation-inference'}
             if (scope and scope[0] in independent and record.get('gate_id') == 'profile.power'
                     and set(record.get('affected', [])) == {'profile_scoring', 'coherence_prerequisite', 'cohort_freeze'}):

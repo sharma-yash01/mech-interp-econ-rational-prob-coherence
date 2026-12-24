@@ -9,6 +9,7 @@ enabled_steps:
   collect.profile-inference: true
   collect.train-validation-inference: true
   behavior.pilot-fit: true
+  behavior.build-cluster-manifest: true
   behavior.train-fit: true
   behavior.evaluate: true
   behavior.valid-mass: true
@@ -16,11 +17,13 @@ enabled_steps:
   behavior.mixture: true
   profile.vendor: true
   profile.evaluate: true
+  profile.synthetic: true
   pairs.split: true
   pairs.build: true
   pairs.certainty-build: true
   pairs.confounds: true
   benchmark.run: true
+  benchmark.smoke: true
   benchmark.budget: true
   freeze.power: true
   freeze.prepare: true
@@ -44,7 +47,8 @@ parallel:
 fleet:
   gpus: null
   maximum_gpus: 8
-  groups_per_shard: null
+  groups_per_shard: 8
+  elastic_batch_bytes: 8589934592
   shards_per_gpu: 4
   coordinator_workers: 2
   maximum_pending_finalizations: 2

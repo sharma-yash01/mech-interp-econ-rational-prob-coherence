@@ -8,7 +8,7 @@ Default: verify environment, inputs, and exact-production model preflight.
 --inputs-only: no CUDA or model forwards; suitable for local preparation.
 --environment-only: verify installed lock/CUDA only; does not certify a phase.
 Environment: Y1_ROOT, Y1_PYTHON (default .venv/bin/python), Y1_SWEEP_CONFIG, Y1_CAPTURE.
-Capture MODE: components (default), residual, off; CLI overrides Y1_CAPTURE.
+Capture MODE: off (Job 1 default), components, residual; CLI overrides Y1_CAPTURE.
 Fresh joint jobs are explicitly deferred until independent baselines complete.
 USAGE
     if [[ $# == 0 ]]; then exit 2; fi
@@ -59,7 +59,10 @@ if any(d.metadata['Name'].lower().replace('_', '-') == 'vllm' for d in metadata.
     raise SystemExit('vLLM must not share the collection environment')
 for name,version in PARALLEL_DEPENDENCIES.items():
     if metadata.version(name)!=version:raise SystemExit(f'Parallel dependency differs from config.py: {name}')
-for path in (Path('requirements/linux-nvidia.in'), Path('requirements/linux-nvidia.lock')):
+import torch
+is_b300 = torch.cuda.is_available() and torch.cuda.get_device_capability(0) == (10, 3)
+direct = Path('requirements/linux-b300.in' if is_b300 else 'requirements/linux-nvidia.in')
+for path in (direct, Path('requirements/linux-nvidia.lock')):
     pins = [line.strip() for line in path.read_text().splitlines()
             if line.strip() and not line.lstrip().startswith('#')]
     if not pins:
@@ -75,10 +78,14 @@ print(report)
 PY
 fi
 if [[ "$mode" == --environment-only ]]; then exit 0; fi
-"$py" scripts/run_sweep.py check --config "$config" --phase "$phase" \
+if [[ "$mode" == --inputs-only ]]; then
+    exec "$py" scripts/run_sweep.py check --config "$config" --phase "$phase" \
+        ${capture_args[@]+"${capture_args[@]}"} ${storage_args[@]+"${storage_args[@]}"} \
+        --output "reports/readiness/sweep-$phase-inputs.json"
+fi
+"$py" scripts/run_sweep.py check --config "$config" --phase "$phase" --target --apparatus-only \
     ${capture_args[@]+"${capture_args[@]}"} ${storage_args[@]+"${storage_args[@]}"} \
-    --output "reports/readiness/sweep-$phase-inputs.json"
-if [[ "$mode" == --inputs-only ]]; then exit 0; fi
+    --output "reports/readiness/sweep-$phase-apparatus-inputs.json"
 exec "$py" -u scripts/run_interruptible.py scripts/run_sweep.py preflight \
     --config "$config" --phase "$phase" ${capture_args[@]+"${capture_args[@]}"} ${storage_args[@]+"${storage_args[@]}"} --output "reports/readiness/h100-$phase-preflight.json"
 

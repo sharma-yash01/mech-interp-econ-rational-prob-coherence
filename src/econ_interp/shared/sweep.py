@@ -126,7 +126,7 @@ def jobs(root, sweep, phase=None):
     return result
 
 
-def inspect(root, sweep, phase=None, *, target=False):
+def inspect(root, sweep, phase=None, *, target=False, apparatus_only=False):
     """All failures are collected before any model is loaded. No fabricated GPU acceptance."""
     root = Path(root).resolve()
     gaps, checks = [], []
@@ -161,6 +161,18 @@ def inspect(root, sweep, phase=None, *, target=False):
     for p in sweep.phases:
         if phase is None or p.name == phase:
             check('joint_policy:'+p.name, lambda p=p: load(inside(root, p.joint_policy), JointPolicy))
+    from econ_interp.shared.response_protocol import GRID_PROTOCOL, authorize_grid
+
+    # Adoption is independent of the host lock and can be checked on the authoring checkout.
+    grid_directories = {j['run'].stimuli_path for j in expanded if j['run'].response_protocol == GRID_PROTOCOL}
+    for directory in sorted(grid_directories):
+        check('grid_adoption:'+directory,
+              lambda directory=directory: authorize_grid(root, file_hash(inside(root, directory)/'design_manifest.json')))
+    if grid_directories and not apparatus_only:
+        from econ_mechanistic.shared.policy import validate_transition
+
+        check('HUMAN-1', lambda: validate_transition(
+            root, read_json(root/'decisions/HUMAN-1.json'), gate='HUMAN-1', model=None))
     # Construction artifacts are common across models; check integrity without weights.
     for directory in sorted({j['run'].stimuli_path for j in expanded}):
         def construction(directory=directory):
@@ -190,7 +202,8 @@ def inspect(root, sweep, phase=None, *, target=False):
             for j in expanded:
                 if j['condition'] == 'independent':
                     check('eligible_inputs:'+j['model']+':'+j['phase'], lambda j=j: inputs(root, j['run']))
-    return {'schema_version': 1, 'status': 'BLOCKED' if gaps else 'COLLECTION_INPUTS_VERIFIED',
+    verified_status = 'APPARATUS_INPUTS_VERIFIED' if apparatus_only else 'COLLECTION_INPUTS_VERIFIED'
+    return {'schema_version': 1, 'status': 'BLOCKED' if gaps else verified_status,
             'capture': sweep.capture, 'recording': capture_recording(sweep.capture),
             'storage': sweep.storage.resolved() if sweep.storage else None,
             'output_root': str(output_root(sweep)),
@@ -228,10 +241,10 @@ def preflight(root, sweep, phase):
     if sweep.storage is not None and sweep.storage.remote:
         from econ_interp.shared.storage import destination
         destination(sweep.storage).check_private()
-    report = inspect(root, sweep, phase, target=True)
-    write_json(root/'reports/readiness'/('sweep-'+phase+'.json'), report)
+    report = inspect(root, sweep, phase, target=True, apparatus_only=True)
+    write_json(root/'reports/readiness'/('sweep-'+phase+'-apparatus-inputs.json'), report)
     if report['gaps']:
-        raise Blocked('Sweep has unresolved prerequisites; see reports/readiness/sweep-'+phase+'.json')
+        raise Blocked('Sweep has unresolved apparatus inputs; see reports/readiness/sweep-'+phase+'-apparatus-inputs.json')
     checked, deferred = [], []
     for job in jobs(root, sweep, phase):
         run = job['run']

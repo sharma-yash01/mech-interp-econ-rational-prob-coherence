@@ -12,7 +12,7 @@ host_ram_bytes: null
 output_root: null
 storage_policy:
   schema_version: 1
-  backend: null
+  backend: local
   representation: exact_chunks_v1
   chunk_tokens: null
   max_object_bytes: null

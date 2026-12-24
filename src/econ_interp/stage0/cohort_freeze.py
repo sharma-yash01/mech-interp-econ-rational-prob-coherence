@@ -39,14 +39,16 @@ def prepare(root, config):
     human1 = read_json(safe_path(root, config['human1']))
     validate_transition(root, human1, gate='HUMAN-1', model=None)
     reports = [read_json(safe_path(root, p)) for p in config['gate_reports']]
-    acceptance = [r for r in reports if r['gate_id'] == 'profile.power' and r['model'] is None]
-    if len(acceptance) != 1 or acceptance[0]['decision'] != 'PASS':
-        raise Blocked('Complete design-specific synthetic acceptance required')
+    from econ_interp.stage0.profile.power import require_afriat
+    require_afriat(reports, policy, [read_json(safe_path(root, p)) for p in config['inputs'] if p.endswith('.json')],
+                   snapshot['payload']['configuration']['common']['gates'])
     losses = read_json(safe_path(root, config['validation_losses']))
     selection = cohort([r for r in reports if r['model'] is not None], policy, losses)
     lock = read_json(safe_path(root, config['environment_lock']))
-    if lock.get('status') != 'RESOLVED' or lock.get('requirements_sha256') != file_hash(safe_path(root, 'requirements.lock')):
-        raise Blocked('Resolved environment evidence must match requirements.lock')
+    run_template = snapshot['payload']['configuration'].get('inference', {}).get('run_template', {})
+    dependency_lock = run_template.get('dependency_lock_path', 'requirements.lock')
+    if lock.get('status') != 'RESOLVED' or lock.get('requirements_sha256') != file_hash(safe_path(root, dependency_lock)):
+        raise Blocked('Resolved environment evidence must match the sealed dependency lock')
     names = set(config['inputs'] + config['gate_reports'])
     names.update(config[k] for k in ('run_snapshot', 'validation_losses', 'human1', 'environment_lock', 'prereg_text'))
     model_selections = {}

@@ -72,6 +72,15 @@
       "above_random_percentile": "number"
     },
     "garp_power_random_fail_min": "number",
+    "option_a": {
+      "eu_accept_min": "number",
+      "state_varying_reject_min": "number",
+      "random_reject_min": "number",
+      "unresolved_max": "number",
+      "dominance_eu_flags_max": "number",
+      "dominance_random_ci_lower_gt": "number",
+      "dominance_ci_level": "number"
+    },
     "afriat": {
       "budgets": "number",
       "states": "number",

@@ -13,26 +13,29 @@ import time
 from contextlib import nullcontext
 
 from econ_interp.shared.config import load, ModelConfig, require_step, stage0_requirements
-from econ_interp.shared.guards import Blocked, eligible, frozen, verify_sources, no_go
+from econ_interp.shared.guards import Blocked, eligible, execution_scope, frozen, verify_sources, no_go
 from econ_interp.shared.io import (RecordStore, canonical, digest, file_hash, git_revision, read_json,
                    source_hash, write_json, write_parquet)
-from econ_interp.shared.models.adapters import load_model, load_tokenizer, tokenize, validate_labels
+from econ_interp.shared.models.adapters import load_model, load_tokenizer, validate_labels
 from econ_interp.shared.readout.choice import batch_score
 from econ_interp.shared.readout.teacher_forced import encode_candidates, score
 from econ_interp.shared.runtime import inspect_runtime, synchronize, reset_peak, memory, require_headroom
 from econ_interp.stage0.stimuli.subset import select_units
-from econ_interp.shared.response_protocol import PROTOCOL, apply_protocol, validate_ce_tokens, annotate_ce_readout
+from econ_interp.shared.response_protocol import ASSISTANT_PROTOCOLS, GRID_PROTOCOL, apply_protocol, annotate_ce_readout
+from econ_interp.shared.readout.grid import is_grid, maximum_length, prepare, score_batch as score_grids
 
 
 def inputs(root, run):
     root=Path(root)
-    no_go(root)
+    with execution_scope(run.phase):
+        no_go(root)
     frozen(root)
     verify_sources(root)
     model=load(root/run.model_config_path,ModelConfig)
     directory=(root/run.stimuli_path).resolve()
     manifest=read_json(directory/"design_manifest.json")
-    permitted={"study"} if run.purpose=="study" else {"study","exploratory"}
+    fixture = manifest["purpose"] == "fixture" and run.purpose == "exploratory" and run.response_protocol == GRID_PROTOCOL
+    permitted={"study"} if run.purpose=="study" else {"study","exploratory","fixture"} if fixture else {"study","exploratory"}
     if manifest["purpose"] not in permitted:
         raise Blocked("Fixture/unaccepted design cannot enter this collection condition")
     for name,h in manifest["files"].items():
@@ -42,11 +45,16 @@ def inputs(root, run):
     if manifest["purpose"]=="study":
         if "construction_acceptance.json" not in manifest["files"] or read_json(directory/"construction_acceptance.json")["status"]!="PASS":
             raise Blocked("Study construction acceptance is missing")
-    elif "exploratory_construction.json" not in manifest["files"]:
+    elif not fixture and "exploratory_construction.json" not in manifest["files"]:
         raise Blocked("Exploratory design requires its construction record")
     if not set(manifest["prompt_files"])<=manifest["files"].keys():
         raise Blocked("Unhashed prompt files")
     records=[r for name in manifest["prompt_files"] for r in read_json(directory/name)]
+    if fixture:
+        fixture_split = {"pilot-inference": "pilot", "profile-inference": "profile"}.get(run.phase)
+        if fixture_split is None or any(r["split"] != "fixture" for r in records):
+            raise Blocked("Grid collection fixtures require an isolated fixture split")
+        records = [{**r, "split": fixture_split, "analysis": "exploratory"} for r in records]
     # Check dependency units before phase filtering; a history/matched set may
     # never conceal a cross-split dependency behind the selected phase.
     select_units(records)
@@ -64,7 +72,9 @@ def inputs(root, run):
         selected=[r for r in selected if split["assignments"][r["problem_id"]] in {"train","validation"}]
     records=list(eligible(selected,run.phase,split_path))
     records,selection=select_units(records,run.subset_count,run.subset_seed)
-    records,selection,protocol=apply_protocol(root,run,model,records,selection)
+    manifest_sha = file_hash(directory/"design_manifest.json")
+    records,selection,protocol=apply_protocol(root,run,model,records,selection,
+                                               design_sha256=manifest_sha, fixture_sha256=manifest_sha if fixture else None)
     if run.shard is not None:
         wanted = set(run.shard['problem_ids'])
         if not wanted <= {r['problem_id'] for r in records}:
@@ -101,6 +111,8 @@ def authorize(root, model, run):
 
 def implementation_blockers(run):
     blockers=[]
+    if run.response_protocol == GRID_PROTOCOL and run.capture != "off":
+        blockers.append("Job 1 letter grids require capture off")
     if run.context_mode=="joint" and not run.sequence_manifest:
         blockers.append("Joint collection requires a sequence manifest")
     if "experts" in run.recording.components:
@@ -120,6 +132,19 @@ def implementation_blockers(run):
 
 def assert_readout_close(expected, actual, run):
     import torch
+    if "steps" in expected:
+        if len(expected["steps"]) != len(actual["steps"]):
+            raise ValueError("Apparatus comparison changed the grid steps")
+        for a, b in zip(expected["steps"], actual["steps"]):
+            for key in ("prompt_id", "labels", "label_options"):
+                if a[key] != b[key]:
+                    raise ValueError("Apparatus comparison changed a grid mapping")
+            assert_readout_close(a, b, run)
+        torch.testing.assert_close(torch.tensor(expected["probabilities"]), torch.tensor(actual["probabilities"]),
+                                   atol=run.readout_atol, rtol=run.readout_rtol)
+        if expected["probabilities"].index(max(expected["probabilities"])) != actual["probabilities"].index(max(actual["probabilities"])):
+            raise ValueError("Apparatus comparison changed the selected grid response")
+        return
     keys=("label_logits","conditional_probabilities","valid_label_mass") if "label_logits" in expected else ("summed_log_probabilities","probabilities")
     for key in keys:
         torch.testing.assert_close(torch.tensor(expected[key],dtype=torch.float64),
@@ -133,13 +158,17 @@ def assert_readout_close(expected, actual, run):
 
 def selected_response(result, record):
     probabilities=result.get("conditional_probabilities",result.get("probabilities"))
-    values=result.get("label_logits",result.get("summed_log_probabilities"))
-    tied=[i for i,x in enumerate(values) if x==max(values)]
-    answers=record["labels"] or record["candidates"]
+    option_ids = result.get("option_ids")
+    values = probabilities if option_ids else result.get("label_logits", result.get("summed_log_probabilities"))
+    tied = [i for i, x in enumerate(values) if x == max(values)]
+    answers = option_ids or record["labels"] or record["candidates"]
     order=sorted(values,reverse=True)
     response={"answer":answers[tied[0]],"index":tied[0],"tied_indices":tied,
             "tie_rule":"first_in_declared_menu","score_gap":order[0]-order[1],
             "answer_probability":probabilities[tied[0]],"unique_highest_score":len(tied)==1}
+    if option_ids and "letter_answers" in result:
+        response["history_answer"] = result["letter_answers"][tied[0]]
+        response["tie_rule"] = "first_in_frozen_grid"
     if record.get("ce_amount_mapping"):
         response["amount_dollars"]=record["ce_amount_mapping"][tied[0]]["amount_dollars"]
         response["tied_amounts_dollars"]=[record["ce_amount_mapping"][i]["amount_dollars"] for i in tied]
@@ -210,17 +239,12 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
     try:
         tokenizer=load_tokenizer(config)
         validate_labels(tokenizer,config)
-        encodings=[tokenize(tokenizer,r,config,assistant_prefill=None) if r.get("response_protocol")==PROTOCOL
-                   else tokenize(tokenizer,r,config) for r in records]
-        candidates=[encode_candidates(tokenizer,e["text"],r["candidates"],config.leading_space) if r["candidates"] else []
-                    for r,e in zip(records,encodings)]
+        encodings, candidates = map(list, zip(*(prepare(tokenizer, r, config) for r in records)))
         recording_menus=[encode_candidates(tokenizer,e["text"],r["labels"],config.leading_space)
                          if r["labels"] and run.capture!="off" and run.recording.trajectories=="all_candidates" else menus
                          for r,e,menus in zip(records,encodings,candidates)]
-        for r,e,menus in zip(records,encodings,candidates):
-            validate_ce_tokens(tokenizer,r,e,menus)
-        if run.response_protocol==PROTOCOL:
-            print(f"Response protocol {PROTOCOL}: {sum(bool(r['labels']) for r in records)} choices, "
+        if run.response_protocol in ASSISTANT_PROTOCOLS:
+            print(f"Response protocol {run.response_protocol}: {sum(bool(r['labels']) for r in records)} choices, "
                   f"{sum(r.get('response_format')=='single_token_amount_code' for r in records)} CE menus; "
                   f"tokenizer verified; capture={run.capture}",flush=True)
         pad=tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
@@ -230,13 +254,13 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
                          else load_model(config,run.device,run.precision,tokenizer=tokenizer))
         require_headroom(run.device,run.minimum_free_memory_bytes)
         for e,menus in zip(encodings,recording_menus):
-            if max([len(e["input_ids"])]+[len(t["input_ids"]) for t in menus])>model.config.max_position_embeddings:
+            if maximum_length(e, menus)>model.config.max_position_embeddings:
                 raise Blocked("Prompt/candidate exceeds model context; truncation is forbidden")
     except BaseException as exc:
         if preflight:
             write_json(report_path,{"status":"FAILED","identity":run_id,"reason":str(exc)})
         raise
-    choices=[i for i,r in enumerate(records) if r["labels"]]
+    choices=[i for i,r in enumerate(records) if r["labels"] and not is_grid(r)]
     grids=[i for i,r in enumerate(records) if r["candidates"]]
     indices=list(range(len(records)))
     if preflight:
@@ -244,6 +268,13 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
         if grids:
             indices+=list(dict.fromkeys([max(grids,key=lambda i:len(candidates[i])),
                                          max(grids,key=lambda i:max(len(t["input_ids"]) for t in candidates[i]))]))
+    if preflight and run.response_protocol == GRID_PROTOCOL:
+        shapes = {}
+        for i, row in enumerate(records):
+            if is_grid(row):
+                key = (row["template"], row["formal"]["kind"], row.get("payout_arm"), row.get("order"), row.get("wording_id"))
+                shapes.setdefault(key, i)
+        indices = list(dict.fromkeys([*indices, *shapes.values()]))
     if not indices: raise Blocked("No preflight/collection trajectories")
     estimated_results=sum(len(canonical(e))+len(canonical(r))+len(canonical(menu))+1024
                           for r,e,menu in zip(records,encodings,candidates))*3
@@ -292,7 +323,7 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
                     write_json(work/"progress.json",{"status":status,"identity":run_id,
                         "requested":len(records),"completed":len(results),"remaining":len(records)-len(results),
                         "error":error})
-                    if run.response_protocol==PROTOCOL:
+                    if run.response_protocol in ASSISTANT_PROTOCOLS:
                         print(f"Collection {status}: {len(results)}/{len(records)} prompts complete",flush=True)
             progress()
             from econ_interp.shared.checkpoint import units
@@ -338,6 +369,8 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
                     key=("exploratory-" if run.purpose=="exploratory" and not r["id"].startswith("exploratory-") else "")+r["id"]
                     existing=store.get(key) if store else None
                     if existing is not None:
+                        if run.response_protocol == GRID_PROTOCOL and (existing["prompt"] != r or existing["encoding"] != e):
+                            raise Blocked("Saved grid prompt or encoding changed on resume")
                         if parallel_result is not None:assert_readout_close(existing['readout'],parallel_result,run)
                         if session: session.verify_references(r["id"],existing["archive_records"])
                         reused_count+=1
@@ -345,9 +378,13 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
                     require_headroom(run.device,run.minimum_free_memory_bytes)
                     baseline=None
                     if preflight:
-                        baseline=batch_score(model,[e],pad,run.device)[0] if r["labels"] else score(model,candidates[i],run.candidate_batch_size,pad,run.device)
+                        baseline=(score_grids(model,[r],[e],[candidates[i]],pad,run.device,run.candidate_batch_size)[0]
+                                  if is_grid(r) else batch_score(model,[e],pad,run.device)[0] if r["labels"]
+                                  else score(model,candidates[i],run.candidate_batch_size,pad,run.device))
                     if run.parallel is not None:
                         result=parallel_result
+                    elif is_grid(r):
+                        result=score_grids(model,[r],[e],[candidates[i]],pad,run.device,run.candidate_batch_size)[0]
                     elif r["labels"]:
                         context=session.capture(r["id"]) if session else nullcontext()
                         with context:
@@ -413,13 +450,16 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
             if session:
                 report["cache_estimate"]=session.archive.estimate
                 report["archive_identity"]=session.archive.store.identity
-            if run.response_protocol==PROTOCOL:
+            if run.response_protocol in ASSISTANT_PROTOCOLS:
                 from econ_interp.shared.response_protocol import collection_summary
-                report["response_format_summary"]=collection_summary(results)
+                import yaml
+                floor = (yaml.safe_load((root/"config/gates.yaml").read_text())["behavior"]["valid_label_mass_min"]
+                         if run.response_protocol == GRID_PROTOCOL else None)
+                report["response_format_summary"]=collection_summary(results, floor=floor)
             if preflight:
                 write_json(report_path,report)
             else:
-                if run.response_protocol==PROTOCOL:
+                if run.response_protocol in ASSISTANT_PROTOCOLS:
                     summary_name=("exploratory-" if run.purpose=="exploratory" else "")+"response-format-summary.json"
                     write_json(work/summary_name,report["response_format_summary"])
                     report["response_format_summary_file"]={"path":summary_name,"sha256":file_hash(work/summary_name)}

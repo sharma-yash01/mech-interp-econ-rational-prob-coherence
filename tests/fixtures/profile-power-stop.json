@@ -1,0 +1,8 @@
+{
+  "affected": ["profile_scoring", "coherence_prerequisite", "cohort_freeze"],
+  "decision": "STOP",
+  "gate_id": "profile.power",
+  "record_type": "scientific_stop",
+  "signed_at": null,
+  "signed_by": null
+}

@@ -59,7 +59,8 @@ class CapturePolicy(unittest.TestCase):
             self.assertEqual(run.recording, jobs(ROOT,sweep,'pilot-inference')[0]['run'].recording)
 
     def test_changed_capture_cannot_resume_existing_identity(self):
-        full=jobs(ROOT,self.sweep,'pilot-inference')[0]['run']
+        self.assertEqual(self.sweep.capture, 'off')
+        full=jobs(ROOT,self.sweep.model_copy(update={'capture': 'components'}),'pilot-inference')[0]['run']
         off=Sweep.model_validate({**self.sweep.model_dump(),'capture':'off'})
         behavior=jobs(ROOT,off,'pilot-inference')[0]['run']
         with tempfile.TemporaryDirectory() as d:
@@ -81,7 +82,8 @@ class CapturePolicy(unittest.TestCase):
                     self.assertEqual(run.recording.shard_bytes,64*1024**2)
 
     def test_full_job_budget_counts_all_lengths_and_quadratic_components(self):
-        run=jobs(ROOT,self.sweep,'pilot-inference')[0]['run']
+        capture_sweep = self.sweep.model_copy(update={'capture': 'components'})
+        run=jobs(ROOT,capture_sweep,'pilot-inference')[0]['run']
         fake_sites=[SimpleNamespace(name='attention'),SimpleNamespace(name='residual')]
         def shape(site,length,model,config):
             return [1,2,length,length] if site.name=='attention' else [1,length,4]

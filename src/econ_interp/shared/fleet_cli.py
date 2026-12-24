@@ -9,7 +9,7 @@ import time
 
 from econ_interp.shared.config import FLEET_DEFAULTS
 from econ_interp.shared.fleet import Client, Ledger, plan, serve, worker, settings
-from econ_interp.shared.io import read_json, write_json
+from econ_interp.shared.io import digest, read_json, write_json
 from econ_interp.shared.storage import single_writer
 from econ_interp.shared.storage_async import UploadLedger, UploadService, options
 
@@ -41,11 +41,20 @@ def initialize(root,resolved):
     directory=Path(root)/settings()['ledger_path']/resolved['plan_sha256']
     directory.mkdir(parents=True,exist_ok=True)
     path=directory/'plan.json'
-    if path.exists() and read_json(path)!=resolved: raise ValueError('Stored fleet plan changed')
-    write_json(path,resolved)
+    elastic = resolved.get("schema_version") == 2
+    if digest(resolved["identity"]) != resolved["plan_sha256"]:
+        raise ValueError("Fleet plan hash mismatch")
+    immutable = {k: v for k,v in resolved.items() if k != "gpus"} if elastic else resolved
+    if path.exists():
+        if read_json(path) != immutable:
+            raise ValueError("Stored fleet plan changed")
+    else:
+        write_json(path, immutable)
+    if elastic and "gpus" in resolved:
+        write_json(directory.parent/"launches"/(resolved["plan_sha256"]+".json"), {"requested_gpus": resolved["gpus"]})
     from econ_interp.shared.checkpoint_contract import bind_fleet_plan
     bind_fleet_plan(root, path, resolved)
-    ledger=Ledger(directory/'tasks.sqlite',resolved['identity'],resolved['gpus'])
+    ledger=Ledger(directory/'tasks.sqlite',resolved['identity'], None if elastic else resolved['gpus'])
     for task in resolved['tasks']:
         ledger.add(task['id'],task['model'],task['kind'],task['payload'],task['dependencies'],task['cost'])
     return ledger
@@ -99,15 +108,119 @@ def host_agent(root,endpoint,auth,devices):
             stop.set(); service.join(timeout=options()['request_timeout_seconds'])
 
 
+
+def discover_devices(limit=None):
+    """Read the accelerator inventory afresh without initializing the parent CUDA runtime."""
+    limit = settings()["maximum_gpus"] if limit is None else min(limit, settings()["maximum_gpus"])
+    if limit < 1:
+        raise ValueError("GPU worker cap must be positive")
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES")
+    mask = None if visible is None else [s.strip() for s in visible.split(",") if s.strip()]
+    try:
+        output = subprocess.check_output(["nvidia-smi", "--query-gpu=index,uuid",
+                                          "--format=csv,noheader,nounits"], text=True,
+                                         stderr=subprocess.DEVNULL, timeout=settings()["request_timeout_seconds"])
+        inventory = [tuple(v.strip() for v in line.split(",")) for line in output.splitlines() if line]
+        return [uuid for index, uuid in inventory if mask is None or index in mask or uuid in mask][:limit]
+    except (OSError, subprocess.SubprocessError):
+        output = subprocess.check_output([sys.executable, "-c", "import torch; print(torch.cuda.device_count())"],
+                                         text=True, timeout=settings()["request_timeout_seconds"])
+        count = int(output.strip())
+        devices = list(map(str, range(count))) if mask is None else mask[:count]
+        return devices[:limit]
+
+
+def refresh_slots(slots, devices, spawn, drain):
+    desired = set(devices)
+    for device, (process, retiring) in list(slots.items()):
+        if process.poll() is not None:
+            del slots[device]
+        elif device not in desired and not retiring:
+            drain(device, process)
+            slots[device] = (process, True)
+    for device in devices:
+        if device not in slots:
+            slots[device] = (spawn(device), False)
+
+
+def elastic_host_agent(root, endpoint, auth, limit):
+    from contextlib import nullcontext
+    import signal
+
+    from econ_interp.shared.checkpoint import stop_requested
+
+    root = Path(root)
+    client = Client(endpoint, auth)
+    local = client.call("status", detail=False)
+    policy = local.get("storage_policy") or {}
+    remote = policy.get("backend") in {"filesystem", "s3"}
+    ledger = UploadLedger(root/options()["ledger_path"]) if remote else None
+    stop = threading.Event()
+    slots = {}
+    service = None
+
+    def spawn(device):
+        worker_id = f"{os.uname().nodename}:{device}:{secrets.token_hex(8)}"
+        environment = {**os.environ, "CUDA_VISIBLE_DEVICES": device, "Y1_ROOT": str(root),
+                       settings()["host_workers_environment"]: str(settings()["maximum_gpus"])}
+        command = [sys.executable,str(root/"scripts/run_sweep.py"),"fleet-worker","--endpoint",endpoint,
+                   "--owner",worker_id,"--device","cuda:0"]
+        return subprocess.Popen(command, cwd=root, env=environment)
+
+    def drain(device, process):
+        try:
+            process.send_signal(signal.SIGUSR1)
+        except ProcessLookupError:
+            pass
+
+    lock = single_writer(root/settings()["ledger_path"]/"elastic-host.lock")
+    with lock, single_writer(ledger.path.with_suffix(".service.lock")) if ledger else nullcontext():
+        if ledger:
+            service = threading.Thread(target=UploadService(ledger).run, args=(stop,), daemon=True)
+            service.start()
+        try:
+            refresh_by = 0.
+            while True:
+                remote_status = client.call("status", detail=False)
+                if stop_requested() or remote_status["status"] in {"PHASE_COMPLETE", "FAILED", "CHECKPOINT_STOPPED"}:
+                    break
+                now = time.monotonic()
+                if now >= refresh_by:
+                    refresh_slots(slots, discover_devices(limit), spawn, drain)
+                    refresh_by = now+settings()["heartbeat_seconds"]
+                time.sleep(settings()["poll_seconds"])
+            for device, (process, retiring) in slots.items():
+                if not retiring and process.poll() is None:
+                    drain(device, process)
+            for process, _ in slots.values():
+                try:
+                    process.wait(timeout=settings()["request_timeout_seconds"])
+                except subprocess.TimeoutExpired:
+                    process.terminate()
+                    process.wait(timeout=settings()["request_timeout_seconds"])
+            if stop_requested():
+                return {"status": "CHECKPOINT_STOPPED"}
+            if remote_status["status"] == "PHASE_COMPLETE" and ledger:
+                ledger.wait()
+            return remote_status
+        finally:
+            for process, _ in slots.values():
+                if process.poll() is None:
+                    process.terminate()
+            stop.set()
+            if service:
+                service.join(timeout=options()["request_timeout_seconds"])
+
+
 def local_launch(root,sweep,phase,gpus,host,port,resolved_plan=None):
-    import torch
-    visible=os.environ.get('CUDA_VISIBLE_DEVICES')
-    devices=visible.split(',') if visible else list(map(str,range(torch.cuda.device_count())))
-    count=gpus if gpus is not None else settings()['gpus'] or len(devices)
-    if not 0<count<=min(len(devices),settings()['maximum_gpus']): raise ValueError('Requested GPU capacity exceeds visible devices')
+    limit = gpus if gpus is not None else settings()['gpus']
+    devices = discover_devices(limit)
+    count = len(devices)
+    if not count: raise ValueError('No eligible GPUs are visible')
     if resolved_plan is not None:
         resolved=read_json(resolved_plan)
-        if resolved['gpus']!=count or resolved['phase']!=phase: raise ValueError('Saved fleet topology/phase differs from launch')
+        if resolved['phase'] != phase or (resolved.get('schema_version') != 2 and resolved['gpus'] != count):
+            raise ValueError('Saved fleet topology/phase differs from launch')
     else:
         if (Path(root)/'.recovery/restored.json').exists(): raise ValueError('Restored fleet requires its saved --fleet-plan')
         resolved=plan(root,sweep,phase,count)
@@ -125,7 +238,8 @@ def local_launch(root,sweep,phase,gpus,host,port,resolved_plan=None):
             except OSError:
                 if process.poll() is not None or time.monotonic()>=deadline: raise RuntimeError('Fleet coordinator did not start')
                 time.sleep(settings()['poll_seconds'])
-        host_result=host_agent(root,endpoint,auth,devices[:count])
+        host_result=(elastic_host_agent(root,endpoint,auth,limit) if resolved.get("schema_version") == 2
+                      else host_agent(root,endpoint,auth,devices))
         if host_result['status']=='CHECKPOINT_STOPPED':return host_result
         result=client.call('status')
         if result['status']!='PHASE_COMPLETE': raise RuntimeError('Fleet ended without verified phase handoffs')
@@ -155,7 +269,16 @@ def dispatch(args,sweep):
             if not args.cpu_worker:
                 import torch
                 torch.set_num_threads(settings()['cpu_threads_per_worker'])
-            return worker(root,Client(args.endpoint,auth),args.owner,args.device,'cpu' if args.cpu_worker else 'gpu')
+            import signal
+            draining = threading.Event()
+            previous = signal.signal(signal.SIGUSR1, lambda *_: draining.set())
+            try:
+                return worker(root,Client(args.endpoint,auth),args.owner,args.device,'cpu' if args.cpu_worker else 'gpu',draining=draining)
+            finally:
+                signal.signal(signal.SIGUSR1, previous)
+        remote = Client(args.endpoint, auth).call("status", detail=False)
+        if remote.get("elastic"):
+            return elastic_host_agent(root, args.endpoint, auth, args.gpus)
         import torch
         visible=os.environ.get('CUDA_VISIBLE_DEVICES')
         devices=visible.split(',') if visible else list(map(str,range(torch.cuda.device_count())))

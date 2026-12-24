@@ -134,9 +134,9 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
     elif gate == 'HUMAN-2':
         if model is not None:
             raise Blocked('HUMAN-2 closes the full cohort')
-        acceptance = [r for r in reports if r.gate_id == 'profile.power' and r.model is None]
-        if len(acceptance) != 1 or acceptance[0].decision != 'PASS':
-            raise Blocked('Complete synthetic acceptance required for cohort freeze')
+        from econ_interp.stage0.profile.power import require_afriat
+        gates = parse_data(checked(root, 'config/gates.yaml').read_bytes())
+        require_afriat([r.model_dump() for r in reports], policy, values.values(), gates)
         for m in policy['coverage']['models']:
             items = {r.gate_id: r for r in reports if r.model == m}
             if not REQUIRED['HUMAN-2'] <= items.keys():

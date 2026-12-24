@@ -1,0 +1,25 @@
+# Wiring: Read by pip/bootstrap and environment verification; pins or declares dependencies for
+# linux-nvidia.in and participates in run/lock provenance.
+# Direct pins for Linux/NVIDIA collection + CPU economic/behavioral analysis.
+# Resolve requirements/linux-nvidia.lock ON THE TARGET; this is not a tested lock.
+torch==2.10.0+cu130
+transformers==4.57.6
+huggingface-hub==0.36.0
+tokenizers==0.22.2
+accelerate==1.4.0
+safetensors==0.5.2
+numpy==2.2.3
+scipy==1.16.3
+scikit-learn==1.8.0
+pandas==2.3.3
+pyarrow==23.0.1
+PyYAML==6.0.2
+pydantic==2.12.5
+sentencepiece==0.2.1
+protobuf==6.33.6
+psutil==7.0.0
+pyvene==0.1.8
+boto3==1.40.76
+botocore==1.40.76
+s3transfer==0.14.0
+jmespath==1.0.1

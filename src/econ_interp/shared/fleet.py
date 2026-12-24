@@ -71,7 +71,7 @@ class Ledger:
             ready=[dict(r) for r in db.execute("SELECT * FROM tasks WHERE state='READY'")
                    if set(json.loads(r['dependencies']))<=complete and (kinds is None or r['kind'] in kinds)
                    and (r['id'] not in placements or recovery_host in placements[r['id']])
-                   and (r['kind']!='collect' or active<capacity)]
+                   and (r['kind']!='collect' or capacity is None or active<capacity)]
             if not ready: return None
             # Remaining work first, with affinity as deterministic tie breaker.
             remaining={r['model']:sum(v['cost'] for v in ready if v['model']==r['model']) for r in ready}
@@ -103,7 +103,7 @@ class Ledger:
             rows=[dict(r) for r in db.execute('SELECT id,model,kind,state,attempt,owner,error FROM tasks ORDER BY id')] if detail else None
             meta=json.loads(db.execute('SELECT value FROM metadata WHERE key=?',('identity',)).fetchone()[0])
         result={'status':'FAILED' if counts.get('FAILED') else 'PHASE_COMPLETE' if counts and counts.get('COMPLETE')==sum(counts.values()) else 'RUNNING',
-                'counts':counts,'scientific_gate_evidence':False,'storage_policy':meta['identity'].get('sweep',{}).get('storage')}
+                'counts':counts,'elastic':meta['identity'].get('schema_version') == 2,'scientific_gate_evidence':False,'storage_policy':meta['identity'].get('sweep',{}).get('storage')}
         from econ_interp.shared.checkpoint import runtime
         if runtime() is not None:
             result['recovery']=runtime().status()
@@ -140,7 +140,13 @@ def plan(root,sweep,phase,gpus):
     from econ_interp.shared.config import load
     from econ_interp.shared.sweep import JointPolicy
     if type(gpus) is not int or not 0<gpus<=settings()['maximum_gpus']: raise ValueError('Unsupported fleet size')
-    suffix=digest([parallel_settings(),gpus,source_hash(),sweep.model_dump()])
+    groups_per = settings()["groups_per_shard"]
+    if type(groups_per) is not int or groups_per < 1:
+        raise ValueError("Elastic fleet requires a declared positive shard size")
+    parallel = parallel_settings()
+    if parallel["maximum_capture_bytes"] is None:
+        parallel["maximum_capture_bytes"] = settings()["elastic_batch_bytes"]
+    suffix=digest([2, parallel, groups_per, source_hash(), sweep.model_dump()])
     sweep=sweep.model_copy(update={'output_path':sweep.output_path+'-parallel-'+suffix})
     check=inspect(root,sweep,phase)
     if check['gaps']: raise Blocked('Fleet inputs are unresolved: '+str(check['gaps']))
@@ -152,17 +158,16 @@ def plan(root,sweep,phase,gpus):
         if required>sweep.storage.remote_budget_bytes:
             raise OSError('Complete fleet phase raw-fallback bound exceeds the declared remote allowance')
         capacity={'raw_fallback_bytes':required,'remote_allowance_bytes':sweep.storage.remote_budget_bytes,'estimate_sha256':digest(estimate)}
-    expanded=jobs(root,sweep,phase); tasks=[]; groups_per=settings()['groups_per_shard']
+    expanded=jobs(root,sweep,phase); tasks=[]
     for job in expanded:
-        job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel_settings(),
-            'batch_size':parallel_settings()['maximum_batch_size'],'candidate_batch_size':parallel_settings()['candidate_batch_size']})
-    if groups_per is not None and groups_per<=0: raise ValueError('groups_per_shard must be positive')
+        job['run']=RunConfig.model_validate({**job['run'].model_dump(),'parallel':parallel,
+            'batch_size':parallel['maximum_batch_size'],'candidate_batch_size':parallel['candidate_batch_size']})
     bindings={}
     for j in expanded:
         if j['condition']=='independent':
             _,_,value=inputs(root,j['run']);bindings[j['model']]={k:v for k,v in value.items() if k!='git_commit'}
-    identity={'sweep':sweep.model_dump(),'source_sha256':source_hash(),'phase':phase,'gpus':gpus,'input_bindings':bindings,
-        'parallel':parallel_settings(),'groups_per_shard':groups_per,'runs':[j['run'].model_dump() for j in expanded]}
+    identity={'sweep':sweep.model_dump(),'source_sha256':source_hash(),'phase':phase,'schema_version':2,'input_bindings':bindings,
+        'parallel':parallel,'groups_per_shard':groups_per,'runs':[j['run'].model_dump() for j in expanded]}
     plan_hash=digest(identity)
     for member in sweep.models:
         pair=[j for j in expanded if j['model']==member.id]
@@ -173,18 +178,25 @@ def plan(root,sweep,phase,gpus):
         policy=load(inside(root,joint['joint_policy']),JointPolicy)
         _,original=select_units(records)
         original_unit={p:key for key,u in original['units'].items() for p in u['problem_ids']}
-        augmented=[{**r,'matched_set_id':str(r[policy.group_by]),'dependency_cluster_id':original_unit[r['problem_id']]} for r in records]
+        def group(row):
+            if policy.group_by == "profile_dataset":
+                formal = row.get("formal", {})
+                return digest([row["family"], formal.get("dataset_id") or row["matched_set_id"],
+                               row.get("wording_id", 0), row["template"], row["frame"], row["order"],
+                               row.get("payout_arm"), formal.get("role")])
+            return row[policy.group_by]
+        augmented=[{**r,'matched_set_id':str(group(r)),'dependency_cluster_id':original_unit[r['problem_id']]} for r in records]
         _,selection=select_units(augmented)
         units=sorted(selection['units'].values(),key=lambda u:tuple(u['problem_ids']))
-        size=groups_per or max(parallel_settings()['maximum_batch_size'],__import__('math').ceil(len(units)/(gpus*settings()['shards_per_gpu'])))
+        size=groups_per
         shards=[sorted({p for u in units[i:i+size] for p in u['problem_ids']}) for i in range(0,len(units),size)]
         independent_ids=[]; joint_ids=[]
         base=str(output_root(sweep)/'_fleet'/plan_hash/member.id/phase)
         for condition,job,ids in [('independent',independent,independent_ids),('joint',joint,joint_ids)]:
             for problems in shards:
                 ident=digest([plan_hash,member.id,condition,problems])
-                raw=job['run'].model_dump(); raw.update(parallel=parallel_settings(),
-                    batch_size=parallel_settings()['maximum_batch_size'],candidate_batch_size=parallel_settings()['candidate_batch_size'],
+                raw=job['run'].model_dump(); raw.update(parallel=parallel,
+                    batch_size=parallel['maximum_batch_size'],candidate_batch_size=parallel['candidate_batch_size'],
                     output_path=str(Path(base)/'shards'/ident),
                     shard={'id':ident,'problem_ids':problems,'plan_sha256':plan_hash})
                 raw['sequence_manifest']=str(Path(base)/'sequence_manifest.json') if condition=='joint' else None
@@ -201,7 +213,7 @@ def plan(root,sweep,phase,gpus):
         tasks.append({'id':member.id+'/handoff','model':member.id,'kind':'handoff',
             'payload':{'jobs':[{**j,'run':j['run'].model_dump()} for j in pair]},
             'dependencies':[member.id+'/independent-reduce',member.id+'/joint-reduce'],'cost':0})
-    return {'status':'FLEET_PLAN_ONLY','identity':identity,'plan_sha256':plan_hash,'gpus':gpus,'phase':phase,'tasks':tasks,'capacity':capacity,'scientific_gate_evidence':False}
+    return {'schema_version':2,'status':'FLEET_PLAN_ONLY','identity':identity,'plan_sha256':plan_hash,'gpus':gpus,'phase':phase,'tasks':tasks,'capacity':capacity,'scientific_gate_evidence':False}
 
 
 def export_files(root,files,policy,namespace):
@@ -299,7 +311,7 @@ def serve(ledger,host,port,token):
     with ThreadingHTTPServer((host,port),Handler) as server: server.serve_forever(poll_interval=settings()['poll_seconds'])
 
 
-def worker(root,client,owner,device,kind='gpu'):
+def worker(root,client,owner,device,kind='gpu',draining=None):
     """One GPU worker or CPU reducer. Heartbeat loss fences canonical completion."""
     root=Path(root).resolve()
     from econ_interp.shared.batching import ModelSession
@@ -310,6 +322,8 @@ def worker(root,client,owner,device,kind='gpu'):
         while True:
             from econ_interp.shared.checkpoint import stop_requested
             if stop_requested():return {'status':'CHECKPOINT_STOPPED'}
+            if draining is not None and draining.is_set():
+                return {"status":"GPU_DRAINED"}
             for future in list(pending):
                 if future.done():future.result();pending.remove(future)
             if len(pending)>=settings()['maximum_pending_finalizations']:
@@ -360,6 +374,8 @@ def worker(root,client,owner,device,kind='gpu'):
             except BaseException as exc:
                 from econ_interp.shared.checkpoint import stop_requested
                 if stop_requested(): return {'status':'CHECKPOINT_STOPPED'}
+                if draining is not None and draining.is_set():
+                    return {"status":"GPU_DRAINED"}
                 try: client.call('finish',ident=task['id'],owner=owner,attempt=task['attempt'],error=type(exc).__name__)
                 except Exception: pass
                 raise
@@ -443,7 +459,9 @@ def finalize_collection(root,task,result):
 def reduce_job(root,client,task):
     root=Path(root).resolve()
     from econ_interp.shared.collection import inputs
-    from econ_interp.shared.sweep import prepare_joint
+    from econ_interp.shared.config_data import parse_data
+    from econ_interp.shared.response_protocol import ASSISTANT_PROTOCOLS, GRID_PROTOCOL, collection_summary
+
     payload=task['payload']; run=RunConfig.model_validate(payload['run'])
     if run.context_mode=='joint':
         baseline=client.call('result',ident=task['model']+'/independent-reduce')
@@ -486,6 +504,15 @@ def reduce_job(root,client,task):
     report={'status':'PASS','identity':store.identity,'condition':run.context_mode,'model':config.model_dump(),
         'prompt_count':len(rows),'scientific_gate_evidence':False,'fleet_shards':manifests,'results_sha256':{},
         'runtime':numerical_profile,'storage_status':'SHARDS_REMOTE_VERIFIED' if run.storage and run.storage.remote else 'LOCAL_COMPLETE'}
+    if run.response_protocol in ASSISTANT_PROTOCOLS:
+        floor = None
+        if run.response_protocol == GRID_PROTOCOL:
+            floor = parse_data((root/'config/gates.yaml').read_bytes())['behavior']['valid_label_mass_min']
+        summary = collection_summary(rows, floor=floor)
+        report['response_format_summary'] = summary
+        name = 'exploratory-response-format-summary.json' if run.purpose == 'exploratory' else 'response-format-summary.json'
+        write_json(output/name, summary)
+        report['response_format_summary_file'] = {'path': name, 'sha256': file_hash(output/name)}
     for exploratory in (False,True):
         selected=[r for r in rows if (r['analysis']=='exploratory')==exploratory]
         if selected:

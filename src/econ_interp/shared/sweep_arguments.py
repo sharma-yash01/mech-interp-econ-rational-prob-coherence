@@ -25,6 +25,8 @@ def parser():
     p.add_argument('--storage-env', action='store_true')
     p.add_argument('--capture', choices=CAPTURE_MODES)
     p.add_argument('--target', action='store_true')
+    p.add_argument('--apparatus-only', action='store_true',
+                   help='Check inputs for readout preflight before HUMAN-1')
     p.add_argument('--offline', action='store_true')
     p.add_argument('--leading-space', choices=['true', 'false'])
     return p

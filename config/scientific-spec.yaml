@@ -146,6 +146,9 @@ mixture:
 synthetic_agents:
   design: actual_rendered_rounded_budgets_events_and_response_grids
   random_counts_ref: profile.random_choosers
+  afriat_eu_alpha_grid: [1.0, 0.5, 0.0, -1.0, -3.0]
+  seu_state_curvatures: [[0.9, 0.1, -2.0], [-2.0, 0.9, 0.1], [0.1, -2.0, 0.9]]
+  constant_split: {afriat: '50', seu: '30, 30'}
   eu:
     alpha_grid: [0.25, 0.5, 0.75, 1.0]
     probabilities: formal_dataset_state_probabilities
@@ -175,7 +178,16 @@ synthetic_agents:
   on_acceptance_failure: report_and_stop_no_agent_retuning_to_pass
 
 profile:
-  coherence_dataset: afriat:afriat-p0-dataset-000:combined:ccei
+  acceptance_schema: 3
+  option_a_numerics: {max_boxes: 256, seconds: 5.0, deletion_checks: 256, deletion_seconds: 20.0, sensitivity_floor: 0.01}
+  budget_utility_fits:
+    folds: 5
+    starts: 4
+    maxiter: 120
+    inner_maxiter: 80
+    tolerance: 1.0e-7
+    bounds: {alpha: [0.1, 1.0], cara: [0.0, 5.0], beta: [0.0, 5.0], gamma: [0.3, 2.0]}
+  coherence_dataset: afriat:afriat-p0-dataset-000:N:combined:ccei
   coherence_condition: independent
   seu_forms: {'0': stated, '1': stated, '2': omitted, '3': omitted}
   tie_policy: first_in_frozen_grid

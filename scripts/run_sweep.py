@@ -20,6 +20,8 @@ def main():
     if a.gpus is not None and (a.action not in {'collect','fleet-plan','fleet-agent'} or a.action=='collect' and not a.parallel):
         p.error('--gpus requires collect --parallel, fleet-plan or fleet-agent')
     if a.target and a.action != 'check': p.error('--target requires check')
+    if a.apparatus_only and (a.action != 'check' or not a.target or not a.phase):
+        p.error('--apparatus-only requires check --target and an explicit phase')
     if a.action in {'collect', 'preflight', 'estimate-storage'} and not a.phase: p.error(a.action+' requires an explicit --phase; never crosses stage gates')
     if a.action == 'resolve-models' and a.leading_space is None: p.error('resolve-models requires explicit --leading-space')
     if a.action != 'resolve-models' and (a.offline or a.leading_space is not None): p.error('Metadata flags require resolve-models')
@@ -54,7 +56,8 @@ def main():
             expanded = jobs(a.root, sweep, a.phase)
             result = {'status': 'PLAN_ONLY', 'scope': sweep.scope, 'job_count': len(expanded),
                       'jobs': [{**j, 'run': j['run'].model_dump()} for j in expanded]}
-        elif a.action == 'check': result = inspect(a.root, sweep, a.phase, target=a.target)
+        elif a.action == 'check':
+            result = inspect(a.root, sweep, a.phase, target=a.target, apparatus_only=a.apparatus_only)
         elif a.action == 'resolve-models': result = resolve_models(a.root, sweep, leading_space=a.leading_space == 'true', offline=a.offline)
         elif a.action == 'preflight': result = preflight(a.root, sweep, a.phase)
         else:

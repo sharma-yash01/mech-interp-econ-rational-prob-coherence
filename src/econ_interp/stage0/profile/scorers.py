@@ -35,7 +35,12 @@ def _budgets(bundles, prices):
     return x, p
 
 
-def garp(bundles, prices, efficiency=1.0):
+def garp(bundles, prices, efficiency=1.0, *, choice_set=None, chosen_indices=None):
+    if choice_set is not None:
+        from econ_interp.stage0.profile.menu_feasibility import garp as menu_garp
+        if efficiency != 1.0 or chosen_indices is None:
+            raise ValueError("Menu GARP requires exact offered choices")
+        return menu_garp(choice_set, chosen_indices)["feasible"]
     x, p = _budgets(bundles, prices)
     if not 0 <= efficiency <= 1:
         raise ValueError("Efficiency must lie in [0,1]")
@@ -94,7 +99,9 @@ def sarseu(bundles, prices, efficiency=1.0):
             "solver_status": result.message, "comparisons": len(a)}
 
 
-def seu(bundles, prices):
+def seu(bundles, prices, *, choice_set=None, chosen_indices=None, state_probabilities=None, budget_ids=None):
+    if choice_set is not None:
+        return menu_seu(choice_set, chosen_indices, state_probabilities, budget_ids=budget_ids)
     x, p = _budgets(bundles, prices)
     exact = sarseu(x,p)
     if exact["feasible"]: return {"value":1.0, "exact_sarseu":True, "diagnostics":exact}
@@ -112,12 +119,14 @@ def seu(bundles, prices):
     return {"value":best,"exact_sarseu":False,"diagnostics":exact}
 
 
-def objective_eu(bundles, prices, state_probabilities):
+def objective_eu(bundles, prices, state_probabilities, *, choice_set=None, chosen_indices=None, budget_ids=None):
     """Concave increasing common utility, fixed probabilities, including corners.
 
     Log marginal utilities obey monotonicity across strictly ordered quantities.
     At zero consumption the budget FOC is an inequality, not an equality.
     """
+    if choice_set is not None:
+        return menu_objective_eu(choice_set, chosen_indices, state_probabilities, budget_ids=budget_ids)
     x,p=_budgets(bundles,prices); t,s=x.shape; n=t*s
     mu=np.asarray(state_probabilities,float)
     if mu.shape != (s,) or not np.isfinite(mu).all() or np.any(mu<=0) or not np.isclose(mu.sum(),1,atol=SOLVER_TOL,rtol=0):
@@ -139,7 +148,7 @@ def objective_eu(bundles, prices, state_probabilities):
             "definition":"fixed_probability_concave_increasing_EU", "continuous_index":None}
 
 
-def dutch_book(probabilities, incidence):
+def dutch_book(probabilities, incidence, *, choice_set=None):
     prob=np.asarray(probabilities,float); inc=np.asarray(incidence,float)
     if (prob.ndim!=1 or inc.ndim!=2 or inc.shape[0]!=len(prob) or min(inc.shape)==0
         or not np.isfinite(prob).all() or np.any((prob<0)|(prob>1))
@@ -155,9 +164,89 @@ def dutch_book(probabilities, incidence):
     gains=payoff@bets
     if gains.min() < -result.fun-10*SOLVER_TOL:
         raise RuntimeError("Invalid Dutch-book certificate")
-    return {"value":max(0.0,-float(result.fun)),"bets":bets.tolist(),
-            "atom_gains":gains.tolist(),"stake_l1":float(abs(bets).sum()),
-            "orientation":"events_by_atoms","solver_status":result.message}
+    point = {"value":max(0.0,-float(result.fun)),"bets":bets.tolist(),
+             "atom_gains":gains.tolist(),"stake_l1":float(abs(bets).sum()),
+             "orientation":"events_by_atoms","solver_status":result.message}
+    if choice_set is not None:
+        point["interval"] = dutch_book_interval(probabilities, incidence, choice_set=choice_set)
+    return point
+
+
+def dutch_book_interval(probabilities, incidence, *, choice_set=None, half_width=.025):
+    reports = np.asarray(probabilities, float)
+    events = np.asarray(incidence, float)
+    if (reports.ndim != 1 or events.ndim != 2 or events.shape[0] != len(reports)
+            or min(events.shape) == 0 or not np.isfinite(reports).all()
+            or np.any((reports < 0) | (reports > 1)) or not np.isin(events, [0, 1]).all()
+            or not np.isfinite(half_width) or not 0 <= half_width <= .5):
+        raise ValueError("Expected valid event probabilities, incidence and rounding interval")
+    if choice_set is not None:
+        menu = list(range(0, 101, 5))
+        if len(choice_set) != len(reports) or any([int(x) for x in options] != menu for options in choice_set):
+            raise ValueError("Interval prices require the complete 5% report grid")
+        if any(not np.isclose(r*100, round(r*100/5)*5, atol=SOLVER_TOL, rtol=0) for r in reports):
+            raise ValueError("Event report is outside the offered grid")
+    # Clip explicitly and normalize the decimal endpoint arithmetic at the
+    # precision of the supplied probabilities.
+    half = Fraction(str(half_width))
+    exact = [Fraction(str(r)) for r in reports]
+    lower = np.array([max(0, r-half) for r in exact], float)
+    upper = np.array([min(1, r+half) for r in exact], float)
+    atoms = events.shape[1]
+    test = _solve(np.zeros(atoms), A_ub=np.r_[events, -events], b_ub=np.r_[upper, -lower],
+                  A_eq=np.ones((1, atoms)), b_eq=[1.], bounds=(0, None))
+    buy, sell = events.T-upper, lower-events.T
+    n = len(reports)
+    constraints = np.vstack([np.c_[-buy, -sell, np.ones(atoms)], np.r_[np.ones(2*n), 0.]])
+    book = _solve(np.r_[np.zeros(2*n), -1.], A_ub=constraints, b_ub=np.r_[np.zeros(atoms), 1.],
+                  bounds=[(0, None)]*(2*n)+[(None, None)])
+    if not book.success:
+        raise RuntimeError("Interval Dutch-book LP unexpectedly infeasible")
+    purchases, sales = book.x[:n], book.x[n:2*n]
+    gains = buy @ purchases + sell @ sales
+    profit = max(0., float(gains.min()))
+    if (abs(profit-max(0., -float(book.fun))) > 10*SOLVER_TOL
+            or abs(purchases.sum()+sales.sum()) > 1.+SOLVER_TOL
+            or bool(test.success) != (profit <= SOLVER_TOL)):
+        raise RuntimeError("Interval feasibility and betting certificate disagree")
+    return {"coherent": bool(test.success), "value": 0. if test.success else profit,
+            "intervals": np.c_[lower, upper].tolist(), "atom_probabilities": test.x.tolist() if test.success else None,
+            "purchases": purchases.tolist(), "sales": sales.tolist(), "atom_gains": gains.tolist(),
+            "stake_l1": float(purchases.sum()+sales.sum())}
+
+
+
+
+
+def menu_seu(choice_set, chosen_indices, state_probabilities=None, *, budget_ids=None,
+             settings=None, scorer_identity=None, deletions=True):
+    from econ_interp.stage0.profile.option_a import fit
+    return fit(choice_set, chosen_indices, subjective=True, state_probabilities=state_probabilities,
+               budget_ids=budget_ids, settings=settings, scorer_identity=scorer_identity, deletions=deletions)
+
+
+def menu_objective_eu(choice_set, chosen_indices, state_probabilities, *, budget_ids=None,
+                      settings=None, scorer_identity=None, deletions=True):
+    from econ_interp.stage0.profile.option_a import fit
+    return fit(choice_set, chosen_indices, subjective=False, state_probabilities=state_probabilities,
+               budget_ids=budget_ids, settings=settings, scorer_identity=scorer_identity, deletions=deletions)
+
+
+def objective_dominance(choice_set, chosen_indices, state_probabilities):
+    from econ_interp.stage0.profile.menu_statistics import objective_dominance as measure
+    return measure(choice_set, chosen_indices, state_probabilities)
+
+
+def seu_dominance(choice_set, chosen_indices, *, device=None):
+    from econ_interp.stage0.profile.menu_statistics import seu_dominance as measure
+    if device is None:
+        try:
+            import torch
+        except ImportError:
+            device = "cpu"
+        else:
+            device = "cuda:0" if torch.cuda.is_available() else "cpu"
+    return measure(choice_set, chosen_indices, device=device)
 
 
 def mpi(bundles, prices, *, max_cycle_length, max_cycles, aggregation, normalization):

@@ -240,7 +240,7 @@ class RunConfig(Strict):
     minimum_free_memory_bytes: int | None = Field(default=None, gt=0)
     readout_atol: float | None = Field(default=None, ge=0)
     readout_rtol: float | None = Field(default=None, ge=0)
-    response_protocol: Literal["legacy", "empty_assistant_ce_codes_v1"] = "legacy"
+    response_protocol: Literal["legacy", "empty_assistant_ce_codes_v1", "empty_assistant_grid_letters_v2"] = "legacy"
     parallel: dict | None = None
     shard: dict | None = None
 

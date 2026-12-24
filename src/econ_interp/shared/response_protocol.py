@@ -10,6 +10,35 @@ from econ_interp.shared.profile_grid import grid
 PROTOCOL = "empty_assistant_ce_codes_v1"
 CE_CODES = list("ABCDEFGHIJKLMNOPQRSTU")
 
+GRID_PROTOCOL = "empty_assistant_grid_letters_v2"
+ASSISTANT_PROTOCOLS = {PROTOCOL, GRID_PROTOCOL}
+
+
+def empty_prefill(row):
+    return None if row.get("response_protocol") in ASSISTANT_PROTOCOLS else "Answer:"
+
+
+def prompt_variants(row, protocol):
+    if protocol != GRID_PROTOCOL:
+        return [transform_prompt(row, protocol)]
+    if row["split"] not in {"pilot", "profile", "train", "validation"}:
+        raise Blocked("Grid response protocol refuses protected/unassigned inputs")
+    if row.get("response_protocol") or row.get("source_prompt_id"):
+        raise Blocked("Response protocol must be applied exactly once")
+    if row["formal"]["kind"] in {"afriat", "seu", "belief"}:
+        from econ_interp.shared.templates import grid_letter_versions
+        rendered = grid_letter_versions(row)
+    else:
+        rendered = [transform_prompt(row, PROTOCOL)]
+    variants = []
+    for prompt in rendered:
+        derived = {**prompt, "source_prompt_id": row["id"], "response_protocol": protocol}
+        derived.pop("id")
+        prefix = "exploratory-" if row["analysis"] == "exploratory" else ""
+        variants.append({**derived, "id": prefix + digest(derived)})
+    return variants
+
+
 
 def transform_prompt(row, protocol):
     if protocol=="legacy":
@@ -29,7 +58,35 @@ def transform_prompt(row, protocol):
     return variant
 
 
-def apply_protocol(root, run, config, records, selection):
+def authorize_grid(root, design_sha256):
+    """Verify the signed, design-specific authorization for version two."""
+    from pathlib import Path
+    import yaml
+    from econ_interp.shared.io import file_hash
+    from econ_interp.stage0.profile.vendor import verify
+
+    root = Path(root)
+    path = root/"decisions/USER-grid-letters-v2-adoption.yaml"
+    if not path.is_file():
+        raise Blocked("Missing signed grid response protocol adoption record")
+    record = yaml.safe_load(path.read_text())
+    if (not isinstance(record, dict) or record.get("record_type") != "user_instruction_amendment"
+            or record.get("response_protocol") != GRID_PROTOCOL or record.get("main_collection_authorized") is not True
+            or not record.get("signed_by") or not record.get("signed_at")
+            or not isinstance(record.get("approved_design_sha256"), list)
+            or design_sha256 not in record["approved_design_sha256"]):
+        raise Blocked("Grid protocol adoption does not authorize this design")
+    approval = record.get("preregistration_approval")
+    if not isinstance(approval, dict) or not approval.get("signed_by") or not approval.get("signed_at"):
+        raise Blocked("Stage 0 preregistration amendment approval is missing")
+    expected = {"policy": file_hash(root/"config/scientific-spec.yaml"), "gates": file_hash(root/"config/gates.yaml"),
+                "bindings": file_hash(root/"config/analysis/profile-bindings.json"), "scorer": verify(root)["sha256"]}
+    if record.get("approved_settings_sha256") != expected:
+        raise Blocked("Grid adoption does not bind the current policy, thresholds, bindings and scorer")
+    return {"decision_sha256": file_hash(path), "design_sha256": design_sha256}
+
+
+def apply_protocol(root, run, config, records, selection, *, design_sha256=None, fixture_sha256=None):
     """Bind adopted protocol and derived IDs before preflight/resume checks."""
     if run.response_protocol=="legacy":
         return records,selection,None
@@ -39,6 +96,21 @@ def apply_protocol(root, run, config, records, selection):
     from econ_interp.shared.io import file_hash
     if config.chat_template!="instruct" or config.leading_space is not False:
         raise Blocked("Adopted response protocol requires instruct mode and bare tokens")
+
+    if run.response_protocol == GRID_PROTOCOL:
+        binding = (authorize_grid(root, design_sha256) if fixture_sha256 is None
+                   else {"fixture": True, "design_sha256": fixture_sha256})
+        by_source = {row["id"]: prompt_variants(row, GRID_PROTOCOL) for row in records}
+        mapping = {key: [r["id"] for r in prompts] for key, prompts in by_source.items()}
+        changed = [r for prompts in by_source.values() for r in prompts]
+        revised = deepcopy(selection)
+        revised["selected_prompt_ids"] = sorted(r["id"] for r in changed)
+        for unit in revised["units"].values():
+            unit["prompt_ids"] = sorted(rid for i in unit["prompt_ids"] for rid in mapping[i])
+        revised.update(response_protocol=GRID_PROTOCOL, source_selection=selection)
+        binding.update(name=GRID_PROTOCOL, source_to_prompt_ids=mapping, prompt_maps_sha256=digest(changed))
+        return changed, revised, binding
+
     path=Path(root)/"decisions/USER-2026-11-22-response-protocol-adoption.yaml"
     if not path.is_file():
         raise Blocked("Missing response protocol adoption record")
@@ -88,7 +160,30 @@ def annotate_ce_readout(result, row):
             "conditional_mean_dollars":sum(m["amount_dollars"]*p for m,p in zip(mapping,result["probabilities"]))}
 
 
-def collection_summary(rows):
+
+def grid_mass_by_template(rows, floor):
+    from collections import defaultdict
+    from statistics import mean
+
+    grouped = defaultdict(list)
+    for row in rows:
+        prompt, result = row["prompt"], row["readout"]
+        template = prompt["template"]
+        if "steps" in result:
+            for i, step in enumerate(result["steps"]):
+                stage = "conditional" if i else "first"
+                grouped[(template, prompt["formal"]["kind"], stage)].append(step["valid_label_mass"])
+        elif "valid_label_mass" in result:
+            grouped[(template, "choice", "first")].append(result["valid_label_mass"])
+    return {"/".join(key): {"mean": mean(values), "minimum": min(values), "count": len(values),
+                            "threshold": floor, "at_or_above_floor": mean(values) >= floor}
+            for key, values in sorted(grouped.items())}
+
+
+def collection_summary(rows, *, floor=None):
+    if rows and rows[0]['prompt'].get('response_protocol') == GRID_PROTOCOL:
+        return {'response_protocol': GRID_PROTOCOL, 'scientific_gate_evidence': False,
+                'prompt_count': len(rows), 'valid_mass_by_template': grid_mass_by_template(rows, floor)}
     import statistics
     def stats(values):
         return {"count":len(values),"minimum":min(values),"mean":statistics.mean(values),"maximum":max(values)} if values else {"count":0}

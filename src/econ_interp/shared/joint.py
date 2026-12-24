@@ -12,10 +12,10 @@ from econ_interp.shared.config import Strict, require_step
 from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import RecordStore, digest, read_json, write_json, file_hash, write_parquet
 from econ_interp.shared.checkpoint import units
-from econ_interp.shared.models.adapters import tokenize
 from econ_interp.shared.readout.teacher_forced import encode_candidates, score
 from econ_interp.shared.readout.choice import batch_score
-from econ_interp.shared.response_protocol import PROTOCOL, validate_ce_tokens, annotate_ce_readout
+from econ_interp.shared.response_protocol import GRID_PROTOCOL, empty_prefill, annotate_ce_readout
+from econ_interp.shared.readout.grid import is_grid, maximum_length, next_history as append_history, prepare, score_batch as score_grids
 
 
 class Sequence(Strict):
@@ -87,9 +87,13 @@ def schedule_from_records(rows,baseline_relative_path,*,group_by,sort_by,maximum
             dataset = r.get('formal', {}).get('dataset_id') or r.get('matched_set_id')
             if not dataset or r.get('split') != 'profile':
                 raise ValueError('Profile histories require an explicit formal dataset or matched-set identity')
-            if any(k not in r for k in ('family', 'wording_id', 'template', 'frame', 'order')):
+            if any(k not in r for k in ('family', 'template', 'frame', 'order')):
                 raise ValueError('Profile history presentation identity is incomplete')
-            group_id = 'profile-' + digest([r['family'], dataset, r['wording_id'], r['template'], r['frame'], r['order']])
+            wording = r.get("wording_id", 0)
+            presentation = [r['family'], dataset, wording, r['template'], r['frame'], r['order']]
+            if r.get("response_protocol") == GRID_PROTOCOL:
+                presentation.extend([r.get("payout_arm"), r.get("formal", {}).get("role")])
+            group_id = 'profile-' + digest(presentation)
         elif group_by in {'problem_id', 'matched_set_id'}:
             group_id = r[group_by]
         else:
@@ -123,10 +127,8 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
         history=[]; parent=None; gap=False
         for turn,prompt_id in units(enumerate(sequence.prompt_ids), rng_directory):
             record=by_id[prompt_id]; key=turn_key(sequence.id,turn,prompt_id)
-            encoding=tokenize(tokenizer,record,config,assistant_prefill=None if record.get('response_protocol')==PROTOCOL else 'Answer:',history=history)
-            menus=encode_candidates(tokenizer,encoding['text'],record['candidates'],config.leading_space) if record['candidates'] else []
-            validate_ce_tokens(tokenizer,record,encoding,menus)
-            if max([len(encoding['input_ids'])]+[len(m['input_ids']) for m in menus])>schedule.maximum_context_tokens:
+            encoding, menus = prepare(tokenizer, record, config, history=history)
+            if maximum_length(encoding, menus)>schedule.maximum_context_tokens:
                 raise Blocked('Joint context bound exceeded; truncation/reset is forbidden')
             binding={'source_prompt_id':prompt_id,'sequence_id':sequence.id,'turn':turn,
                      'parent_transcript_hash':parent,'encoding_sha256':digest(encoding),
@@ -135,8 +137,7 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
             if existing is not None:
                 if gap: raise ValueError('Committed joint child follows a missing parent')
                 if existing['joint']!=binding: raise ValueError('Joint transcript resume binding mismatch')
-                expected_history=history+[{'role':'user','content':record['body'][:-len('\nAnswer:')]},
-                    {'role':'assistant','content':existing['history_answer']}]
+                expected_history=append_history(history, record, existing['history_answer'])
                 if existing['next_history']!=expected_history or existing['transcript_hash']!=digest(expected_history):
                     raise ValueError('Corrupt joint next-history state')
                 row=existing
@@ -147,8 +148,8 @@ def collect_sequences(records,schedule,tokenizer,config,run,store,evaluator,on_c
                 from econ_interp.shared.collection import selected_response
                 selected=selected_response(result,record)
                 # Preserve the complete assistant prefix if legacy mode is explicitly requested.
-                answer=('Answer:' if record.get('response_protocol')!=PROTOCOL else '')+(' ' if config.leading_space else '')+selected['answer']
-                next_history=history+[{'role':'user','content':record['body'][:-len('\nAnswer:')]},{'role':'assistant','content':answer}]
+                answer=('Answer:' if empty_prefill(record) else '')+(' ' if config.leading_space else '')+selected.get('history_answer', selected['answer'])
+                next_history=append_history(history, record, answer)
                 row={'id':key,'problem_id':record['problem_id'],'ledger_id':record['ledger_id'],
                     'split':record['split'],'analysis':'exploratory' if run.purpose=='exploratory' else 'secondary',
                     'condition':'joint','model_revision':config.revision,'tokenizer_revision':config.tokenizer_revision,
@@ -171,10 +172,8 @@ def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evalua
             if turn>=len(sequence.prompt_ids): continue
             state=states[sequence.id]; prompt_id=sequence.prompt_ids[turn]
             record=by_id[prompt_id]; key=turn_key(sequence.id,turn,prompt_id)
-            e=tokenize(tokenizer,record,config,assistant_prefill=None if record.get('response_protocol')==PROTOCOL else 'Answer:',history=state['history'])
-            menu=encode_candidates(tokenizer,e['text'],record['candidates'],config.leading_space) if record['candidates'] else []
-            validate_ce_tokens(tokenizer,record,e,menu)
-            if max([len(e['input_ids'])]+[len(m['input_ids']) for m in menu])>schedule.maximum_context_tokens:
+            e, menu = prepare(tokenizer, record, config, history=state['history'])
+            if maximum_length(e, menu)>schedule.maximum_context_tokens:
                 raise Blocked('Joint context bound exceeded; truncation is forbidden')
             binding={'source_prompt_id':prompt_id,'sequence_id':sequence.id,'turn':turn,
                 'parent_transcript_hash':state['parent'],'encoding_sha256':digest(e),'candidate_encodings_sha256':digest(menu)}
@@ -196,14 +195,14 @@ def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evalua
                     from econ_interp.shared.collection import assert_readout_close
                     assert_readout_close(old['readout'],value[0],run)
                 if old['joint']!=binding: raise ValueError('Joint transcript resume binding mismatch')
-                expected=state['history']+[{'role':'user','content':record['body'][:-len('\nAnswer:')]},{'role':'assistant','content':old['history_answer']}]
+                expected=append_history(state['history'], record, old['history_answer'])
                 if old['next_history']!=expected or old['transcript_hash']!=digest(expected): raise ValueError('Corrupt joint next-history state')
                 evaluator(record,e,menu,key,old); row=old
             else:
                 from econ_interp.shared.collection import selected_response
                 state['gap']=True; result,refs=value; selected=selected_response(result,record)
-                answer=('Answer:' if record.get('response_protocol')!=PROTOCOL else '')+(' ' if config.leading_space else '')+selected['answer']
-                history=state['history']+[{'role':'user','content':record['body'][:-len('\nAnswer:')]},{'role':'assistant','content':answer}]
+                answer=('Answer:' if empty_prefill(record) else '')+(' ' if config.leading_space else '')+selected.get('history_answer', selected['answer'])
+                history=append_history(state['history'], record, answer)
                 row={'id':key,'problem_id':record['problem_id'],'ledger_id':record['ledger_id'],'split':record['split'],
                     'analysis':'exploratory' if run.purpose=='exploratory' else 'secondary','condition':'joint',
                     'model_revision':config.revision,'tokenizer_revision':config.tokenizer_revision,'prompt':record,'encoding':e,
@@ -257,9 +256,9 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
         tokenizer=c.load_tokenizer(config); c.validate_labels(tokenizer,config)
         # Validate every fresh prompt before loading weights; actual history prefixes are checked per turn.
         for r in records:
-            e=tokenize(tokenizer,r,config,assistant_prefill=None if r.get('response_protocol')==PROTOCOL else 'Answer:')
-            menus=encode_candidates(tokenizer,e['text'],r['candidates'],config.leading_space) if r['candidates'] else []
-            validate_ce_tokens(tokenizer,r,e,menus)
+            e, menus = prepare(tokenizer, r, config)
+            if maximum_length(e, menus) > schedule.maximum_context_tokens:
+                raise Blocked("Joint context bound exceeded before model load")
         c.require_headroom(run.device,run.minimum_free_memory_bytes)
         model,tokenizer=(model_session.load(config,run,c.load_model,tokenizer) if model_session is not None
                          else c.load_model(config,run.device,run.precision,tokenizer=tokenizer))
@@ -320,6 +319,8 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
                     if session: session.verify_references(key,existing['archive_records'])
                     return None
                 def forward(capture):
+                    if is_grid(record):
+                        return score_grids(model,[record],[e],[menus],pad,run.device,run.candidate_batch_size)[0]
                     if record['labels']:
                         with session.capture(key) if capture and session else nullcontext(): return batch_score(model,[e],pad,run.device)[0]
                     if capture and session:
@@ -365,7 +366,9 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
                             for i,value in zip(selected,values):
                                 if preflight:
                                     record,e,menu,key=items[i]
-                                    baseline=batch_score(model,[e],pad,run.device)[0] if record['labels'] else annotate_ce_readout(score(model,menu,run.candidate_batch_size,pad,run.device),record)
+                                    baseline=(score_grids(model,[record],[e],[menu],pad,run.device,run.candidate_batch_size)[0] if is_grid(record)
+                                              else batch_score(model,[e],pad,run.device)[0] if record['labels']
+                                              else annotate_ce_readout(score(model,menu,run.candidate_batch_size,pad,run.device),record))
                                     c.assert_readout_close(baseline,value,run)
                                     checks.append({'turn':key,'capture_fidelity':sessions[i] is not None,'batched':True})
                                 answers[i]=(value,sessions[i].references(items[i][3]) if sessions[i] else [])
@@ -393,6 +396,11 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
                 'model':config.model_dump(),'runtime':identity['runtime'],'capture':run.capture,
                 'apparatus_checks':checks,'scientific_gate_evidence':False,'analysis_grouping':schedule.analysis_grouping,
                 'storage_status':'UPLOADS_PENDING' if pending_storage else 'LOCAL_COMPLETE'}
+            if run.response_protocol == GRID_PROTOCOL:
+                import yaml
+                from econ_interp.shared.response_protocol import collection_summary
+                floor = yaml.safe_load((root/"config/gates.yaml").read_text())["behavior"]["valid_label_mass_min"]
+                report["response_format_summary"] = collection_summary(rows, floor=floor)
             if preflight: write_json(report_path,report)
             else:
                 name='scores_exploratory.parquet' if run.purpose=='exploratory' else 'scores_secondary.parquet'

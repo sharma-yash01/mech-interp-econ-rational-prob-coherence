@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 import tempfile
 import unittest
 
@@ -21,7 +22,16 @@ class ReviewTests(unittest.TestCase):
 
     def test_actual_diagnostic_review_is_not_new_scoring(self):
         with tempfile.TemporaryDirectory() as folder:
-            result = copy_stop_reviews(ROOT, run={'directory': folder, 'run_id': 'historical-diagnostic', 'fixture': False})
+            root = Path(folder)/'historical'
+            stop_path = Path('decisions/NOGO-profile.power.yaml')
+            stop = read_json(ROOT/stop_path)
+            stop.update(decision='STOP', signed_by=None, signed_at=None)
+            (root/stop_path).parent.mkdir(parents=True)
+            write_json(root/stop_path, stop)
+            for name in ('config/gates.yaml', 'reports/gates/profile.power.json', stop['evidence']):
+                (root/name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT/name, root/name)
+            result = copy_stop_reviews(root, run={'directory': folder, 'run_id': 'historical-diagnostic', 'fixture': False})
             packets = [read_json(r['packet']) for r in result]
             packet = next(p for p in packets if p['report']['gate_id'] == 'profile.power')
             self.assertEqual(packet['human_label'], 'HUMAN-2')

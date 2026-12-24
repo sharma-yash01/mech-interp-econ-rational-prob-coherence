@@ -128,6 +128,85 @@ def run(root, config, gates):
         del optimizer, instrument, model
 
 
+
+def fixture_smoke(root, config):
+    """Time eager bf16 and one live pyvene intervention on a tiny random model."""
+    from importlib.metadata import version
+    import platform
+    import subprocess
+
+    import torch
+    from pyvene import LowRankRotatedSpaceIntervention
+    from transformers import LlamaConfig, LlamaForCausalLM
+
+    from econ_interp.shared.io import file_hash
+    from econ_interp.shared.runtime import inspect_runtime, reset_peak, synchronize
+
+    if set(config) != {"device", "target", "dependency_lock", "output"} or config["target"] not in {"local", "b300"}:
+        raise ValueError("Fixture benchmark needs device, target, lock and a fixture report path")
+    root = Path(root).resolve()
+    output = (root/config["output"]).resolve()
+    if not output.is_relative_to(root/"reports/fixtures"):
+        raise Blocked("Fixture benchmark reports belong in reports/fixtures")
+    device = config["device"]
+    apparatus = inspect_runtime(device, "bfloat16")
+    lock_hash = None
+    driver = None
+    if config["target"] == "b300":
+        if (platform.system() != "Linux" or not device.startswith("cuda")
+                or torch.cuda.get_device_capability(device) != (10, 3)
+                or torch.__version__ != "2.10.0+cu130" or version("pyvene") != "0.1.8"
+                or torch.version.cuda != "13.0" or config["dependency_lock"] is None):
+            raise Blocked("B300 fixture requires CUDA 13.0, capability 10.3 and the pinned dependencies")
+        lock = (root/config["dependency_lock"]).resolve()
+        if not lock.is_relative_to(root) or not lock.is_file():
+            raise Blocked("Target-resolved dependency lock is required")
+        requirements = dict(line.split("==", 1) for line in lock.read_text().splitlines()
+                            if line and not line.startswith("#"))
+        if requirements.get("torch") != torch.__version__ or requirements.get("pyvene") != version("pyvene"):
+            raise Blocked("The target lock does not match the smoke-test runtime")
+        lock_hash = file_hash(lock)
+        driver = subprocess.check_output(["nvidia-smi","--query-gpu=driver_version",
+                                          "--format=csv,noheader"], text=True, timeout=10).strip().splitlines()
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(20261223)
+        tiny_config = LlamaConfig(vocab_size=32, hidden_size=16, intermediate_size=32, num_hidden_layers=2,
+                                  num_attention_heads=2, num_key_value_heads=2, max_position_embeddings=64)
+        tiny_config._attn_implementation = "eager"
+        model = LlamaForCausalLM(tiny_config).to(device=device, dtype=torch.bfloat16).eval().requires_grad_(False)
+        patcher = LowRankRotatedSpaceIntervention(embed_dim=16, low_rank_dimension=2).to(device)
+    tokens = torch.tensor([[1, 3, 5, 7]], device=device)
+    layer = model.model.layers[0]
+
+    def intervention(module, args, hidden):
+        result = hidden.clone()
+        result[:, -1, :] = patcher(hidden[:, -1, :].float(), torch.ones_like(hidden[:, -1, :]).float()).to(hidden.dtype)
+        return result
+
+    reset_peak(device)
+    synchronize(device)
+    started = time.monotonic()
+    with torch.inference_mode():
+        baseline = model(input_ids=tokens, use_cache=False).logits
+        hook = layer.register_forward_hook(intervention)
+        try:
+            patched = model(input_ids=tokens, use_cache=False).logits
+        finally:
+            hook.remove()
+    synchronize(device)
+    seconds = time.monotonic()-started
+    changed = bool(torch.isfinite(patched).all() and not torch.equal(patched, baseline))
+    if baseline.dtype != torch.bfloat16 or not changed:
+        raise Blocked("The tiny bf16 intervention did not produce the required finite logit change")
+    report = {"status": "FIXTURE_TIMED", "fixture": True, "scientific_gate_evidence": False,
+              "apparatus": apparatus, "driver": driver, "lock_sha256": lock_hash, "pyvene": version("pyvene"),
+              "seconds": seconds, "forwards_per_second": 2/seconds,
+              "peak_memory_bytes": torch.cuda.max_memory_allocated(device) if device.startswith("cuda") else None,
+              "intervention_changed_logits": changed}
+    write_json(output, report)
+    return report
+
+
 def budget(primary, replication, gates, *, overhead_a100_hours, include_def9):
     """Historical arithmetic only; the current CLI uses technical_projection."""
     if overhead_a100_hours < 0:

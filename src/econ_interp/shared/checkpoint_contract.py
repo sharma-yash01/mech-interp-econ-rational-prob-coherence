@@ -32,35 +32,32 @@ def relative(root, path):
     return name
 
 
-def launch_identity(root, args, sweep, phase):
-    """Only explicit placement/transport arguments may change during relocation."""
+def launch_identity(root, args, sweep, phase, *, legacy=None):
+    """Bind numerical work independently of GPU placement for elastic plans."""
+    plan = read_json(Path(root)/args.fleet_plan) if args.fleet_plan else None
+    if plan and (plan['plan_sha256'] != digest(plan['identity']) or plan['phase'] != phase):
+        raise ValueError('Invalid relaunch fleet plan')
+    fleet_role = args.action == 'fleet-agent' or args.action == 'collect' and args.parallel
+    elastic = plan.get('schema_version') == 2 if plan else fleet_role and legacy is not True
     ignored = {'root', 'endpoint', 'host', 'port', 'owner', 'checkpoint_config', 'output',
                'config', 'capture', 'storage_env', 'fleet_plan'}
+    if elastic:
+        ignored.add('gpus')
     value = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items() if k not in ignored}
     value['phase'] = args.phase or phase
     if value['phase'] != phase:
         raise ValueError('Relaunch phase differs from checkpoint')
-    if args.action == 'fleet-agent' or args.action == 'collect' and args.parallel:
-        import torch
-        visible = os.environ.get('CUDA_VISIBLE_DEVICES')
-        count = len(visible.split(',')) if visible else torch.cuda.device_count()
+    if fleet_role and not elastic:
+        from econ_interp.shared.fleet_cli import discover_devices
+        count = len(discover_devices())
         requested = args.gpus if args.gpus is not None else count
-        if not 0 < requested <= count: raise ValueError('Relaunch GPU capacity is unavailable')
+        if not 0 < requested <= count:
+            raise ValueError('Relaunch GPU capacity is unavailable')
         value['host_gpu_count'] = requested
         value['gpus'] = requested
-    plan = None
-    if args.fleet_plan:
-        plan = read_json(Path(root)/args.fleet_plan)
-        if plan['plan_sha256'] != digest(plan['identity']) or plan['phase'] != phase:
-            raise ValueError('Invalid relaunch fleet plan')
-    if plan:
-        if args.gpus is not None and args.action == 'collect' and args.gpus != plan['gpus']:
+        if plan and args.gpus is not None and args.action == 'collect' and args.gpus != plan['gpus']:
             raise ValueError('Launch changes saved fleet capacity')
-        # The plan, rather than ambient sweep flags, defines coordinator work.
-        definition = plan['identity']['sweep']
-    else:
-        definition = sweep.model_dump()
-    return {'arguments': value, 'sweep': definition,
+    return {'arguments': value, 'sweep': plan['identity']['sweep'] if plan else sweep.model_dump(),
             'fleet_plan_sha256': plan['plan_sha256'] if plan else None}
 
 
@@ -85,11 +82,18 @@ def bind_launch(root, cfg, args, sweep, *, resolved_legacy=False):
     if not resolved_legacy and (expected.storage_env or os.environ.get('Y1_STORAGE_BACKEND')):
         from econ_interp.shared.storage import policy_from_env
         saved_sweep = Sweep.model_validate({**saved_sweep.model_dump(), 'storage': policy_from_env().model_dump()})
-    actual = launch_identity(root, args, sweep, cfg.phase)
-    declared = launch_identity(root, expected, saved_sweep, cfg.phase)
+    prior = read_json(path) if path.exists() else None
+    legacy = resolved_legacy or (prior is not None and prior.get("schema_version") == 1)
+    if prior and prior.get("fleet_plan"):
+        args.fleet_plan = Path(prior["fleet_plan"])
+        expected.fleet_plan = args.fleet_plan
+    actual = launch_identity(root, args, sweep, cfg.phase, legacy=legacy)
+    declared = launch_identity(root, expected, saved_sweep, cfg.phase, legacy=legacy)
     if actual != declared:
         raise ValueError('Effective launch differs from configured recovery relaunch')
-    value = {'schema_version': 1, 'identity': actual,
+    elastic = (args.fleet_plan and read_json(root/args.fleet_plan).get("schema_version") == 2
+               or not legacy and args.fleet_plan is None and (args.action == "fleet-agent" or args.action == "collect" and args.parallel))
+    value = {'schema_version': 2 if elastic else 1, 'identity': actual,
              'config_path': relative(root, args.config),
              'fleet_plan': relative(root, args.fleet_plan) if args.fleet_plan else None}
     if path.exists():
@@ -361,7 +365,8 @@ def relaunch_command(root, manifest, cfg):
         args.fleet_plan = Path(root)/contract['fleet_plan'] if contract.get('fleet_plan') else None
         if args.capture is not None and args.capture != saved['sweep']['capture']:
             raise ValueError('Relaunch changes saved capture policy')
-        if launch_identity(root, args, Sweep.model_validate(saved['sweep']), cfg.phase) != saved:
+        if launch_identity(root, args, Sweep.model_validate(saved['sweep']), cfg.phase,
+                           legacy=contract.get("schema_version") == 1) != saved:
             raise ValueError('Relaunch arguments differ from the sealed launch contract')
     command = [arg.replace('{root}', str(root)) for arg in cfg.relaunch]
     start = next(i for i, arg in enumerate(command) if Path(arg).name == 'run_sweep.py')

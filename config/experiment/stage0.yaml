@@ -6,13 +6,13 @@ schema_version: 1
 phase: pilot-inference
 model_config_path: config/models/qwen2.5-7b-instruct.yaml
 stimuli_path: artifacts/stimuli
-output_path: artifacts/qwen2.5-7b-instruct/stage0/pilot
+output_path: artifacts/qwen2.5-7b-instruct/stage0/grid-v2-pilot
 batch_size: 1
 candidate_batch_size: 1
 device: cuda:0
-# Capture policy comes from src/econ_interp/shared/capture_config.py; override with --capture.
+capture: 'off'
 split_manifest: null
-response_protocol: empty_assistant_ce_codes_v1
+response_protocol: empty_assistant_grid_letters_v2
 precision: bfloat16
 minimum_free_memory_bytes: 2147483648
 readout_atol: 1.0e-05

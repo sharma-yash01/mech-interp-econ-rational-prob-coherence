@@ -261,7 +261,26 @@ def evaluate_batch(model, config, run, encodings, records, menus, sessions, keys
     import torch
     from econ_interp.shared.readout.choice import summarize
     from econ_interp.shared.collection import annotate_ce_readout
+    from econ_interp.shared.readout.grid import is_grid, score_batch
     results = [None]*len(records)
+    grids = [i for i, row in enumerate(records) if is_grid(row)]
+    if grids:
+        if any(sessions):
+            raise ValueError("Letter grid collection requires capture off")
+        grid_encodings = [encodings[i] for i in grids]
+        branches = [(i, branch) for i, encoding in enumerate(grid_encodings) for branch in encoding.get("grid_branches", [])]
+        batches = resource_batches(model, config, run, branches, lambda item: len(item[1]["input_ids"]), run.candidate_batch_size)
+        values = score_batch(model, [records[i] for i in grids], grid_encodings, [menus[i] for i in grids],
+                             pad, run.device, len(grids), branch_batches=batches)
+        for i, value in zip(grids, values):
+            results[i] = value
+        legacy = [i for i, value in enumerate(results) if value is None]
+        if legacy:
+            values = evaluate_batch(model, config, run, [encodings[i] for i in legacy], [records[i] for i in legacy],
+                                    [menus[i] for i in legacy], [sessions[i] for i in legacy], [keys[i] for i in legacy], pad)
+            for i, value in zip(legacy, values):
+                results[i] = value
+        return results
     # Choice and numeric prompts can share the same prompt forward.
     logits = forward(model, encodings, pad, run.device, [(s, k, None) for s, k in zip(sessions, keys)])
     for i, (record, encoding) in enumerate(zip(records, encodings)):

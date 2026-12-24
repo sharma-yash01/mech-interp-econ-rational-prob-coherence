@@ -24,16 +24,17 @@ def join(stimuli_dir, score_dir, split_manifest=None):
         raise Blocked("Collection identity checksum mismatch")
     protocol=identity["inputs"]["run"].get("response_protocol","legacy")
     if protocol!="legacy":
-        from econ_interp.shared.response_protocol import PROTOCOL, transform_prompt
-        if protocol!=PROTOCOL or identity["inputs"].get("response_protocol",{}).get("name")!=protocol:
+        from econ_interp.shared.response_protocol import ASSISTANT_PROTOCOLS, prompt_variants
+        if protocol not in ASSISTANT_PROTOCOLS or identity["inputs"].get("response_protocol",{}).get("name")!=protocol:
             raise Blocked("Missing/unknown response protocol provenance")
         derived={}
         for p in prompts.values():
             split=p["split"]
             if split=="unassigned" and split_manifest is not None:
                 split=split_manifest["assignments"].get(p["problem_id"],split)
-            revised=transform_prompt({**p,"split":split},protocol) if split in {"pilot","profile","train","validation"} else p
-            derived[revised["id"]]=revised
+            variants=prompt_variants({**p,"split":split},protocol) if split in {"pilot","profile","train","validation"} else [p]
+            for revised in variants:
+                derived[revised["id"]]=revised
         prompts=derived
     rows = []
     identities = set()

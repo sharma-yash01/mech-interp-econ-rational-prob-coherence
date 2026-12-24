@@ -4,10 +4,11 @@ from pathlib import Path
 from econ_interp.shared.config import require_step, stage0_requirements, validate_gates
 from econ_interp.shared.config_data import parse_data
 from econ_interp.shared.guards import frozen, no_go, verify_sources
-from econ_interp.shared.io import read_json, write_json, file_hash, digest
+from econ_interp.shared.io import digest
 
 
 OPERATIONS = {
+    'behavior.build-cluster-manifest': 'build_cluster_manifest',
     'behavior.pilot-fit': 'pilot_fit', 'behavior.train-fit': 'train_fit',
     'behavior.evaluate': 'evaluate', 'behavior.valid-mass': 'valid_mass',
     'behavior.certainty': 'certainty', 'behavior.mixture': 'mixture',
@@ -31,26 +32,11 @@ def dispatch(operation, root, config, gates):
         raise ValueError('Unknown component: ' + operation)
     stage, action = operation.split('.')
     if operation == 'profile.synthetic':
-        from econ_interp.stage0.profile.synthetic import generate
-        from econ_interp.stage0.profile.adapter import Scorer
-        from econ_interp.stage0.profile.vendor import verify
-        expected = {'rows', 'policy', 'bindings', 'design_manifest', 'output'}
-        if set(config) != expected:
-            raise ValueError('Synthetic config must bind rows, policy, bindings, design_manifest and output')
-        policy = parse_data((root / config['policy']).read_bytes())
-        result = generate(read_json(root / config['rows']), policy, gates,
-                          Scorer(root, read_json(root / config['bindings'])),
-                          design_sha256=file_hash(root / config['design_manifest']),
-                          scorer_sha256=verify(root)['sha256'])
-        write_json(root / config['output'], result)
-        from econ_interp.stage0.profile.power import check
-        checked = check(result, gates, equality_tolerance=policy['synthetic_agents']['equality_tolerance'])
-        runner.emit(root, 'profile.power', None, checked['decision'],
-                    'synthetic_acceptance' if checked['decision'] == 'PASS' else 'redesign_before_use',
-                    checked, gates['profile'], step=2)
-        if checked['decision'] != 'PASS':
-            runner.stop(root, 'profile.power', 'Design-specific synthetic acceptance failed')
-        return result
+        from econ_interp.stage0.profile.acceptance import run
+        return run(root, config, gates)
+    if operation == 'behavior.build-cluster-manifest':
+        from econ_interp.stage0.behavior.clusters import build
+        return build(root, config, gates)
     if stage == 'pairs':
         return runner.pairs(root, config, gates, action)
     return getattr(runner, OPERATIONS[operation])(root, config, gates)

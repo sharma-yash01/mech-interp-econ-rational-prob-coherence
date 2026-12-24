@@ -9,6 +9,7 @@ from econ_interp.stage0.components import OPERATIONS, execute, dispatch
 
 
 INPUT_FIELDS = {
+    'behavior.build-cluster-manifest': ['stimuli', 'split_manifest', 'dependency_links'],
     'behavior.pilot-fit': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'specs'],
     'behavior.train-fit': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'pilot_output'],
     'behavior.evaluate': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'trained_output', 'dissociation_rows', 'certainty_report'],

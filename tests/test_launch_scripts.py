@@ -71,6 +71,7 @@ fi
         result = self.run_script('preflight_h100.sh', 'pilot-inference')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('preflight', self.calls()[-1])
+        self.assertIn('--apparatus-only', self.calls()[-2])
         self.assertFalse(any('collect' in call for call in self.calls()))
 
     def test_protected_or_unknown_phases_are_rejected_before_python(self):

@@ -7,7 +7,7 @@ Usage: bash scripts/run_experiment.sh PHASE [--capture MODE] [--storage-env] [--
 PHASE: pilot-inference | profile-inference | train-validation-inference
 Runs all six declared models, independent then joint, with per-job preflight.
 Resume with the identical command and unchanged inputs. No automatic next phase.
-MODE: components (default), residual, off. Policy: src/econ_interp/shared/capture_config.py.
+MODE: off (Job 1 default), components, residual. Policy: src/econ_interp/shared/capture_config.py.
 Environment: Y1_ROOT, Y1_PYTHON, Y1_SWEEP_CONFIG, optional Y1_CAPTURE, Y1_STORAGE_* and Y1_S3_*.
 USAGE
     if [[ $# == 0 ]]; then exit 2; fi

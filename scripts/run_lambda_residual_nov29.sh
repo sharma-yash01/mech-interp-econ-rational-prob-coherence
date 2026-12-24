@@ -77,6 +77,7 @@ PY
         --phase pilot-inference
         --model-config-path config/models/qwen2.5-1.5b-instruct.yaml
         --context-mode independent
+        --response-protocol empty_assistant_ce_codes_v1
         --capture residual
         --device cuda:0 --precision bfloat16
         --output-path "artifacts/$Y1_RUN"

@@ -33,7 +33,7 @@ class FullSweep(unittest.TestCase):
             self.assertEqual(j['run'].purpose, 'study')
             self.assertIsNone(j['run'].subset_count)
             self.assertEqual(j['run'].precision, 'bfloat16')
-            self.assertEqual(j['run'].capture, 'components')
+            self.assertEqual(j['run'].capture, 'off')
 
     def test_missing_arm_phase_or_scale_member_is_not_a_full_sweep(self):
         for change in ('conditions', 'phases', 'models'):

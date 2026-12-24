@@ -5,10 +5,11 @@
 # Joint policies must contain the resolved scientific history design before launch.
 schema_version: 1
 scope: proposal_behavioral_sweep
+capture: 'off'
 study_design: config/stimuli.yaml
 run_template: config/experiment/stage0.yaml
 runtime_profile: config/runtime/h100.yaml
-output_path: artifacts/full-sweep
+output_path: artifacts/full-sweep-grid-v2
 models:
 - id: qwen2.5-1.5b-instruct
   model_config_path: config/models/qwen2.5-1.5b-instruct.yaml
@@ -47,7 +48,7 @@ phases:
   split_manifest: null
   joint_policy: config/joint/profile-inference.yaml
 - name: train-validation-inference
-  split_manifest: artifacts/full-sweep/{model}/pairs/splits.json
+  split_manifest: artifacts/full-sweep-grid-v2/{model}/pairs/splits.json
   joint_policy: config/joint/train-validation-inference.yaml
 conditions:
 - independent

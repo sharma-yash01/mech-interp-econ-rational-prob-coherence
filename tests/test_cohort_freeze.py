@@ -17,6 +17,7 @@ ROOT = Path(__file__).parents[1]
 class CohortFreeze(unittest.TestCase):
     def fixture(self, root):
         policy = parse_data((ROOT/'config/scientific-spec.yaml').read_bytes())
+        policy['profile'].pop('acceptance_schema', None)  # Exercise the historical evidence contract.
         gates = parse_data((ROOT/'config/gates.yaml').read_bytes())
         write_json(root/'config/scientific-spec.yaml', policy)
         write_json(root/'config/gates.yaml', gates)

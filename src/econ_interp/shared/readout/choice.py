@@ -1,13 +1,21 @@
 # Wiring: Scores single-token labels at the answer position; supplies logits, conditional
 # probabilities and label mass to collectors/diagnostics. Called by econ_interp.shared.adaptive,
 # econ_interp.shared.ce_diagnostic, among other consumers.
-def summarize(logits, ids):
+def summarize(logits, ids, *, menu=False):
     import torch
-    if len(ids)<2 or len(set(ids))!=len(ids): raise ValueError("Distinct label IDs required")
+    if len(ids)<(1 if menu else 2) or len(set(ids))!=len(ids): raise ValueError("Distinct label IDs required")
     scores=logits.float()
     if not torch.isfinite(scores).all(): raise ValueError("Nonfinite logits")
     selected=scores[ids]
-    return {"label_logits":selected.tolist(),"logit_gap":float(selected[0]-selected[1]),"valid_label_mass":float(torch.exp(torch.logsumexp(selected,0)-torch.logsumexp(scores,0))),"conditional_probabilities":torch.softmax(selected,0).tolist()}
+    normalizer = torch.logsumexp(scores, 0)
+    result = {"label_logits": selected.tolist(),
+              "valid_label_mass": float(torch.exp(torch.logsumexp(selected, 0) - normalizer)),
+              "conditional_probabilities": torch.softmax(selected, 0).tolist()}
+    if menu:
+        result["label_log_probabilities"] = (selected - normalizer).tolist()
+    if len(ids) > 1:
+        result["logit_gap"] = float(selected[0] - selected[1])
+    return result
 
 
 def batch_score(model, encodings, pad_token_id, device):
@@ -19,7 +27,7 @@ def batch_score(model, encodings, pad_token_id, device):
         n=len(e["input_ids"]); ids[i,:n]=torch.tensor(e["input_ids"],device=device); mask[i,:n]=1
     with torch.inference_mode():
         output=model(input_ids=ids,attention_mask=mask,use_cache=False).logits
-        return [summarize(output[i,len(e["input_ids"])-1],e["label_ids"]) for i,e in enumerate(encodings)]
+        return [summarize(output[i,len(e["input_ids"])-1],e["label_ids"], menu=e.get("answer_menu", False)) for i,e in enumerate(encodings)]
 
 
 def next_token_logits(model, encoding, device):
