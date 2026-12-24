@@ -3,10 +3,6 @@ schema_version: 1
 kind: y1_combined_run_configuration
 integration_status: snapshot_tool_available_joint_controller_pending
 common:
-  human_review_authority:
-    $file: decisions/USER-2026-12-10-human-review-artifacts.yaml
-  configuration_authority:
-    $file: decisions/USER-2026-12-09-run-configuration.yaml
   scientific_policy:
     $file: config/scientific-spec.yaml
   gates:
@@ -32,16 +28,8 @@ common:
       $file: config/models/gemma-2-9b-it.yaml
     llama-3.1-8b-instruct:
       $file: config/models/llama-3.1-8b-instruct.yaml
-  execution_amendment:
-    $file: decisions/USER-2026-12-09-modular-recovery.yaml
   recovery:
     $file: config/run/recovery.yaml
-  authority:
-    $file: decisions/USER-2026-12-09-automation-scientific-spec.yaml
-  source_manifest:
-    $file: config/source_manifest.json
-  dependency_lock:
-    $text: requirements/linux-nvidia.lock
 system:
   operator:
     $file: config/run/operator.yaml

@@ -5,5 +5,19 @@ __pycache__/
 .venv-*/
 artifacts/**
 !artifacts/.gitkeep
+# Immutable study inputs used by Jobs 1–3. Run outputs remain ignored.
+!artifacts/stimuli/
+!artifacts/stimuli/design_manifest.json
+!artifacts/stimuli/construction_acceptance.json
+!artifacts/stimuli/parameter_ledger.json
+!artifacts/stimuli/problems.json
+!artifacts/stimuli/problems.parquet
+!artifacts/stimuli/problems_exploratory.json
+!artifacts/stimuli/problems_exploratory.parquet
+!artifacts/stimuli/prompts.json
+!artifacts/stimuli/prompts.parquet
+!artifacts/stimuli/prompts_exploratory.json
+!artifacts/stimuli/prompts_exploratory.parquet
+!artifacts/stimuli/stimuli_coverage.json
 .DS_Store
 reports/readiness/.carc-collection.lock

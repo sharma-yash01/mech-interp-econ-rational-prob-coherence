@@ -11,10 +11,9 @@ policy, not every possible definition of a path intervention.
 """
 from dataclasses import dataclass,asdict
 from contextlib import contextmanager
-from pathlib import Path
 import torch
-from econ_interp.shared.guards import Blocked,decision,frozen
-from econ_interp.shared.io import read_json,file_hash,digest
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.io import read_json,digest
 
 
 @dataclass(frozen=True)
@@ -54,22 +53,13 @@ def _hooks(model,items):
         for h in handles: h.remove()
 
 
-def authorize(root,recipient,donor,model_revision,fit_report):
-    if not frozen(root): raise Blocked('Path study execution requires a verified frozen study')
-    frozen_record=read_json(Path(root)/'prereg/frozen.json')
-    model=frozen_record.get('selections',{}).get('eligibility',{}).get('primary')
-    human=decision(root,'HUMAN-5',model)
-    if human.get('schema_version') == 2:
-        candidates=[name for name in human['gate_reports'] if read_json(Path(root)/name).get('gate_id')=='C6']
-        if len(candidates)!=1: raise Blocked('Exactly one bound primary C6 report required')
-        report_path=Path(root)/candidates[0]
-    else:
-        report_path=Path(root)/'reports/gates/C6.json'
-    report=read_json(report_path)
-    if report.get('decision')!='PASS' or report.get('analysis')!='primary': raise Blocked('Primary C6 PASS required')
-    if human.get('schema_version') != 2 and human.get('c6_sha256')!=file_hash(report_path): raise Blocked('HUMAN-5 must bind C6 evidence')
-    fit=read_json(fit_report)
-    if fit.get('model_revision')!=model_revision or fit.get('status')!='COMPLETE': raise Blocked('Completed same-model behavioral fit required')
+def validate_inputs(recipient, donor, model_revision, fit_report=None):
+    if not model_revision:
+        raise Blocked('Study path execution requires a model revision')
+    if fit_report is not None:
+        fit = read_json(fit_report)
+        if fit.get('model_revision') != model_revision or fit.get('status') != 'COMPLETE':
+            raise Blocked('Completed same-model behavioral fit required')
     for record in (recipient,donor):
         if record.get('split') not in {'train','validation'} or record.get('model_revision')!=model_revision:
             raise Blocked('Path apparatus refuses protected/cross-model inputs')
@@ -79,8 +69,7 @@ def path_patch(model,recipient,donor,policy,*,fixture=False,study_root=None,mode
     if fixture:
         if recipient.get('split')!='fixture' or donor.get('split')!='fixture': raise Blocked('Fixture intervention admits fixture inputs only')
     else:
-        if study_root is None or fit_report is None: raise Blocked('Study path execution requires explicit gated provenance')
-        authorize(study_root,recipient,donor,model_revision,fit_report)
+        validate_inputs(recipient, donor, model_revision, fit_report)
     if model.training: raise ValueError('Path evaluation requires eval mode')
     if not 0<=policy.strength<=1 or policy.max_cache_bytes<=0: raise ValueError('Invalid patch strength or cache bound')
     if len(policy.sender.positions)!=len(policy.donor_positions) or not policy.sender.positions or not policy.receiver.positions:

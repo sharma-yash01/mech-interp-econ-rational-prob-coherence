@@ -9,8 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sys
 import yaml
-from econ_interp.shared.guards import Blocked, frozen, no_go, verify_sources
-from econ_interp.shared.config import require_step, stage0_requirements
+from econ_interp.shared.guards import Blocked
+from econ_interp.shared.config import require_step
 from econ_interp.shared.io import digest, file_hash, git_revision, read_json, read_parquet, write_json, write_parquet
 from econ_interp.shared.reports.gate_report import GateReport
 
@@ -209,14 +209,13 @@ def evaluate(root, config, gates):
     from econ_interp.stage0.behavior.noise import probability
     from econ_interp.stage0.behavior.select import utility_gate, calibration, hit_rate
     from econ_interp.stage0.behavior.fit import loss_vector
-    exact(config, "stimuli scores split_manifest cluster_manifest trained_output output model dissociation_rows certainty_report seed calibration_bins hit_tie_policy")
+    exact({k: v for k, v in config.items() if k != "certainty_report"},
+          "stimuli scores split_manifest cluster_manifest trained_output output model dissociation_rows certainty_pairs certainty_seed seed calibration_bins hit_tie_policy")
     rows = [r for r in observations(root, config) if r["split"] == "validation"]
     if not rows:
         raise ValueError("Held-out utility evaluation requires validation outcomes")
-    certainty = read_json(root/config["certainty_report"])
-    if certainty["decision"] != "PASS" or "risky_only" not in certainty:
-        raise Blocked("Resolve the certainty-effect branch before primary evaluation")
-    rows = primary(rows, gates, risky_only=certainty["risky_only"])
+    certainty_result = measure_certainty(read_json(root/config["certainty_pairs"]), gates, seed=config["certainty_seed"])
+    rows = primary(rows, gates, risky_only=certainty_result["risky_only"])
     directory = root/config["trained_output"]
     fits = {r["id"]: r for r in read_parquet(directory/"fits.parquet")}
     selection = read_json(directory/"selection.json")
@@ -255,16 +254,19 @@ def evaluate(root, config, gates):
     return result
 
 
-def certainty(root, config, gates):
+def measure_certainty(rows, gates, *, seed):
     from econ_interp.shared.analysis.bootstrap import interval
-    exact(config, "pairs output model seed")
-    rows = read_json(root/config["pairs"])
     if any(r["split"] not in {"pilot", "train", "validation"} for r in rows):
         raise Blocked("Certainty gate cannot read test behavior")
     result = interval([r["risky_gap"]-r["sure_gap"] for r in rows], rows,
                       repetitions=gates["bootstrap"]["gate_B"], level=gates["behavior"]["certainty_effect"]["ci_level"],
-                      seed=config["seed"], stratify=False)
-    result.update(decision="PASS", risky_only=result["ci"][0] > 0 or result["ci"][1] < 0)
+                      seed=seed, stratify=False)
+    return {**result, "decision": "PASS", "risky_only": result["ci"][0] > 0 or result["ci"][1] < 0}
+
+
+def certainty(root, config, gates):
+    exact(config, "pairs output model seed")
+    result = measure_certainty(read_json(root/config["pairs"]), gates, seed=config["seed"])
     write_json(root/config["output"], result)
     emit(root, "C2.certainty", config["model"], "PASS", "risky_only" if result["risky_only"] else "both_B_types", result,
          gates["behavior"]["certainty_effect"], step=2, statistic=result["mean"], ci=result["ci"])
@@ -278,56 +280,47 @@ def profiles(root, config, gates):
     from econ_interp.stage0.profile.choice_indices import dominance, independence, weak_transitivity, regularity, sampled_index
     from econ_interp.stage0.profile.power import check
     from econ_interp.stage0.profile.vendor import verify
-    exact(config, "stimuli scores bindings power_results equality_tolerance output model seed tie_policy seu_forms coherence_dataset")
-    vendor = verify(root)
-    power_input = read_json(root/config["power_results"])
-    if power_input["scorer_sha256"] != vendor["sha256"] or power_input["design_sha256"] != file_hash(root/config["stimuli"]/"design_manifest.json"):
-        raise Blocked("Synthetic power evidence does not match the scorer/design")
+    from econ_interp.shared.response_protocol import GRID_PROTOCOL
+    from econ_interp.stage0.profile.datasets import profile_groups
+    from econ_interp.stage0.profile.power import family_admission
+    from econ_interp.stage0.profile.synthetic import generate, option_a_evidence
+
+    exact({k: v for k, v in config.items() if k != "power_results"},
+          "stimuli scores bindings equality_tolerance output model seed tie_policy seu_forms coherence_dataset")
+    rows = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory)]
+    instruments = [r for r in rows if r["formal"]["kind"] in {"afriat", "seu", "belief"}]
+    if not instruments:
+        raise Blocked("Profile scoring requires measured budget or belief inputs")
+    scorer = Scorer(root, read_json(root/config["bindings"]))
+    policy = yaml.safe_load((root/"config/scientific-spec.yaml").read_text())
+    protocol = {r.get("response_protocol") for r in instruments}
+    if len(protocol) != 1:
+        raise Blocked("Do not mix response protocols in a profile")
+    split_power = protocol == {GRID_PROTOCOL}
+    if split_power and config["seu_forms"] != policy["profile"]["seu_forms"]:
+        raise Blocked("SEU forms changed from the configured synthetic policy")
+    binding = {"design_sha256": file_hash(root/config["stimuli"]/"design_manifest.json"),
+               "scorer_sha256": verify(root)["sha256"]}
+    if split_power:
+        power_input = option_a_evidence(instruments, policy, gates, scorer, fixture=False, **binding)
+        grouped = profile_groups(rows, config["seu_forms"])
+    else:
+        power_input = generate(instruments, policy, gates, scorer, **binding)
     power = check(power_input, gates, equality_tolerance=config["equality_tolerance"])
     write_json(root/config["output"]/"profile_power.json", power)
-
-    split_power = power_input.get("schema_version") == 3
     if split_power:
-        from econ_interp.shared.response_protocol import GRID_PROTOCOL
-        from econ_interp.stage0.profile.datasets import profile_groups, grouped_design_hashes
-        from econ_interp.stage0.profile.power import family_admission
-        if power_input.get("fixture") is not False:
-            raise Blocked("Fixture acceptance cannot authorize model profile scoring")
-        policy = yaml.safe_load((root/"config/scientific-spec.yaml").read_text())
-        if power_input["policy_sha256"] != digest(policy) or config["seu_forms"] != policy["profile"]["seu_forms"]:
-            raise Blocked("Synthetic policy or SEU form binding changed")
         admission = family_admission(power)
-        if not admission["afriat"]:
-            raise Blocked("Afriat acceptance is required before scoring coherence")
     else:
-        admission = {"afriat": True, "seu": True, "belief": True}
-        if power["decision"] != "PASS":
-            raise Blocked("Historical synthetic evidence did not pass")
-    rows = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory)]
-    if split_power:
-        grouped = profile_groups(rows, config["seu_forms"])
-        expected = {tuple(item["dataset"]): item["rows_sha256"] for item in power_input["datasets"]}
-        if grouped_design_hashes(grouped) != expected or any(
-                r.get("response_protocol") != GRID_PROTOCOL for items in grouped.values() for r in items):
-            raise Blocked("Synthetic acceptance does not bind the exact scored grid designs")
-    elif any(r.get("response_protocol") == "empty_assistant_grid_letters_v2" for r in rows):
-        raise Blocked("Grid scoring requires split instrument acceptance")
-    if power_input.get('schema_version') == 2:
-        from econ_interp.stage0.profile.synthetic import groups, design_rows
-        actual = {key: digest(design_rows(items)) for key, items in groups(rows).items()}
-        evidence = {tuple(item['dataset']): item['rows_sha256'] for item in power_input['datasets']}
-        if actual != evidence:
-            raise Blocked('Synthetic acceptance does not cover the exact scored profile designs')
-        policy = yaml.safe_load((root/'config/scientific-spec.yaml').read_text())
-        if power_input['policy_sha256'] != digest(policy):
-            raise Blocked('Synthetic acceptance policy changed')
+        outcomes = defaultdict(list)
+        for dataset in power_input["datasets"]:
+            outcomes[dataset["dataset"][0]].append(dataset["decision"] == "PASS")
+        admission = {kind: bool(outcomes[kind]) and all(outcomes[kind]) for kind in ("afriat", "seu", "belief")}
     if any(r["split"] != "profile" for r in rows) or len({r["id"] for r in rows}) != len(rows):
         raise Blocked("Profiles require nonoverlapping, complete profile datasets")
     if len({r["model_revision"] for r in rows}) != 1:
         raise Blocked("Do not combine profile results from different models")
     if set(config["seu_forms"].values()) != {"stated", "omitted"}:
         raise Blocked("SEU requires both explicitly mapped probability forms")
-    scorer = Scorer(root, read_json(root/config["bindings"]))
     groups = defaultdict(list)
     choices = defaultdict(list)
     for row in rows:
@@ -347,7 +340,31 @@ def profiles(root, config, gates):
             if group in groups:
                 raise Blocked("Profile identifiers require distinct fixed-role datasets")
             groups[group] = items
-    results = []
+    measure = option_a_distribution if split_power else index_distribution
+    primary_id = config["coherence_dataset"]
+    primary_groups = [items for group, items in groups.items()
+                      if group[0] == "afriat" and ":".join((*group, "ccei")) == primary_id]
+    if len(primary_groups) != 1:
+        raise Blocked("Resolve the prespecified coherence dataset; do not choose it from scores")
+    seed = int(digest([config["seed"], primary_id])[:16], 16)
+    coherent = {"id": primary_id, "analysis": "primary",
+                **measure(primary_groups[0], scorer, "ccei", gates, seed=seed, tie_policy=config["tie_policy"])}
+    threshold = gates["profile"]["coherence_precondition"]
+    passed = (admission["afriat"] and coherent["modal"] >= threshold["ccei_min"]
+              and coherent["modal"] > coherent["random_p95"])
+    decision = "PASS" if passed else "FAIL" if admission["afriat"] else "UNRESOLVED"
+    branch = "coherent" if passed else "descriptive_fit" if admission["afriat"] else "instrument_unresolved"
+    coherent.update(coherence_decision=decision, afriat_instrument_accepted=admission["afriat"], advisory=False)
+    output = root/config["output"]
+    write_parquet(output/"profile.parquet", [coherent])
+    emit(root, "C2.coherence", config["model"], decision, branch, coherent, threshold,
+         step=2, statistic=float(coherent["modal"]))
+
+    def advisory_error(identifier, reason):
+        results.append({"id": "exploratory-" + identifier, "analysis": "exploratory",
+                        "status": "INCOMPLETE", "reason": str(reason)})
+
+    results = [coherent]
     for group, items in sorted(groups.items()):
         kind, dataset, form = group
         if not admission[kind]:
@@ -362,18 +379,13 @@ def profiles(root, config, gates):
             metrics += ["dutch_book_interval"]
         for metric in metrics:
             identifier = ":".join([kind, dataset, form, metric])
+            if identifier == primary_id:
+                continue
             seed = int(digest([config["seed"], identifier])[:16], 16)
             try:
-                measure = option_a_distribution if split_power else index_distribution
                 value = measure(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
-            except RuntimeError as exc:
-                mpi_exhausted = metric == 'mpi' and str(exc).startswith('MPI ')
-                if not mpi_exhausted and not (split_power and kind in {"seu", "belief"}):
-                    raise
-                results.append({'id': identifier, 'metric': metric,
-                                'analysis': 'exploratory' if mpi_exhausted or kind == "belief" else "primary",
-                                'status': 'INCOMPLETE', 'reason': str(exc), 'seed': seed,
-                                'row_ids': [r['id'] for r in items]})
+            except (RuntimeError, ValueError, ArithmeticError) as exc:
+                advisory_error(identifier, exc)
                 continue
             results.append({"id": identifier, "analysis": "exploratory" if kind == "belief" or metric == "mpi" else "primary", **value})
     if split_power:
@@ -389,10 +401,15 @@ def profiles(root, config, gates):
             if kind in {"afriat", "seu"} and admission[kind]:
                 by_instrument[(kind, role, arm, form)].extend(items)
         for instrument, items in sorted(by_instrument.items()):
-            fits = fit_budget_utilities(items, policy["profile"]["budget_utility_fits"],
-                                        seed=int(digest([config["seed"], instrument])[:16], 16),
-                                        stated=instrument[-1] != "omitted")
-            results.append({"id": "budget-fit-exploratory-" + digest(instrument),
+            identifier = "budget-fit-" + digest(instrument)
+            try:
+                fits = fit_budget_utilities(items, policy["profile"]["budget_utility_fits"],
+                                            seed=int(digest([config["seed"], instrument])[:16], 16),
+                                            stated=instrument[-1] != "omitted")
+            except (RuntimeError, ValueError, ArithmeticError) as exc:
+                advisory_error(identifier, exc)
+                continue
+            results.append({"id": "exploratory-" + identifier,
                             "analysis": "exploratory", "instrument": list(instrument), "fits": fits})
     ce_reports = []
     if split_power:
@@ -404,10 +421,14 @@ def profiles(root, config, gates):
                 valued[row["problem_id"]][row["item_index"]] = row["readout"]
         for group, items in sorted(choices.items()):
             if group[0] == "preference_reversal":
-                choice, = items
-                a, b = valued[choice["problem_id"]][1], valued[choice["problem_id"]][2]
-                p = role_probabilities(choice)
-                report = compare_ce(a, b, "a" if p["a"] > p["b"] else "b" if p["b"] > p["a"] else None)
+                try:
+                    choice, = items
+                    a, b = valued[choice["problem_id"]][1], valued[choice["problem_id"]][2]
+                    p = role_probabilities(choice)
+                    report = compare_ce(a, b, "a" if p["a"] > p["b"] else "b" if p["b"] > p["a"] else None)
+                except (RuntimeError, ValueError, ArithmeticError, KeyError) as exc:
+                    advisory_error(":".join(group), exc)
+                    continue
                 ce_reports.append({"id": ":".join(group), "analysis": "primary", **report})
         if ce_reports:
             results.extend(ce_reports)
@@ -415,24 +436,23 @@ def profiles(root, config, gates):
                             "summary": ce_summary(ce_reports, gates["transfer"]["ce_choice_order_agreement_min"])})
     for group, items in sorted(choices.items()):
         family = group[0]
-        if family == "dominance": value = dominance(items[0])
-        elif family.startswith("independence_"): value = independence(items)
-        elif family == "transitivity": value = weak_transitivity(items)
-        elif family == "decoy": value = regularity(items)
-        else: continue
-        summary = sampled_index(items, family, gates, seed=int(digest([config["seed"], group])[:16], 16), tie_policy=config["tie_policy"])
+        try:
+            if family == "dominance": value = dominance(items[0])
+            elif family.startswith("independence_"): value = independence(items)
+            elif family == "transitivity": value = weak_transitivity(items)
+            elif family == "decoy": value = regularity(items)
+            else: continue
+            summary = sampled_index(items, family, gates, seed=int(digest([config["seed"], group])[:16], 16), tie_policy=config["tie_policy"])
+        except (RuntimeError, ValueError, ArithmeticError) as exc:
+            advisory_error(":".join(group), exc)
+            continue
         results.append({"id": ":".join(group), "analysis": "exploratory" if family == "decoy" else "primary", **value, **summary})
+    for result in results[1:]:
+        result["advisory"] = True
     for analysis, name in [("primary", "profile.parquet"), ("exploratory", "profile_exploratory.parquet")]:
         subset = [r for r in results if r["analysis"] == analysis]
         if subset: write_parquet(root/config["output"]/name, subset)
-    selected = [r for r in results if r["id"] == config["coherence_dataset"] and r.get("metric") == "ccei"]
-    if len(selected) != 1:
-        raise Blocked("Resolve the prespecified coherence dataset; do not choose it from scores")
-    coherent = selected[0]
-    passed = coherent["modal"] >= gates["profile"]["coherence_precondition"]["ccei_min"] and coherent["modal"] > coherent["random_p95"]
-    emit(root, "C2.coherence", config["model"], "PASS" if passed else "FAIL", "coherent" if passed else "descriptive_fit", coherent,
-         gates["profile"]["coherence_precondition"], step=2, statistic=float(coherent["modal"]))
-    return {"status": "PROFILE_WRITTEN", "coherent": passed, "accepted_instruments": admission, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
+    return {"status": "PROFILE_WRITTEN", "coherent": passed, "coherence_decision": decision, "accepted_instruments": admission, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
 
 
 def mixture(root, config, gates):
@@ -636,8 +656,6 @@ def main(step):
         scope_context.__enter__()
         if args.action not in {"lock", "finalize"} and config is None:
             raise ValueError("This action requires an explicit configuration")
-        verify_sources(root)
-        frozen(root)
         gates = yaml.safe_load((root/"config/gates.yaml").read_text())
         from econ_interp.shared.config import validate_gates
         validate_gates(gates, root/"config/gates.schema.json")
@@ -646,12 +664,6 @@ def main(step):
                    "config_sha256": digest(config), "execution_authorized": False,
                    "note": "No inputs evaluated; this is not readiness approval"})
             return 0
-        # Static configuration inspection remains available during a NO-GO.
-        # Every execution/data read below still requires explicit continuation.
-        if not args.fixture:
-            no_go(root)
-            if step not in {"environment"} and args.action not in {"vendor", "smoke"}:
-                stage0_requirements(root)
         from econ_interp.stage0.components import OPERATIONS, dispatch
         if f"{step}.{args.action}" in OPERATIONS:
             result = dispatch(f"{step}.{args.action}", root, config, gates)

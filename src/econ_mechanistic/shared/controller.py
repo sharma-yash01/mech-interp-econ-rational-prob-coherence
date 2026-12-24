@@ -91,8 +91,9 @@ class Controller:
                                      identity={'snapshot_sha256': snapshot_hash, 'fixture': fixture}, capacity=1)
         self.ledger.install(tasks, snapshot_hash)
 
-    def missing(self):
-        return sorted({t.operation for t in self.tasks if t.id in self.selected} - self.handlers.keys())
+    def missing(self, *, required_only=False):
+        return sorted({t.operation for t in self.tasks if t.id in self.selected
+                       and (not required_only or not t.advisory)} - self.handlers.keys())
 
     def _commit_name(self, task):
         return 'workflow/' + self.snapshot + '/commits/' + digest(task.id) + '.json'
@@ -194,16 +195,20 @@ class Controller:
 
     def status(self):
         states = self.ledger.states()
+        required = {task.id for task in self.tasks if not task.advisory}
+        requested = self.selected & required or self.selected
         return {'fixture': self.fixture, 'scientific_pass': False,
-                'tasks': {k: {'state': v['state'], 'reason': v['error']} for k, v in states.items()},
+                'tasks': {k: {'state': v['state'], 'reason': v['error'], 'advisory': self.by_id[k].advisory}
+                          for k, v in states.items()},
                 'missing_drivers': self.missing(),
-                'selected_complete': all(states[k]['state'] == 'COMPLETE' for k in self.selected),
+                'selected_complete': bool(requested) and all(states[k]['state'] == 'COMPLETE' for k in requested),
                 'selected': sorted(self.selected),
-                'complete': bool(states) and all(v['state'] == 'COMPLETE' for v in states.values())}
+                'complete': bool(required) and all(states[k]['state'] == 'COMPLETE' for k in required)}
 
     def run(self):
-        if self.missing():
-            raise Blocked('Missing execution adapters: ' + ', '.join(self.missing()))
+        missing_required = self.missing(required_only=True)
+        if missing_required:
+            raise Blocked('Missing execution adapters: ' + ', '.join(missing_required))
         if set(self.estimates) != set(self.by_id):
             raise Blocked('Every task requires explicit resource/time estimates')
         for estimate in self.estimates.values():
@@ -245,8 +250,17 @@ class Controller:
                 complete = {k for k, v in states.items() if v['state'] == 'COMPLETE'}
                 bad = {k for k, v in states.items() if v['state'] in {'BLOCKED', 'FAILED', 'SKIPPED'}}
                 for task in self.tasks:
-                    if task.id in self.selected and states[task.id]['state'] == 'READY' and set(task.dependencies) & bad:
-                        self.ledger.transition(task.id, 'READY', 'BLOCKED', error='Blocked predecessor')
+                    if task.id not in self.selected or states[task.id]['state'] != 'READY':
+                        continue
+                    reason = None
+                    if task.operation not in self.handlers and task.advisory:
+                        reason = 'Advisory analysis adapter unavailable'
+                    elif set(task.dependencies) & bad:
+                        reason = 'Blocked predecessor'
+                    if reason:
+                        self.ledger.transition(task.id, 'READY', 'BLOCKED', error=reason)
+                        states[task.id]['state'] = 'BLOCKED'
+                        bad.add(task.id)
                 counts = {q: sum((t.queue if phase == 'execute' else 'io') == q for t, phase in active.values()) for q in pools}
                 used = {key: sum(self.estimates[t.id][key] for t, phase in active.values()
                                  if phase == 'execute' or key == 'output_bytes')
@@ -256,7 +270,7 @@ class Controller:
                 stopping = storage_failed or (self.directory / 'drain.request').exists() or (self.control and self.control.poll())
                 candidates = sorted((t for t in self.tasks if t.id in self.selected and states[t.id]['state'] == 'READY'
                                      and set(t.dependencies) <= complete and not set(t.dependencies) & bad),
-                                    key=lambda t: (t.priority, t.model != resident, t.id))
+                                    key=lambda t: (t.advisory, t.priority, t.model != resident, t.id))
                 admitted = False
                 for task in candidates:
                     e = self.estimates[task.id]
@@ -313,7 +327,7 @@ class Controller:
                         except Interrupted as exc:
                             self.ledger.transition(task.id, 'RUNNING', 'READY', error=str(exc))
                         except Exception as exc:
-                            if phase == 'publish':
+                            if phase == 'publish' and not task.advisory:
                                 storage_failed = True
                             row = self.ledger.states()[task.id]
                             self.ledger.transition(task.id, row['state'], 'BLOCKED' if isinstance(exc, Blocked) else 'FAILED', error=str(exc))
@@ -322,7 +336,8 @@ class Controller:
                             try:
                                 self._record_blocked(task, str(exc), getattr(exc, 'evidence', None))
                             except Exception:
-                                storage_failed = True
+                                if not task.advisory:
+                                    storage_failed = True
             if self.checkpoint_callback:
                 self.checkpoint_callback()
             result = self.status()

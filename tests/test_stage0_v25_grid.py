@@ -178,6 +178,29 @@ class GridProtocol(unittest.TestCase):
             with self.assertRaises(Blocked):
                 inputs(root, run.model_copy(update={"purpose": "study"}))
 
+    def test_study_executes_with_tracking_files_absent_or_failed(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            run, model, _ = collection_fixture(root)
+            run = run.model_copy(update={"phase": "profile-inference", "purpose": "study",
+                                         "response_protocol": V2, "precision": "bfloat16"})
+            directory = root/run.stimuli_path
+            row = {**source("afriat"), "split": "profile", "analysis": "primary"}
+            write_json(directory/"profile.json", [row])
+            write_json(directory/"design_manifest.json", {"purpose": "study",
+                "prompt_files": ["profile.json"],
+                "files": {"profile.json": file_hash(directory/"profile.json"),
+                          "construction_acceptance.json": "optional"}})
+            (root/run.dependency_lock_path).unlink()
+            with patch("econ_interp.shared.collection.inspect_runtime", return_value={"fixture": "cpu"}), \
+                 patch("econ_interp.shared.collection.load_tokenizer", return_value=TranscriptTokenizer()), \
+                 patch("econ_interp.shared.collection.load_model", return_value=(model, TranscriptTokenizer())):
+                self.assertEqual(execute(root, run)["prompt_count"], 4)
+                write_json(directory/"construction_acceptance.json", {"status": "FAIL"})
+                write_json(root/"decisions/NOGO-profile.power.yaml", {"decision": "STOP"})
+                write_json(root/"reports/readiness/local-software.json", {"status": "FAIL"})
+                self.assertEqual(execute(root, run)["reused_prompts"], 4)
+
     def test_cached_roster_tokenizers_validate_all_grid_prefixes(self):
         from econ_interp.shared.models.adapters import load_tokenizer
         from econ_interp.shared.readout.grid import prepare

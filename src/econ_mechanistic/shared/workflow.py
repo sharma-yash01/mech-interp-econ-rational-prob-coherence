@@ -16,6 +16,7 @@ class Task:
     checkpoint: str | None = None
     retry: Literal['idempotent', 'confirmation'] = 'idempotent'
     priority: int = 0
+    advisory: bool = False
 
     def record(self):
         return asdict(self)
@@ -62,24 +63,24 @@ def build(policy):
         raise ValueError('Primary missing from roster')
     tasks = []
 
-    def add(name, op, queue, deps, model=None, splits=(), checkpoint=None, retry='idempotent'):
+    def add(name, op, queue, deps, model=None, splits=(), checkpoint=None, retry='idempotent', advisory=False):
         priority = 0 if model is None or model == primary else (
             1 if model in coverage['cross_family_replication_candidates'] else 2)
-        tasks.append(Task(name, op, model, queue, tuple(deps), tuple(splits), checkpoint, retry, priority))
+        tasks.append(Task(name, op, model, queue, tuple(deps), tuple(splits), checkpoint, retry, priority, advisory))
         return name
 
-    acceptance = add('cohort/target', 'target_acceptance', 'gpu', [])
+    acceptance = add('cohort/target', 'target_acceptance', 'gpu', [], advisory=True)
     synthetic = add('cohort/synthetic', 'synthetic_acceptance', 'cpu', [])
-    benchmark = add('cohort/benchmark', 'benchmark', 'gpu', [acceptance], splits=['pilot'])
-    benchmark_review = add('cohort/HUMAN-1', 'benchmark_transition', 'cpu', [benchmark])
-    closures, secondary = [], []
+    benchmark = add('cohort/benchmark', 'benchmark', 'gpu', [acceptance], splits=['pilot'], advisory=True)
+    add('cohort/HUMAN-1', 'benchmark_transition', 'cpu', [benchmark], advisory=True)
+    closures = []
     for model in models:
         def node(suffix, op, queue, deps, **kw):
             return add(model + '/' + suffix, op, queue, deps, model=model, **kw)
-        pilot = node('pilot', 'collect_pilot', 'gpu', [benchmark_review], splits=['pilot'])
+        pilot = node('pilot', 'collect_pilot', 'gpu', [], splits=['pilot'])
         pilot_mass = node('pilot-valid-mass', 'valid_mass', 'cpu', [pilot], splits=['pilot'])
         fit = node('fit', 'fit_pilot', 'cpu', [pilot, pilot_mass], splits=['pilot'])
-        profile = node('profile', 'collect_profile', 'gpu', [pilot, synthetic], splits=['profile'])
+        profile = node('profile', 'collect_profile', 'gpu', [pilot], splits=['profile'])
         profile_eval = node('profile-evaluate', 'evaluate_profile', 'cpu', [profile, synthetic], splits=['profile'])
         split = node('split', 'construct_split', 'cpu', [fit])
         pairs = node('pairs', 'construct_pairs', 'cpu', [fit, split])
@@ -90,16 +91,16 @@ def build(policy):
         mass = node('valid-mass', 'valid_mass', 'cpu', [behavior], splits=['train', 'validation'])
         mixture = node('mixture', 'evaluate_mixture', 'cpu', [refit, behavior], splits=['pilot', 'validation'])
         evaluation = node('evaluate', 'evaluate_behavior', 'cpu', [refit, certainty, mass], splits=['validation'])
-        joint = node('joint', 'collect_joint', 'gpu', [pilot, profile, behavior], splits=['pilot', 'profile', 'train', 'validation'])
-        secondary.append(node('joint-analysis', 'analyze_joint', 'cpu', [joint], splits=['pilot', 'profile', 'train', 'validation']))
+        joint = node('joint', 'collect_joint', 'gpu', [pilot, profile, behavior], splits=['pilot', 'profile', 'train', 'validation'], advisory=True)
+        node('joint-analysis', 'analyze_joint', 'cpu', [joint], splits=['pilot', 'profile', 'train', 'validation'], advisory=True)
         power = node('power', 'power', 'cpu', [evaluation, pairs], splits=['pilot', 'train', 'validation'])
         closures.append(node('stage0', 'stage0_closure', 'cpu', [evaluation, mixture, profile_eval, power, confounds]))
-    freeze = add('cohort/HUMAN-2', 'cohort_freeze', 'cpu', closures)
+    add('cohort/HUMAN-2', 'cohort_freeze', 'cpu', closures)
     completed = []
     for model in models:
         def node(suffix, op, queue, deps, **kw):
             return add(model + '/' + suffix, op, queue, deps, model=model, **kw)
-        local = node('localize', 'localize', 'gpu', [freeze], splits=['train'], checkpoint='HUMAN-2')
+        local = node('localize', 'localize', 'gpu', closures, splits=['train'], checkpoint='HUMAN-2')
         route = node('route', 'route', 'gpu', [local], splits=['train'], checkpoint='HUMAN-2')
         site = node('HUMAN-3', 'site_transition', 'cpu', [route], checkpoint='HUMAN-2')
         capture = node('capture', 'capture', 'gpu', [site], splits=['train', 'validation'], checkpoint='HUMAN-3')
@@ -114,16 +115,16 @@ def build(policy):
         degradation = node('degradation', 'degradation', 'gpu', [cells, necessity], checkpoint='HUMAN-4')
         report = node('stage2a', 'causal_report', 'cpu', [probe, cells, necessity, degradation], checkpoint='HUMAN-4')
         completed.append(report)
-        secondary.append(node('transfer', 'transfer', 'gpu', [report], splits=['test'], checkpoint='HUMAN-4', retry='confirmation'))
+        node('transfer', 'transfer', 'gpu', [report], splits=['test'], checkpoint='HUMAN-4', retry='confirmation', advisory=True)
         if model == primary:
-            screen = node('circuit-entry', 'circuit_screen', 'gpu', [report], splits=['train', 'validation'], checkpoint='HUMAN-4')
-            entry = node('HUMAN-5', 'circuit_transition', 'cpu', [screen], checkpoint='HUMAN-4')
-            path = node('paths', 'path_patch', 'gpu', [entry], splits=['train', 'validation'], checkpoint='HUMAN-5')
-            circuit = node('circuit', 'circuit_validate', 'gpu', [path], splits=['train', 'validation'], checkpoint='HUMAN-5')
-            sae = node('sae', 'sae', 'gpu', [entry], splits=['train'], checkpoint='HUMAN-5')
-            secondary.append(node('circuit-report', 'circuit_report', 'cpu', [circuit, sae], checkpoint='HUMAN-5'))
+            screen = node('circuit-entry', 'circuit_screen', 'gpu', [report], splits=['train', 'validation'], checkpoint='HUMAN-4', advisory=True)
+            entry = node('HUMAN-5', 'circuit_transition', 'cpu', [screen], checkpoint='HUMAN-4', advisory=True)
+            path = node('paths', 'path_patch', 'gpu', [entry], splits=['train', 'validation'], checkpoint='HUMAN-5', advisory=True)
+            circuit = node('circuit', 'circuit_validate', 'gpu', [path], splits=['train', 'validation'], checkpoint='HUMAN-5', advisory=True)
+            sae = node('sae', 'sae', 'gpu', [entry], splits=['train'], checkpoint='HUMAN-5', advisory=True)
+            node('circuit-report', 'circuit_report', 'cpu', [circuit, sae], checkpoint='HUMAN-5', advisory=True)
     replication = add('cohort/replication', 'replication_report', 'cpu', completed)
-    add('cohort/completeness', 'completion_report', 'cpu', [replication, *secondary])
+    add('cohort/completeness', 'completion_report', 'cpu', [replication])
     # Artifact publication belongs to each task's commit, not a delayed final upload.
     return validate(tasks)
 

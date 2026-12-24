@@ -72,7 +72,7 @@ class LocalFixtures(unittest.TestCase):
                              file_hash(ROOT/"reports/gates/profile.power.json"))
             denied = command(root, "step02b_profile.py", "synthetic", config, fixture=False)
             self.assertEqual(denied.returncode, 2)
-            self.assertIn("Unresolved stop record", denied.stderr)
+            self.assertIn("Formal acceptance output", denied.stderr)
             write_json(root/config["rows"], rows[:-1])
             denied = command(root, "step02b_profile.py", "synthetic", config)
             self.assertEqual(denied.returncode, 2)

@@ -120,12 +120,13 @@ def input_files(root, sweep, phase):
     required = {sweep.study_design, sweep.run_template, sweep.runtime_profile, 'config/gates.yaml'}
     for job in jobs(root, sweep, phase):
         run = job['run']
-        required.update((run.model_config_path, run.dependency_lock_path, job['joint_policy']))
+        required.update((run.model_config_path, job['joint_policy']))
         if run.split_manifest: required.add(run.split_manifest)
         manifest_name = str(Path(run.stimuli_path)/'design_manifest.json')
         required.add(manifest_name)
         manifest = read_json(checked_path(root, manifest_name))
-        required.update(str(Path(run.stimuli_path)/name) for name in manifest['files'])
+        required.update(str(Path(run.stimuli_path)/name) for name in manifest['files']
+                        if name not in {'construction_acceptance.json', 'exploratory_construction.json'})
     return {name: file_hash(checked_path(root, name)) for name in sorted(required)}
 
 
@@ -229,7 +230,7 @@ def inventory(root, cfg):
         run = RunConfig.model_validate(raw)
         if not (checked_path(root, run.stimuli_path)/'design_manifest.json').is_file():
             raise ValueError('Missing constructed input manifest: '+run.stimuli_path)
-        required.update((run.model_config_path, run.dependency_lock_path, run.stimuli_path))
+        required.update((run.model_config_path, run.stimuli_path))
         if run.split_manifest: required.add(run.split_manifest)
         optional.add(run.output_path)
         if run.sequence_manifest:

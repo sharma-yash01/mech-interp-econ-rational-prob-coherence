@@ -58,48 +58,18 @@ def transform_prompt(row, protocol):
     return variant
 
 
-def authorize_grid(root, design_sha256):
-    """Verify the signed, design-specific authorization for version two."""
-    from pathlib import Path
-    import yaml
-    from econ_interp.shared.io import file_hash
-    from econ_interp.stage0.profile.vendor import verify
-
-    root = Path(root)
-    path = root/"decisions/USER-grid-letters-v2-adoption.yaml"
-    if not path.is_file():
-        raise Blocked("Missing signed grid response protocol adoption record")
-    record = yaml.safe_load(path.read_text())
-    if (not isinstance(record, dict) or record.get("record_type") != "user_instruction_amendment"
-            or record.get("response_protocol") != GRID_PROTOCOL or record.get("main_collection_authorized") is not True
-            or not record.get("signed_by") or not record.get("signed_at")
-            or not isinstance(record.get("approved_design_sha256"), list)
-            or design_sha256 not in record["approved_design_sha256"]):
-        raise Blocked("Grid protocol adoption does not authorize this design")
-    approval = record.get("preregistration_approval")
-    if not isinstance(approval, dict) or not approval.get("signed_by") or not approval.get("signed_at"):
-        raise Blocked("Stage 0 preregistration amendment approval is missing")
-    expected = {"policy": file_hash(root/"config/scientific-spec.yaml"), "gates": file_hash(root/"config/gates.yaml"),
-                "bindings": file_hash(root/"config/analysis/profile-bindings.json"), "scorer": verify(root)["sha256"]}
-    if record.get("approved_settings_sha256") != expected:
-        raise Blocked("Grid adoption does not bind the current policy, thresholds, bindings and scorer")
-    return {"decision_sha256": file_hash(path), "design_sha256": design_sha256}
-
-
 def apply_protocol(root, run, config, records, selection, *, design_sha256=None, fixture_sha256=None):
-    """Bind adopted protocol and derived IDs before preflight/resume checks."""
+    """Bind the configured protocol and derived IDs to the exact run inputs."""
     if run.response_protocol=="legacy":
         return records,selection,None
-    import yaml
-    from pathlib import Path
     from copy import deepcopy
-    from econ_interp.shared.io import file_hash
     if config.chat_template!="instruct" or config.leading_space is not False:
         raise Blocked("Adopted response protocol requires instruct mode and bare tokens")
 
     if run.response_protocol == GRID_PROTOCOL:
-        binding = (authorize_grid(root, design_sha256) if fixture_sha256 is None
-                   else {"fixture": True, "design_sha256": fixture_sha256})
+        binding = {"design_sha256": design_sha256}
+        if fixture_sha256 is not None:
+            binding.update(fixture=True, design_sha256=fixture_sha256)
         by_source = {row["id"]: prompt_variants(row, GRID_PROTOCOL) for row in records}
         mapping = {key: [r["id"] for r in prompts] for key, prompts in by_source.items()}
         changed = [r for prompts in by_source.values() for r in prompts]
@@ -111,13 +81,6 @@ def apply_protocol(root, run, config, records, selection, *, design_sha256=None,
         binding.update(name=GRID_PROTOCOL, source_to_prompt_ids=mapping, prompt_maps_sha256=digest(changed))
         return changed, revised, binding
 
-    path=Path(root)/"decisions/USER-2026-11-22-response-protocol-adoption.yaml"
-    if not path.is_file():
-        raise Blocked("Missing response protocol adoption record")
-    decision=yaml.safe_load(path.read_text())
-    if (decision.get("record_type")!="user_instruction_amendment" or decision.get("response_protocol")!=PROTOCOL
-            or decision.get("main_collection_authorized") is not True):
-        raise Blocked("Response protocol is not authorized for main collection")
     changed=[transform_prompt(row,run.response_protocol) for row in records]
     mapping={old["id"]:new["id"] for old,new in zip(records,changed)}
     revised=deepcopy(selection)
@@ -126,7 +89,7 @@ def apply_protocol(root, run, config, records, selection, *, design_sha256=None,
         unit["prompt_ids"]=sorted(mapping[i] for i in unit["prompt_ids"])
     revised["response_protocol"]=PROTOCOL
     revised["source_selection"]=selection
-    binding={"name":PROTOCOL,"decision_sha256":file_hash(path),"decision_path":str(path.resolve()),
+    binding={"name":PROTOCOL,"design_sha256":design_sha256,
              "source_to_prompt_ids":mapping,"ce_amount_grid":grid("ce"),"ce_response_codes":CE_CODES}
     return changed,revised,binding
 

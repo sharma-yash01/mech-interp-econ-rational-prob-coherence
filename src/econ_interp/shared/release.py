@@ -62,7 +62,7 @@ def bundle(root,destination,*,include_stimuli=True):
     Production bundles include the checksummed construction inputs. Source-only
     bundles remain independently buildable from config/stimuli.yaml.
     """
-    root=Path(root).resolve(); destination=Path(destination).resolve(); verify_sources(root)
+    root=Path(root).resolve(); destination=Path(destination).resolve()
     files={}
     def add(path):
         resolved=path.resolve()
@@ -88,14 +88,14 @@ def bundle(root,destination,*,include_stimuli=True):
         if (design.get('purpose')!='study' or
                 design.get('config_sha256')!=digest(load(root/'config/stimuli.yaml',StimuliConfig).model_dump())):
             raise ValueError('Stimulus construction does not match the current study configuration')
-        if ('construction_acceptance.json' not in design['files'] or
-                read_json(stimuli/'construction_acceptance.json').get('status')!='PASS'):
-            raise ValueError('Stimulus construction acceptance is missing or failed')
         if not set(design['prompt_files'])<=design['files'].keys():
             raise ValueError('Unhashed stimulus prompt files')
         add(stimuli/'design_manifest.json')
         for name,sha in design['files'].items():
             p=stimuli/name
+            if name in {'construction_acceptance.json', 'exploratory_construction.json'}:
+                if p.is_file(): add(p)
+                continue
             if not p.resolve().is_relative_to(stimuli.resolve()) or not p.is_file() or file_hash(p)!=sha:
                 raise ValueError(f'Stimulus checksum/path mismatch: {name}')
             add(p)

@@ -26,6 +26,56 @@ class ChoiceSetMeasurements(unittest.TestCase):
         self.assertEqual(scorers.dutch_book_interval([0, 1], [[0, 0], [1, 1]])["intervals"],
                          [[0., .025], [.975, 1.]])
 
+    def test_required_coherence_is_written_without_optional_solver_success(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from econ_interp.shared.io import read_parquet, write_json
+        from econ_interp.shared.response_protocol import GRID_PROTOCOL
+        from econ_interp.stage0.runner import profiles
+
+        row = {"id": "a", "family": "afriat", "split": "profile", "model_revision": "fixture",
+               "response_protocol": GRID_PROTOCOL, "formal": {"kind": "afriat"}}
+        measure_group = {("afriat", "budget", "primary", "N", "combined"): [row]}
+        config = {"stimuli": "stimuli", "scores": ["scores"], "bindings": "bindings.json",
+                  "output": "results", "model": "fixture", "seed": 1, "equality_tolerance": 0.,
+                  "tie_policy": "first_in_frozen_grid", "coherence_dataset": "afriat:budget:N:combined:ccei",
+                  "seu_forms": {"0": "stated", "1": "omitted"}}
+        gates = {"profile": {"coherence_precondition": {"ccei_min": .95}}}
+
+        def measure(items, scorer, metric, gates, **kwargs):
+            if metric != "ccei":
+                raise RuntimeError("optional measurement did not converge")
+            return {"metric": metric, "modal": .97, "random_p95": .3}
+
+        for acceptance, expected in [("PASS", "PASS"), ("FAIL", "UNRESOLVED")]:
+            with self.subTest(acceptance=acceptance), TemporaryDirectory() as folder:
+                root = Path(folder)
+                write_json(root/"stimuli/design_manifest.json", {})
+                write_json(root/"bindings.json", {})
+                write_json(root/"config/scientific-spec.yaml",
+                           {"profile": {"seu_forms": config["seu_forms"], "budget_utility_fits": {}}})
+                with patch("econ_interp.stage0.behavior.data.join", return_value=[row]), \
+                     patch("econ_interp.stage0.profile.adapter.Scorer"), \
+                     patch("econ_interp.stage0.profile.synthetic.option_a_evidence", return_value={}), \
+                     patch("econ_interp.stage0.profile.power.check", return_value={"afriat": {"decision": acceptance}}), \
+                     patch("econ_interp.stage0.profile.vendor.verify", return_value={"sha256": "fixture"}), \
+                     patch("econ_interp.stage0.profile.datasets.profile_groups", return_value=measure_group), \
+                     patch("econ_interp.stage0.profile.datasets.option_a_distribution", side_effect=measure), \
+                     patch("econ_interp.stage0.profile.budget_fits.fit_budget_utilities", side_effect=RuntimeError("advisory fit failed")), \
+                     patch("econ_interp.stage0.runner.emit") as emit:
+                    result = profiles(root, config, gates)
+                self.assertEqual(result["coherence_decision"], expected)
+                self.assertEqual(emit.call_args.args[3], expected)
+                primary = list(read_parquet(root/"results/profile.parquet"))
+                self.assertEqual(primary[0]["modal"], .97)
+                self.assertFalse(primary[0]["advisory"])
+                if acceptance == "PASS":
+                    advisory = list(read_parquet(root/"results/profile_exploratory.parquet"))
+                    self.assertTrue(any(row["reason"] == "advisory fit failed" for row in advisory))
+                    self.assertTrue(all(row["advisory"] for row in advisory))
+
     def test_dominance_belief_resolutions_and_higher_mean(self):
         from econ_interp.stage0.profile.menu_statistics import objective_dominance, seu_dominance
 

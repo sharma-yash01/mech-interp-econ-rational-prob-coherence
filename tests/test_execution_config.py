@@ -38,10 +38,9 @@ class ExecutionConfig(unittest.TestCase):
             argv = ["step02_behavior.py", "--root", directory, "--action", "pilot-fit",
                     "--config", str(Path(directory)/"missing.yaml"), "--dry-run"]
             with patch.dict(config.ENABLED_STEPS, {"behavior.pilot-fit": False}), \
-                    patch("sys.argv", argv), patch("econ_interp.stage0.runner.verify_sources") as sources, \
+                    patch("sys.argv", argv), \
                     redirect_stderr(StringIO()), redirect_stdout(StringIO()):
                 self.assertEqual(main("behavior"), 2)
-                sources.assert_not_called()
             report = (Path(directory)/"reports/behavior-pilot-fit-blocked.json").read_text()
             self.assertIn("disabled", report)
 

@@ -4,7 +4,7 @@
 from pathlib import Path
 import yaml
 from econ_interp.shared.config import ModelConfig, require_step
-from econ_interp.shared.guards import Blocked, frozen, no_go, verify_sources
+from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import atomic_bytes, file_hash, write_json
 from econ_interp.shared.models.adapters import label_ids, validate_labels, wrap
 
@@ -12,10 +12,6 @@ from econ_interp.shared.models.adapters import label_ids, validate_labels, wrap
 def resolve_checkpoint(root, source, output, revision, leading_space):
     require_step("model.resolve")
     root=Path(root).resolve()
-    no_go(root)
-    if frozen(root):
-        raise Blocked("Resolve checkpoint configs before the study freeze")
-    verify_sources(root)
     if type(leading_space) is not bool:
         raise ValueError("Specify leading_space explicitly; no study convention is selected here")
     source=Path(source)

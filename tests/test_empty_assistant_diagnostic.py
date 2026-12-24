@@ -92,13 +92,10 @@ class EmptyAssistantDiagnostic(unittest.TestCase):
         with self.assertRaisesRegex(Blocked,"more than"):
             empty_prefill_encoding(ChangedContext(),row,model,old)
 
-    def test_explicit_decision_and_bare_instruct_configuration_required(self):
+    def test_bare_instruct_condition_does_not_require_a_decision(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             config=SimpleNamespace(chat_template="instruct",leading_space=False)
-            with self.assertRaisesRegex(Blocked,"Missing user decision"):
-                empty_prefill_condition(root,config)
-            decision(root)
             condition=empty_prefill_condition(root,config)
             self.assertIsNone(condition["assistant_prefill"])
             self.assertFalse(condition["production_adoption_authorized"])

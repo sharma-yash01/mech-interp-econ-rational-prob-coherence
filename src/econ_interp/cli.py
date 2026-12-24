@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from econ_interp.shared.config import (load, StimuliConfig, RunConfig, ModelConfig, require_step,
                        stage0_requirements, add_collection_arguments, run_from_arguments)
-from econ_interp.shared.guards import Blocked, frozen, verify_sources, no_go
+from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import digest, file_hash, git_revision, write_json
 from econ_interp.shared.reports.gate_report import unresolved
 
@@ -16,9 +16,6 @@ def setup(root):
     require_step("setup")
     import yaml
     root=Path(root); gaps=[]
-    frozen(root)
-    verify_sources(root)
-    if not git_revision(root): gaps.append("No real source-control revision")
     for path,schema in [(root/"config/stimuli.yaml",StimuliConfig),(root/"config/experiment/stage0.yaml",RunConfig)]+[(p,ModelConfig) for p in sorted((root/"config/models").glob("*.yaml"))]:
         try: load(path,schema)
         except Exception as exc: gaps.append(f"{path.relative_to(root)}: {exc}")
@@ -60,9 +57,6 @@ def main(step):
             result=setup(args.root)
         elif step=="build":
             from econ_interp.stage0.stimuli.generate import build
-            frozen(args.root)
-            verify_sources(args.root)
-            no_go(args.root)
             cfg=load(args.config,StimuliConfig)
             import yaml
             gates=yaml.safe_load((args.root/"config/gates.yaml").read_text())

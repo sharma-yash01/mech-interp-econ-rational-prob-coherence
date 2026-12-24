@@ -85,7 +85,7 @@ def main(argv=None):
                 parser.error('--run-directory is required')
             directory = args.run_directory.resolve()
             if not args.fixture:
-                raise Blocked('Production adapters and target acceptance are incomplete; run inspect for inventory')
+                raise Blocked('Production execution adapters are unavailable; run inspect for inventory')
             if args.action == 'restore':
                 if not args.checkpoint:
                     parser.error('restore requires --checkpoint pointing to a filesystem/S3 checkpoint descriptor')

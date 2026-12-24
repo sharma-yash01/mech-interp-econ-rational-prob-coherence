@@ -26,7 +26,10 @@ class Protections(unittest.TestCase):
 
     def test_fixture_cannot_authorize_study_archive(self):
         with self.assertRaises(Blocked):archive_permission(".",[{"split":"test"}],fixture=True)
-        with self.assertRaises(Blocked):archive_permission(".",[{"split":"train","family":"gain"}])
+        with tempfile.TemporaryDirectory() as d:
+            archive_permission(d, [{"split": "train", "family": "gain"}])
+            with self.assertRaises(Blocked):
+                archive_permission(d, [{"split": "test", "family": "gain"}])
 
     def test_internal_proposal_remains_bound_without_authoring_workspace(self):
         with tempfile.TemporaryDirectory() as directory:

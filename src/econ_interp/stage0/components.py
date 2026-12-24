@@ -1,9 +1,8 @@
 """Explicit CPU operation registry shared by scripts and workflow adapters."""
 from pathlib import Path
 
-from econ_interp.shared.config import require_step, stage0_requirements, validate_gates
+from econ_interp.shared.config import require_step, validate_gates
 from econ_interp.shared.config_data import parse_data
-from econ_interp.shared.guards import frozen, no_go, verify_sources
 from econ_interp.shared.io import digest
 
 
@@ -53,7 +52,6 @@ def _execute(operation, root, config):
     if operation not in OPERATIONS:
         raise ValueError('Unknown component')
     require_step('profile.evaluate' if operation == 'profile.synthetic' else operation)
-    verify_sources(root); frozen(root); no_go(root); stage0_requirements(root)
     gates = parse_data((root / 'config/gates.yaml').read_bytes())
     validate_gates(gates, root / 'config/gates.schema.json')
     return dispatch(operation, root, config, gates)

@@ -62,15 +62,12 @@ for name,version in PARALLEL_DEPENDENCIES.items():
 import torch
 is_b300 = torch.cuda.is_available() and torch.cuda.get_device_capability(0) == (10, 3)
 direct = Path('requirements/linux-b300.in' if is_b300 else 'requirements/linux-nvidia.in')
-for path in (direct, Path('requirements/linux-nvidia.lock')):
-    pins = [line.strip() for line in path.read_text().splitlines()
-            if line.strip() and not line.lstrip().startswith('#')]
-    if not pins:
-        raise SystemExit(f'Empty dependency file: {path}')
-    for pin in pins:
-        name, version = pin.split('==')
-        if metadata.version(name) != version:
-            raise SystemExit(f'Installed dependency differs from {path}: {name}')
+pins = [line.strip() for line in direct.read_text().splitlines()
+        if line.strip() and not line.lstrip().startswith('#')]
+for pin in pins:
+    name, version = pin.split('==')
+    if metadata.version(name) != version:
+        raise SystemExit(f'Installed dependency differs from {direct}: {name}')
 report = {'status': 'ENVIRONMENT_VERIFIED', 'runtime': inspect_runtime('cuda:0', 'bfloat16'),
           'model_acceptance': False, 'scientific_gate_evidence': False}
 write_json('reports/readiness/h100-environment.json', report)

@@ -55,7 +55,7 @@ class FleetRoundtrip(unittest.TestCase):
             class Remote(MemoryS3):
                 def resolve_ref(self,ref):return ref
             MemoryS3.objects={};MemoryS3.calls=[];MemoryS3.fail=False
-            with tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('econ_interp.shared.storage_async.transport',side_effect=Remote),patch('econ_interp.shared.sweep.inspect',return_value={'gaps':[]}),patch('econ_interp.shared.collection.inputs',side_effect=inputs),patch('econ_interp.shared.collection.authorize',return_value={'fixture':True}),patch('econ_interp.shared.collection.load_model',side_effect=loader),patch('econ_interp.shared.collection.load_tokenizer',return_value=ChatTokenizer()),patch('econ_interp.shared.collection.inspect_runtime',return_value={'fixture':'cpu'}):
+            with tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('econ_interp.shared.storage_async.transport',side_effect=Remote),patch('econ_interp.shared.sweep.inspect',return_value={'gaps':[]}),patch('econ_interp.shared.collection.inputs',side_effect=inputs),patch('econ_interp.shared.collection.load_model',side_effect=loader),patch('econ_interp.shared.collection.load_tokenizer',return_value=ChatTokenizer()),patch('econ_interp.shared.collection.inspect_runtime',return_value={'fixture':'cpu'}):
                 root=Path(d);shutil.copytree(origin/'config',root/'config')
                 for name in ('requirements.lock','requirements.in','pyproject.toml','PLAN.md','AGENTS.md'):shutil.copyfile(origin/name,root/name)
                 write_json(root/'artifacts/stimuli/design_manifest.json',{'files':{}})

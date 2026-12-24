@@ -100,9 +100,9 @@ class FullStudyDesign(unittest.TestCase):
         cfg=self.config.model_dump();cfg['construction_checks']={}
         with self.assertRaises(ValueError):StimuliConfig.model_validate(cfg)
 
-    def test_compiler_cannot_replace_frozen_design(self):
+    def test_compiler_cannot_overwrite_an_existing_design(self):
         from econ_interp.stage0.stimuli.design import write_configuration
         path=ROOT/'config/stimuli.yaml'; before=path.read_bytes()
-        with patch('econ_interp.shared.guards.frozen',return_value=True),self.assertRaises(RuntimeError):
+        with self.assertRaises(FileExistsError):
             write_configuration(path)
         self.assertEqual(path.read_bytes(),before)

@@ -40,10 +40,9 @@ def require_step(name):
 
 def stage0_requirements(root):
     """Validate real inputs without reading or manufacturing a HUMAN-0 approval."""
-    from econ_interp.shared.guards import Blocked, no_go
+    from econ_interp.shared.guards import Blocked
     from econ_interp.stage0.profile.vendor import verify
     root = Path(root).resolve()
-    no_go(root)
     picks = ADDITIONAL_MODEL_CONFIGS
     if (not isinstance(picks, tuple) or not 1 <= len(picks) <= 3
             or any(not isinstance(p, str) or not p for p in picks)

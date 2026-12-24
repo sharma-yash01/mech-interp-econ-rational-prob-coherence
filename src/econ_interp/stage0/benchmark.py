@@ -3,19 +3,17 @@
 """DEF-18 disposable timing only: random targets, frozen LM, no saved instrument."""
 from pathlib import Path
 import time
-from econ_interp.shared.config import ModelConfig, load, require_step, stage0_requirements
-from econ_interp.shared.guards import Blocked, verify_sources
+from econ_interp.shared.config import ModelConfig, load, require_step
+from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import digest, read_json, write_json
 from econ_interp.shared.models.adapters import load_model, tokenize, validate_labels
 
 
 def run(root, config, gates):
     require_step("benchmark.run")
-    stage0_requirements(root)
     import torch
     from pyvene import LowRankRotatedSpaceIntervention
     root = Path(root)
-    verify_sources(root)
     required = {"model_config", "pairs", "device", "seed", "epochs", "batch_size", "learning_rate", "layer", "output"}
     if set(config) != required or config["epochs"] <= 0 or config["batch_size"] <= 0 or config["learning_rate"] <= 0:
         raise ValueError("Explicit positive timing-harness settings required")
@@ -156,16 +154,14 @@ def fixture_smoke(root, config):
         if (platform.system() != "Linux" or not device.startswith("cuda")
                 or torch.cuda.get_device_capability(device) != (10, 3)
                 or torch.__version__ != "2.10.0+cu130" or version("pyvene") != "0.1.8"
-                or torch.version.cuda != "13.0" or config["dependency_lock"] is None):
+                or torch.version.cuda != "13.0"):
             raise Blocked("B300 fixture requires CUDA 13.0, capability 10.3 and the pinned dependencies")
-        lock = (root/config["dependency_lock"]).resolve()
-        if not lock.is_relative_to(root) or not lock.is_file():
-            raise Blocked("Target-resolved dependency lock is required")
-        requirements = dict(line.split("==", 1) for line in lock.read_text().splitlines()
-                            if line and not line.startswith("#"))
-        if requirements.get("torch") != torch.__version__ or requirements.get("pyvene") != version("pyvene"):
-            raise Blocked("The target lock does not match the smoke-test runtime")
-        lock_hash = file_hash(lock)
+        if config["dependency_lock"]:
+            lock = (root/config["dependency_lock"]).resolve()
+            if not lock.is_relative_to(root):
+                raise Blocked("Dependency lock must be inside the package")
+            if lock.is_file():
+                lock_hash = file_hash(lock)
         driver = subprocess.check_output(["nvidia-smi","--query-gpu=driver_version",
                                           "--format=csv,noheader"], text=True, timeout=10).strip().splitlines()
     with torch.random.fork_rng(devices=[]):

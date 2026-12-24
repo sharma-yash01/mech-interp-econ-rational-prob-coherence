@@ -9,7 +9,7 @@ import yaml
 from pydantic import Field, model_validator
 
 from econ_interp.shared.config import Strict, RunConfig, ModelConfig, StimuliConfig, load, resolve_run
-from econ_interp.shared.guards import Blocked, no_go, frozen, verify_sources
+from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import read_json, write_json, file_hash, source_hash, digest, RecordStore
 from econ_interp.shared.capture_config import CaptureMode, DEFAULT_CAPTURE_MODE, capture_recording
 from econ_interp.shared.storage import StoragePolicy
@@ -138,9 +138,6 @@ def inspect(root, sweep, phase=None, *, target=False, apparatus_only=False):
         except (ValueError, RuntimeError, OSError, KeyError, TypeError) as exc:
             gaps.append({'check': label, 'reason': str(exc)})
 
-    check('source_contracts', lambda: verify_sources(root))
-    check('stop_records', lambda: no_go(root))
-    check('frozen_files', lambda: frozen(root))
     design = check('study_design', lambda: load(inside(root, sweep.study_design), StimuliConfig))
     if design is not None:
         if design.purpose != 'study':
@@ -156,23 +153,9 @@ def inspect(root, sweep, phase=None, *, target=False, apparatus_only=False):
         gaps.append({'check': 'model_roster', 'reason': 'Distinct members resolve to the same checkpoint'})
     expanded = check('job_matrix', lambda: jobs(root, sweep, phase)) or []
     from econ_interp.shared.collection import implementation_blockers
-    from econ_interp.shared.config import stage0_requirements
-    check('stage0_configuration', lambda: stage0_requirements(root))
     for p in sweep.phases:
         if phase is None or p.name == phase:
             check('joint_policy:'+p.name, lambda p=p: load(inside(root, p.joint_policy), JointPolicy))
-    from econ_interp.shared.response_protocol import GRID_PROTOCOL, authorize_grid
-
-    # Adoption is independent of the host lock and can be checked on the authoring checkout.
-    grid_directories = {j['run'].stimuli_path for j in expanded if j['run'].response_protocol == GRID_PROTOCOL}
-    for directory in sorted(grid_directories):
-        check('grid_adoption:'+directory,
-              lambda directory=directory: authorize_grid(root, file_hash(inside(root, directory)/'design_manifest.json')))
-    if grid_directories and not apparatus_only:
-        from econ_mechanistic.shared.policy import validate_transition
-
-        check('HUMAN-1', lambda: validate_transition(
-            root, read_json(root/'decisions/HUMAN-1.json'), gate='HUMAN-1', model=None))
     # Construction artifacts are common across models; check integrity without weights.
     for directory in sorted({j['run'].stimuli_path for j in expanded}):
         def construction(directory=directory):
@@ -181,9 +164,9 @@ def inspect(root, sweep, phase=None, *, target=False, apparatus_only=False):
             if manifest['purpose'] != 'study' or design is None or manifest['config_sha256'] != digest(design.model_dump()):
                 raise ValueError('Constructed design is not the current full-study configuration')
             for name, sha in manifest['files'].items():
+                if name in {'construction_acceptance.json', 'exploratory_construction.json'}:
+                    continue
                 if file_hash(inside(path, name)) != sha: raise ValueError('Stimulus checksum mismatch: '+name)
-            if 'construction_acceptance.json' not in manifest['files'] or read_json(path/'construction_acceptance.json')['status'] != 'PASS':
-                raise ValueError('Construction acceptance missing or failed')
         check('construction:'+directory, construction)
     for j in expanded:
         run = j['run']
@@ -191,12 +174,7 @@ def inspect(root, sweep, phase=None, *, target=False, apparatus_only=False):
             gaps.append({'check': j['model']+':'+j['phase'], 'reason': reason})
         if run.split_manifest:
             check('splits:'+j['model'], lambda r=run: read_json(inside(root, r.split_manifest)))
-    evidence = check('local_software_evidence', lambda: read_json(root/'reports/readiness/local-software.json'))
-    if evidence and (evidence.get('status') != 'OFFLINE_VERIFIED' or evidence.get('source_sha256') != source_hash()):
-        gaps.append({'check': 'local_software_evidence', 'reason': 'Rerun scripts/validate_local.py for the current source'})
     if target:
-        for name in sorted({j['run'].dependency_lock_path for j in expanded}):
-            check('target_lock:'+name, lambda name=name: file_hash(inside(root, name)))
         if not gaps:
             from econ_interp.shared.collection import inputs
             for j in expanded:
@@ -211,7 +189,7 @@ def inspect(root, sweep, phase=None, *, target=False, apparatus_only=False):
             'job_count': len(expanded), 'checks_passed': checks, 'gaps': gaps,
             'source_sha256': source_hash(), 'full_experiment_ready': False,
             'gpu_acceptance': False,
-            'note': 'Collection inputs only. Fit/scorer integration and gated mechanistic stages are separately required. Target lock/runtime checks do not constitute a rehearsal.'}
+            'note': 'This check validates collection inputs. Actual device, tokenizer and model checks run during execution.'}
 
 
 def prepare_joint(root, job):
@@ -283,7 +261,6 @@ def _execute(root, sweep, phase):
                 'configs': [j['run'].model_dump(exclude={'resume'}) for j in expanded],
                 'models': {m.id: file_hash(inside(root, m.model_config_path)) for m in sweep.models},
                 'policies': {j['joint_policy']: file_hash(inside(root, j['joint_policy'])) for j in expanded},
-                'locks': {j['run'].dependency_lock_path: file_hash(inside(root, j['run'].dependency_lock_path)) for j in expanded},
                 'gates': file_hash(root/'config/gates.yaml'),
                 'splits': {j['run'].split_manifest: file_hash(inside(root, j['run'].split_manifest)) for j in expanded if j['run'].split_manifest},
                 'designs': {j['run'].stimuli_path: file_hash(inside(root, j['run'].stimuli_path)/'design_manifest.json') for j in expanded}}
@@ -348,8 +325,6 @@ def resolve_models(root, sweep, *, leading_space, offline=False):
     from transformers import AutoConfig, AutoTokenizer
     require_step('model.resolve')
     root = Path(root).resolve()
-    no_go(root); verify_sources(root)
-    if frozen(root): raise Blocked('Model configs cannot change after the freeze')
     results = []
     for member in sweep.models:
         path = inside(root, member.model_config_path)

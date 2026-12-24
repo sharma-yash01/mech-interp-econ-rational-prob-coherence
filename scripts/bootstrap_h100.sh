@@ -68,10 +68,6 @@ if [[ -f release-manifest.json ]]; then
     "$py" scripts/release.py verify-bundle --root .
 fi
 "$py" - <<'PY'
-from econ_interp.shared.guards import verify_sources
-verify_sources('.')
-PY
-"$py" - <<'PY'
 from econ_interp.shared.runtime import inspect_runtime
 print(inspect_runtime('cuda:0', 'bfloat16'))
 PY

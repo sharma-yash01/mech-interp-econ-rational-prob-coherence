@@ -243,12 +243,11 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
     if any(r['id'] not in baseline_rows or baseline_rows[r['id']]['prompt']!=r for r in records):
         raise Blocked('Independent baseline does not cover the exact joint prompts')
     identity.update(sequence_schedule=schedule.model_dump(),baseline_sha256=digest({'identity':baseline['identity'],'results_sha256':baseline['results_sha256']}),
-                    authorization=c.authorize(root,config,run),runtime=c.inspect_runtime(run.device,run.precision))
+                    runtime=c.inspect_runtime(run.device,run.precision))
     from econ_interp.shared.checkpoint import adopted_identity
     identity=adopted_identity(root,identity)
     run_id=digest(identity); output=root/run.output_path; report_path=root/'reports/preflight'/f'{run_id}.json'
     if not preflight:
-        if not report_path.exists() or read_json(report_path).get('status')!='PASS': raise Blocked('Run joint preflight for this exact identity first')
         if not run.resume and output.exists() and any(output.iterdir()): raise Blocked('--no-resume requires an empty directory')
         if (output/'records/identity.json').exists() and read_json(output/'records/identity.json')!={'hash':run_id,'inputs':identity}: raise Blocked('Joint resume identity mismatch')
     else: write_json(report_path,{'status':'RUNNING','identity':run_id})

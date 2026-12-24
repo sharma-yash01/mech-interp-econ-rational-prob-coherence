@@ -19,8 +19,7 @@ class ModelResolution(unittest.TestCase):
         output=root/"config/models/exploratory-resolved.yaml"
         metadata=SimpleNamespace(model_type="qwen2",num_hidden_layers=2,hidden_size=8,
                                  num_attention_heads=2,head_dim=4)
-        with patch("econ_interp.shared.models.resolve.verify_sources"), \
-                patch("huggingface_hub.HfApi") as api, \
+        with patch("huggingface_hub.HfApi") as api, \
                 patch("transformers.AutoConfig.from_pretrained",return_value=metadata), \
                 patch("transformers.AutoTokenizer.from_pretrained",return_value=tokenizer), \
                 patch("transformers.AutoModelForCausalLM.from_pretrained") as weights:

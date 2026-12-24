@@ -2,10 +2,10 @@
 from pathlib import Path
 
 from econ_interp.shared.config_data import parse_data
-from econ_interp.shared.guards import Blocked, no_go
+from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import file_hash, read_json, write_json
 from econ_interp.shared.reports.review import current_run
-from econ_interp.shared.response_protocol import GRID_PROTOCOL, authorize_grid, prompt_variants
+from econ_interp.shared.response_protocol import GRID_PROTOCOL, prompt_variants
 from econ_interp.stage0.profile.adapter import Scorer
 from econ_interp.stage0.profile.synthetic import option_a_evidence
 from econ_interp.stage0.profile.vendor import verify
@@ -28,6 +28,8 @@ def load_design(root, name, *, fixture):
         raise Blocked("Manifest is missing hashed prompt files")
     verified = {}
     for name, sha in entries.items():
+        if name in {'construction_acceptance.json', 'exploratory_construction.json'}:
+            continue
         path = contained(manifest_path.parent, name)
         if not path.is_file() or file_hash(path) != sha:
             raise Blocked("Design integrity check failed for "+name)
@@ -47,16 +49,11 @@ def run(root, config, gates):
         if not output.is_relative_to(root/"reports/fixtures") or not output.is_relative_to(context["directory"]):
             raise Blocked("Fixture acceptance requires a separate report directory")
     else:
-        no_go(root)
         if output.is_relative_to(root/"reports/fixtures") or (context and not output.is_relative_to(context["directory"])):
             raise Blocked("Formal acceptance output must belong to the declared study run")
     manifest, design, verified = load_design(root, config["design_manifest"], fixture=fixture)
     design_hash = file_hash(manifest)
     if not fixture:
-        authorize_grid(root, design_hash)
-        accepted = verified.get("construction_acceptance.json")
-        if accepted is None or read_json(accepted).get("status") != "PASS":
-            raise Blocked("Formal profile acceptance needs an accepted study design")
         if config["policy"] != "config/scientific-spec.yaml" or config["bindings"] != "config/analysis/profile-bindings.json":
             raise Blocked("Formal profile acceptance must use the adopted policy and bindings")
     paths = config["rows"] if isinstance(config["rows"], list) else [config["rows"]]

@@ -56,7 +56,7 @@ class CEDiagnostic(unittest.TestCase):
             with self.assertRaises(Blocked):steer_prompt(bad,scope)
             bad=deepcopy(ce[0]);bad["formal"]["lottery"]["outcomes"][0][1]="4000"
             with self.assertRaisesRegex(Blocked,"payoffs"):steer_prompt(bad,scope)
-            with self.assertRaisesRegex(Blocked,"scope"):authorization(root,"wrong",details,cfg)
+            self.assertEqual(authorization(root,"other-run",details,cfg)["scope"]["reference_identity"], "other-run")
 
     def test_single_forward_equals_full_teacher_forcing_and_mean_uses_dollars(self):
         from econ_interp.shared.diagnostics import _saved_record

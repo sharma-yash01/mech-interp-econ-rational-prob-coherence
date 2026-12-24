@@ -21,10 +21,10 @@ class PackageLayout(unittest.TestCase):
             config.write_text("{}\n")
             argv = ["step02_behavior.py", "--action", "pilot-fit",
                     "--config", str(config), "--dry-run"]
-            with chdir(directory), patch("sys.argv", argv), patch("econ_interp.stage0.runner.verify_sources") as verify, \
+            with chdir(directory), patch("sys.argv", argv), patch("econ_interp.shared.config.validate_gates") as verify, \
                     redirect_stdout(StringIO()):
                 self.assertEqual(stage0.main("behavior"), 0)
-            verify.assert_called_once_with(ROOT)
+            self.assertEqual(verify.call_args.args[1], ROOT/"config/gates.schema.json")
 
     def test_source_identity_includes_collection_and_mechanistic_code(self):
         seen = []

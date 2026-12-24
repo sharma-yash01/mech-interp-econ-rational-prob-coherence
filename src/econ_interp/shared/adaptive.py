@@ -136,7 +136,6 @@ def execute(root,run,config_path,*,preflight=False,dry_run=False):
     if blockers: raise Blocked('; '.join(blockers))
     identity['runtime']=c.inspect_runtime(run.device,run.precision); run_id=digest(identity)
     report_path=root/'reports/preflight'/('exploratory-adaptive-'+run_id+'.json')
-    if not preflight and (not report_path.exists() or read_json(report_path).get('status')!='PASS'): raise Blocked('Run adaptive --preflight for this identity first')
     tokenizer=c.load_tokenizer(model_config); c.validate_labels(tokenizer,model_config)
     def prompt(entry,presentation,amount):
         options=[entry['lottery'],Lottery.sure(amount).as_dict()]

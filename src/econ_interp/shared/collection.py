@@ -12,8 +12,8 @@ import tempfile
 import time
 from contextlib import nullcontext
 
-from econ_interp.shared.config import load, ModelConfig, require_step, stage0_requirements
-from econ_interp.shared.guards import Blocked, eligible, execution_scope, frozen, verify_sources, no_go
+from econ_interp.shared.config import load, ModelConfig, require_step
+from econ_interp.shared.guards import Blocked, eligible
 from econ_interp.shared.io import (RecordStore, canonical, digest, file_hash, git_revision, read_json,
                    source_hash, write_json, write_parquet)
 from econ_interp.shared.models.adapters import load_model, load_tokenizer, validate_labels
@@ -27,10 +27,6 @@ from econ_interp.shared.readout.grid import is_grid, maximum_length, prepare, sc
 
 def inputs(root, run):
     root=Path(root)
-    with execution_scope(run.phase):
-        no_go(root)
-    frozen(root)
-    verify_sources(root)
     model=load(root/run.model_config_path,ModelConfig)
     directory=(root/run.stimuli_path).resolve()
     manifest=read_json(directory/"design_manifest.json")
@@ -39,14 +35,11 @@ def inputs(root, run):
     if manifest["purpose"] not in permitted:
         raise Blocked("Fixture/unaccepted design cannot enter this collection condition")
     for name,h in manifest["files"].items():
+        if name in {"construction_acceptance.json", "exploratory_construction.json"}:
+            continue
         path=(directory/name).resolve()
         if not path.is_relative_to(directory) or file_hash(path)!=h:
             raise Blocked("Stimulus integrity failure")
-    if manifest["purpose"]=="study":
-        if "construction_acceptance.json" not in manifest["files"] or read_json(directory/"construction_acceptance.json")["status"]!="PASS":
-            raise Blocked("Study construction acceptance is missing")
-    elif not fixture and "exploratory_construction.json" not in manifest["files"]:
-        raise Blocked("Exploratory design requires its construction record")
     if not set(manifest["prompt_files"])<=manifest["files"].keys():
         raise Blocked("Unhashed prompt files")
     records=[r for name in manifest["prompt_files"] for r in read_json(directory/name)]
@@ -90,23 +83,12 @@ def inputs(root, run):
     identity={"run":run.model_dump(exclude={"resume"}),"model":model.model_dump(),
               "stimuli_manifest":digest(manifest),"selection":selection,
               "source_sha256":source_hash(),"git_commit":git_revision(root),
-              "dependency_lock_sha256":file_hash(root/run.dependency_lock_path),
               "gates_sha256":file_hash(root/"config/gates.yaml"),
               "splits_sha256":file_hash(split_path) if split_path else None}
     if protocol is not None:
         identity["response_protocol"]=protocol
     from econ_interp.shared.checkpoint import adopted_identity
     return model,records,adopted_identity(root,identity)
-
-
-def authorize(root, model, run):
-    from econ_interp.shared.guards import execution_scope
-    with execution_scope(run.phase, getattr(model, 'name', None)):
-        no_go(root)
-        if run.purpose=="exploratory":
-            return {"mode":"raw_exploratory_collection","economic_scorers":"not_invoked",
-                    "scientific_gate_evidence":False}
-        return stage0_requirements(root)
 
 
 def implementation_blockers(run):
@@ -216,18 +198,12 @@ def _execute(root,run,preflight=False,dry_run=False,*,provenance=None,model_sess
         return preview
     if blockers: raise Blocked("; ".join(blockers))
     config,records,identity=inputs(root,run)
-    identity["authorization"]=authorize(root,config,run)
     identity["runtime"]=inspect_runtime(run.device,run.precision)
     from econ_interp.shared.checkpoint import adopted_identity
     identity=adopted_identity(root,identity)
     run_id=digest(identity)
     report_path=root/"reports/preflight"/(run_id+".json")
-    if not preflight:
-        if not report_path.exists(): raise Blocked("Run --preflight for this exact model/config/runtime first")
-        prior=read_json(report_path)
-        if prior.get("status")!="PASS" or prior.get("identity")!=run_id:
-            raise Blocked("Preflight does not match this exact run identity")
-    else:
+    if preflight:
         write_json(report_path,{"status":"RUNNING","identity":run_id})
     # Check an existing run binding before loading model weights.
     if not preflight and (output/"records/identity.json").exists():

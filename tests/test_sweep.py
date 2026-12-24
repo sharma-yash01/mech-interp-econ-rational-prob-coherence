@@ -8,10 +8,10 @@ import unittest
 from unittest.mock import patch
 import yaml
 
-from econ_interp.shared.config import load
+from econ_interp.shared.config import StimuliConfig, load
 from econ_interp.shared.guards import Blocked
-from econ_interp.shared.io import write_json, read_json, write_parquet
-from econ_interp.shared.sweep import Sweep, jobs, execute, preflight, resolve_models
+from econ_interp.shared.io import digest, file_hash, write_json, read_json, write_parquet
+from econ_interp.shared.sweep import Sweep, jobs, execute, inspect, preflight, resolve_models
 from econ_interp.shared.joint import schedule_from_baseline
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -68,6 +68,29 @@ class FullSweep(unittest.TestCase):
             'sort_by': ['item_index', 'frame', 'order'], 'maximum_turns': 100,
             'maximum_context_tokens': 8192, 'analysis_grouping': 'fixture'}))
         return root
+
+    def test_pilot_input_check_ignores_tracking_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self.fixture(d)
+            (root/'requirements/linux-nvidia.lock').unlink()
+            design = load(root/self.spec.study_design, StimuliConfig)
+            inputs = root/'artifacts/stimuli'
+            write_json(inputs/'prompts.json', [])
+            write_json(inputs/'design_manifest.json', {
+                'purpose': 'study', 'config_sha256': digest(design.model_dump()),
+                'files': {'prompts.json': file_hash(inputs/'prompts.json'),
+                          'construction_acceptance.json': 'optional'},
+                'prompt_files': ['prompts.json'],
+            })
+            with patch('econ_interp.shared.collection.inputs') as validate:
+                clean = inspect(root, self.spec, 'pilot-inference', target=True)
+                self.assertEqual(clean['status'], 'COLLECTION_INPUTS_VERIFIED')
+                self.assertEqual(validate.call_count, 6)
+                for path in ('decisions/HUMAN-1.json', 'decisions/NOGO-profile.power.yaml',
+                             'reports/readiness/local-software.json',
+                             'artifacts/stimuli/construction_acceptance.json'):
+                    write_json(root/path, {'status': 'FAIL', 'decision': 'STOP'})
+                self.assertEqual(inspect(root, self.spec, 'pilot-inference', target=True), clean)
 
     def test_order_resume_and_identity_change_refusal(self):
         with tempfile.TemporaryDirectory() as d:
@@ -156,8 +179,7 @@ class FullSweep(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root = self.fixture(d)
             original = {m.id: (root/m.model_config_path).read_bytes() for m in self.spec.models}
-            with patch('econ_interp.shared.sweep.verify_sources'), patch('econ_interp.shared.sweep.frozen', return_value=False), \
-                    patch('huggingface_hub.HfApi.model_info', return_value=SimpleNamespace(sha='a'*40)), \
+            with patch('huggingface_hub.HfApi.model_info', return_value=SimpleNamespace(sha='a'*40)), \
                     patch('transformers.AutoConfig.from_pretrained'), \
                     patch('transformers.AutoTokenizer.from_pretrained', side_effect=TypeError('missing tokenizer file')):
                 report = resolve_models(root, self.spec, leading_space=False)

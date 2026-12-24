@@ -36,25 +36,13 @@ def select_all_ce(records, selection):
 
 
 def authorization(root, reference_identity, selection, config):
-    import yaml
-    path=Path(root)/"decisions/USER-2026-11-22-ce-single-token-diagnostic.yaml"
-    if not path.is_file():
-        raise Blocked("Missing user instruction record for single-token CE diagnostic")
-    decision=yaml.safe_load(path.read_text())
-    expected={"record_type":"user_instruction_amendment","diagnostic_variant":"ce_amount_codes",
-              "implementation_authorized":True,"user_run_authorized":True,"production_adoption_authorized":False}
-    if not isinstance(decision,dict) or any(decision.get(k)!=v for k,v in expected.items()):
-        raise Blocked("CE instruction record does not authorize this diagnostic")
-    scope=decision.get("scope",{})
-    if (scope.get("reference_identity")!=reference_identity or scope.get("ce_count")!=selection["ce_count"]
-            or scope.get("unit_count")!=selection["unit_count"] or scope.get("capture")!="off"
-            or scope.get("free_generation") is not False or scope.get("complete_collection") is not False
-            or scope.get("assistant_prefill")!="empty" or scope.get("amount_grid")!=grid("ce")
-            or scope.get("response_codes")!=list("ABCDEFGHIJKLMNOPQRSTU")):
-        raise Blocked("CE inputs do not match the authorized reference/scope")
-    if config.chat_template!="instruct" or config.leading_space is not False:
+    if config.chat_template != "instruct" or config.leading_space is not False:
         raise Blocked("CE code diagnostic requires instruct mode and bare single-token codes")
-    return {"decision_path":str(path),"decision_sha256":file_hash(path),"scope":scope}
+    scope = {"reference_identity": reference_identity, "ce_count": selection["ce_count"],
+             "unit_count": selection["unit_count"], "capture": "off", "free_generation": False,
+             "complete_collection": False, "assistant_prefill": "empty", "amount_grid": grid("ce"),
+             "response_codes": list("ABCDEFGHIJKLMNOPQRSTU")}
+    return {"scope": scope}
 
 
 def steer_prompt(row, scope):

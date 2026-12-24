@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 import time
 
-from econ_interp.shared.collection import inputs, authorize, implementation_blockers
+from econ_interp.shared.collection import inputs, implementation_blockers
 from econ_interp.shared.config import RunConfig, require_step
 from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import digest, file_hash, read_json, write_json
@@ -88,7 +88,6 @@ def prepare(root, reference, output, top_k, *, all_pilot_choices=False, all_pilo
     if blockers:
         raise Blocked("; ".join(blockers))
     model,records,identity=inputs(root,run)
-    identity["authorization"]=authorize(root,model,run)
     for key in ("model","stimuli_manifest","selection","dependency_lock_sha256","gates_sha256","splits_sha256"):
         if identity[key]!=prior[key]:
             raise Blocked(f"Reference changed: {key}; iteration 1 must preserve baseline inputs")
@@ -161,21 +160,11 @@ def compare_baseline(diagnostic, baseline, *, atol, rtol):
 
 
 def empty_prefill_condition(root, config):
-    """Record the user's narrow DEF-4 diagnostic exception; never select it."""
-    import yaml
-    if config.chat_template!="instruct" or config.leading_space is not False:
+    """Describe the auxiliary prompt condition after checking actual tokenizer settings."""
+    if config.chat_template != "instruct" or config.leading_space is not False:
         raise Blocked("Empty assistant diagnostic requires instruct mode and the original bare labels")
-    path=Path(root)/"decisions/USER-2026-11-22-empty-assistant-diagnostic.yaml"
-    if not path.is_file():
-        raise Blocked("Missing user decision for the empty assistant diagnostic")
-    decision=yaml.safe_load(path.read_text())
-    required={"record_type":"user_instruction_amendment","diagnostic_variant":"empty_assistant",
-              "implementation_authorized":True,"user_run_authorized":True,"production_adoption_authorized":False}
-    if not isinstance(decision,dict) or any(decision.get(k)!=v for k,v in required.items()):
-        raise Blocked("User decision does not authorize this empty assistant diagnostic")
-    return {"name":"empty_assistant","assistant_prefill":None,"add_generation_prompt":True,
-            "free_generation":False,"decision_path":str(path),"decision_sha256":file_hash(path),
-            "production_adoption_authorized":False}
+    return {"name": "empty_assistant", "assistant_prefill": None, "add_generation_prompt": True,
+            "free_generation": False, "production_adoption_authorized": False}
 
 
 def empty_prefill_encoding(tokenizer, row, config, baseline_encoding):

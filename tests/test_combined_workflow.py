@@ -76,15 +76,19 @@ class WorkflowTests(unittest.TestCase):
         freeze = index['cohort/HUMAN-2']
         self.assertEqual(len(freeze.dependencies), 6)
         first = cfg['coverage']['models'][0]
+        self.assertEqual(index[first+'/pilot'].dependencies, ())
+        self.assertNotIn('cohort/synthetic', index[first+'/profile'].dependencies)
         self.assertIn(first+'/train-fit', index[first+'/evaluate'].dependencies)
         self.assertIn(first+'/certainty', index[first+'/evaluate'].dependencies)
         self.assertIn(first+'/mixture', index[first+'/stage0'].dependencies)
         self.assertIn('cohort/synthetic', index[first+'/profile-evaluate'].dependencies)
         self.assertEqual(index[first+'/transfer'].retry, 'confirmation')
-        self.assertIn(first+'/transfer', index['cohort/completeness'].dependencies)
+        self.assertTrue(index[first+'/transfer'].advisory)
+        self.assertTrue(index[first+'/joint-analysis'].advisory)
+        self.assertEqual(index['cohort/completeness'].dependencies, ('cohort/replication',))
         for task in tasks:
             if task.operation == 'localize':
-                self.assertEqual(task.dependencies, ('cohort/HUMAN-2',))
+                self.assertEqual(task.dependencies, freeze.dependencies)
             if task.operation in {'sae', 'path_patch', 'circuit_validate'}:
                 self.assertEqual(task.model, cfg['coverage']['main_primary_candidate'])
             if 'test' in task.splits:
@@ -138,6 +142,25 @@ class WorkflowTests(unittest.TestCase):
             self.assertEqual(result['tasks']['good']['state'], 'COMPLETE')
             self.assertEqual(result['tasks']['bad']['state'], 'BLOCKED')
             self.assertEqual(result['tasks']['child']['state'], 'BLOCKED')
+
+    def test_advisory_failure_does_not_make_required_run_incomplete(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            tasks = [Task('primary', 'x', None, 'cpu', ()),
+                     Task('secondary', 'x', None, 'cpu', ('primary',), advisory=True),
+                     Task('unavailable', 'optional', None, 'cpu', (), advisory=True)]
+            def execute(t):
+                if t.advisory:
+                    raise Blocked('advisory solver did not converge')
+                path = root/t.id
+                write_json(path, {'fixture': True})
+                return {'files': [str(path)], 'summary': {}}
+            result = self.controller(root, tasks, execute).run()
+            self.assertTrue(result['complete'])
+            self.assertTrue(result['selected_complete'])
+            self.assertEqual(result['tasks']['secondary']['state'], 'BLOCKED')
+            self.assertEqual(result['tasks']['unavailable']['state'], 'BLOCKED')
+            self.assertTrue(result['tasks']['secondary']['advisory'])
 
     def test_ambiguous_confirmation_not_requeued(self):
         with tempfile.TemporaryDirectory() as folder:

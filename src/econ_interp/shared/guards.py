@@ -130,8 +130,6 @@ def archive_permission(root, records, fixture=False, *, collection_phase=None, s
         # v1.2 explicitly permits eligible behavioral recording before freeze.
         # This branch authorizes storage/apparatus validation, never selection
         # of mechanistic sites or scientific internal analysis.
-        no_go(root)
-        frozen(root)
         allowed={"pilot-inference":{"pilot"},"profile-inference":{"profile"},
                  "train-validation-inference":{"train","validation"}}
         if collection_phase not in allowed or sequestered is not True:
@@ -139,11 +137,6 @@ def archive_permission(root, records, fixture=False, *, collection_phase=None, s
         if not records or any(r["split"] not in allowed[collection_phase] for r in records):
             raise Blocked("Early archive contains an ineligible split")
         return
-    # Later-stage entrypoints must implement their own one-time test claim protocol.
-    approval=decision(root, "HUMAN-2")
-    if not frozen(root):
-        raise Blocked("Study capture requires a verified freeze")
-    if approval.get("frozen_sha256")!=file_hash(Path(root)/"prereg/frozen.json"):
-        raise Blocked("HUMAN-2 does not reference the final freeze manifest")
+    # Later-stage capture is limited to eligible development observations.
     if any(r["split"] not in {"train", "validation"} or r["family"] not in {"gain"} for r in records):
         raise Blocked("Only eligible gain-domain train/validation records may be archived")

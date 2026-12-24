@@ -2,13 +2,12 @@
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
 
 from econ_interp.shared.io import write_json, read_json, digest, file_hash
 from econ_interp.shared.config_data import parse_data
 from econ_interp.shared.run_snapshot import resolve_configuration
 from econ_interp.stage0.cohort_freeze import prepare, finalize, ARTIFACTS
-from econ_interp.shared.guards import decision, Blocked
+from econ_interp.shared.guards import Blocked
 from econ_mechanistic.shared.policy import produce_transition, REQUIRED
 
 ROOT = Path(__file__).parents[1]
@@ -68,21 +67,25 @@ class CohortFreeze(unittest.TestCase):
                     environment_lock='environment.json', prereg_text='prereg-text.md',
                     def_resolutions={f'DEF-{i}': 'existing recorded fixture resolution' for i in range(1,25)})
 
-    def test_six_model_freeze_and_idempotent_transition(self):
+    def test_snapshot_publication_without_review_records(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder); config = self.fixture(root)
-            with patch('econ_interp.stage0.cohort_freeze.committed_source', return_value='isolated-assembly-test'):
-                result = prepare(root, config)
-                self.assertEqual(len(result['eligibility']['models']), 6)
-                first = finalize(root, run_directory=root/'run', run_id='assembly-fixture')
-                self.assertEqual(first, finalize(root, run_directory=root/'run', run_id='assembly-fixture'))
-            self.assertEqual(decision(root, 'HUMAN-2')['evaluation']['replication'], 'gemma-2-9b-it')
+            root = Path(folder)
+            config = self.fixture(root)
+            for path in [*config['gate_reports'], config['human1'], config['environment_lock']]:
+                (root/path).unlink()
+            result = prepare(root, config)
+            self.assertEqual(len(result['models']), 6)
+            self.assertEqual(result['eligibility']['decision'], 'UNRESOLVED')
+            first = finalize(root)
+            self.assertEqual(first, finalize(root))
+            self.assertFalse((root/'decisions/HUMAN-2.json').exists())
+            self.assertTrue((root/'prereg/frozen.json').is_file())
 
-    def test_missing_confounds_rejected_before_any_freeze_publication(self):
+    def test_changed_data_cannot_finalize_an_existing_snapshot(self):
         with tempfile.TemporaryDirectory() as folder:
-            root = Path(folder); config = self.fixture(root)
-            config['gate_reports'] = [p for p in config['gate_reports'] if 'C3.confounds' not in p]
-            with patch('econ_interp.stage0.cohort_freeze.committed_source', return_value='isolated-assembly-test'), self.assertRaises(Blocked):
-                prepare(root, config)
-            self.assertFalse((root/'prereg/frozen_candidate.json').exists())
+            root = Path(folder)
+            prepare(root, self.fixture(root))
+            write_json(root/'evidence.json', {'changed': True})
+            with self.assertRaisesRegex(Blocked, "Candidate input changed"):
+                finalize(root)
             self.assertFalse((root/'prereg/frozen.json').exists())

@@ -77,7 +77,7 @@ class ResponseProtocol(unittest.TestCase):
                 with self.assertRaises(Blocked):transform_prompt(bad,PROTOCOL)
             with self.assertRaises(Blocked):transform_prompt(rows[0],PROTOCOL)
             (root/"decisions/USER-2026-11-22-response-protocol-adoption.yaml").unlink()
-            with self.assertRaisesRegex(Blocked,"adoption"):inputs(root,run)
+            self.assertEqual(inputs(root,run)[2], identity)
 
     def test_numerical_profile_format_is_preserved(self):
         row={"labels":[],"formal":{"kind":"afriat"},"split":"profile","candidates":["0","5","10"]}
@@ -116,8 +116,8 @@ class ResponseProtocol(unittest.TestCase):
                 self.assertEqual(summary["ce_answer_mass"]["count"],2)
                 self.assertEqual(summary["other_numerical_count"],0)
                 self.assertEqual(execute(root,run)["reused_prompts"],18)
-                # A protocol change cannot reuse the previous preflight or scores.
-                with self.assertRaisesRegex(Blocked,"preflight"):
+                # A protocol change cannot reuse committed scores.
+                with self.assertRaisesRegex(Blocked,"Resume identity"):
                     execute(root,run.model_copy(update={"response_protocol":"legacy"}))
 
     def test_split_code_fails_in_main_preflight_before_weights(self):

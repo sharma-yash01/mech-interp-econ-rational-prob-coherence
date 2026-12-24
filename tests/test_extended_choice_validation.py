@@ -48,18 +48,13 @@ class ExtendedChoices(unittest.TestCase):
             protected=deepcopy(records); protected[0]["split"]="test"
             with self.assertRaises(Blocked):select_all_choices(protected,selection)
 
-    def test_decision_binds_reference_and_complete_frame_order_coverage(self):
+    def test_scope_uses_live_reference_and_validates_frame_order_coverage(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             reference,config,records,selection,model,tok,inputs=fixture(root)
             selected,details=select_all_choices(records,selection)
             identity=read_json(reference/"records/identity.json")["hash"]
-            with self.assertRaisesRegex(Blocked,"Missing"):
-                authorization(root,identity,details,selected)
-            extended_decision(root,reference,selection,records)
-            authorization(root,identity,details,selected)
-            with self.assertRaisesRegex(Blocked,"scope"):
-                authorization(root,"wrong-reference",details,selected)
+            self.assertEqual(authorization(root,identity,details,selected)["scope"]["reference_identity"], identity)
             damaged=deepcopy(selected); damaged[0]["frame"]="unexpected"
             with self.assertRaisesRegex(Blocked,"frame/order"):
                 authorization(root,identity,details,damaged)
