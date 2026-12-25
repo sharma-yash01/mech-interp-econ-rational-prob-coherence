@@ -108,3 +108,66 @@ class KernelTests(unittest.TestCase):
         torch.testing.assert_close(model.decoder.weight.norm(dim=0), torch.ones(16))
         self.assertFalse(result['scientific_pass'])
         self.assertTrue(torch.all((model.encode(v) != 0).sum(dim=-1) <= 4))
+
+
+    def test_pyvene_matches_reference_and_preserves_unrelated_hooks(self):
+        from copy import deepcopy
+        from pyvene import LowRankRotatedSpaceIntervention
+
+        model = TinyModel()
+        kernel = LiveInterventions(model, "tiny", fixture=True)
+        site = Site("model.layers.0", "a_final")
+        donor, recipient = self.record(8), self.record(5)
+        module = model.get_submodule(site.module)
+        source_values = []
+        handle = module.register_forward_hook(lambda mod, args, value: source_values.append(value[:, [2]].detach()))
+        source = kernel.capture(donor, site)
+        self.assertEqual(len(source_values), 1)
+        torch.testing.assert_close(source_values[0], source, atol=0, rtol=0)
+        handle.remove()
+
+        instrument = LowRankRotatedSpaceIntervention(embed_dim=8, low_rank_dimension=1)
+        reference = deepcopy(instrument)
+
+        def apply_reference(mod, args, value):
+            replacement = value.clone()
+            replacement[:, [2]] = reference(value[:, [2]], source)
+            return replacement
+
+        def swap_reference(mod, args, value):
+            replacement = value.clone()
+            replacement[:, [2]] = source
+            return replacement
+
+        for hook, active in ((swap_reference, None), (apply_reference, instrument)):
+            handle = module.register_forward_hook(hook)
+            try:
+                expected = kernel.readout(kernel.forward(recipient), recipient)
+            finally:
+                handle.remove()
+            actual = kernel.patch(recipient, donor, site, instrument=active, gradients=active is not None)
+            for key in expected:
+                torch.testing.assert_close(expected[key], actual[key], atol=0, rtol=0)
+            if active is not None:
+                expected["gap"].backward()
+                actual["gap"].backward()
+                for left, right in zip(reference.parameters(), instrument.parameters()):
+                    torch.testing.assert_close(left.grad, right.grad, atol=1e-5, rtol=1e-5)
+            self.assertFalse(module._forward_hooks)
+
+    def test_pyvene_attention_knockout_recovers_untouched_model(self):
+        from transformers import Qwen2Config, Qwen2ForCausalLM
+        from econ_mechanistic.stage1.routing import knockout
+
+        config = Qwen2Config(vocab_size=128, hidden_size=16, intermediate_size=24, num_hidden_layers=2,
+                             num_attention_heads=2, num_key_value_heads=1)
+        config._attn_implementation = "eager"
+        model = Qwen2ForCausalLM(config).eval().requires_grad_(False)
+        kernel = LiveInterventions(model, "tiny", fixture=True)
+        row = self.record(8)
+        baseline = kernel.baseline(row)["gap"]
+        changed = knockout(kernel, row, ["model.layers.1.self_attn"], [0, 1])["gap"]
+        self.assertNotEqual(float(baseline), float(changed))
+        torch.testing.assert_close(kernel.baseline(row)["gap"], baseline, atol=0, rtol=0)
+        self.assertFalse(hasattr(model.model.layers[1].self_attn, "y1_attention_mask"))
+        self.assertTrue(all(not m._forward_hooks for m in model.modules()))

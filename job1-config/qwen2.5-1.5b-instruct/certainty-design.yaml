@@ -1,0 +1,5 @@
+stimuli: artifacts/stimuli
+model: qwen2.5-1.5b-instruct
+pilot_output: artifacts/job1/qwen2.5-1.5b-instruct/pilot-fit
+stimuli_config: config/stimuli.yaml
+output: artifacts/job1/qwen2.5-1.5b-instruct/certainty-stimuli

@@ -1,10 +1,10 @@
-"""Same-model live residual interventions with scoped hooks and label readout.
+"""Same-model pyvene interventions with checked residual locations and label readout.
 
 Encoded positions must come from the existing character-offset tokenizer adapter.
 This kernel does not choose sites or grant stage access.
 """
-from contextlib import contextmanager
 from dataclasses import dataclass
+from importlib.metadata import version
 import torch
 
 from econ_interp.shared.guards import Blocked
@@ -33,13 +33,31 @@ def tensor(output):
     return result
 
 
-@contextmanager
-def hook(module, function):
-    handle = module.register_forward_hook(function)
-    try:
-        yield
-    finally:
-        handle.remove()
+def pyvene_apply(model, representations, inputs, *, locations=None, sources=None):
+    from pyvene import IntervenableModel
+
+    hook_fields = ("_forward_hooks", "_forward_hooks_with_kwargs", "_forward_hooks_always_called",
+                   "_forward_pre_hooks", "_forward_pre_hooks_with_kwargs")
+    existing = [(getattr(module, field), set(getattr(module, field)))
+                for module in model.modules() for field in hook_fields]
+
+    class ScopedIntervenableModel(IntervenableModel):
+        def _remove_forward_hooks(self):
+            # pyvene 0.1.8 otherwise removes unrelated instrumentation too.
+            for hooks, original_keys in existing:
+                for handle in hooks.keys() - original_keys:
+                    del hooks[handle]
+
+    apparatus = ScopedIntervenableModel(representations, model)
+    return apparatus(inputs, unit_locations=locations, source_representations=sources, return_dict=True)
+
+
+def pyvene_forward(model, component, intervention, inputs, indices, *, source=None):
+    representation = {"component": component, "unit": "pos", "max_number_of_units": len(indices),
+                      "intervention": intervention}
+    sources = None if source is None else [source]
+    return pyvene_apply(model, representation, inputs,
+                        locations={"sources->base": (None, [[indices]])}, sources=sources)
 
 
 class LiveInterventions:
@@ -48,6 +66,7 @@ class LiveInterventions:
             raise ValueError('Interventions require an eval-mode frozen language model')
         self.model, self.revision = model, revision
         self.fixture, self.authorize = fixture, authorize
+        self.backend = {'name': 'pyvene', 'version': version('pyvene')}
 
     def check(self, records):
         for row in records:
@@ -68,10 +87,13 @@ class LiveInterventions:
             if not 0 <= row['answer_position'] < len(row['input_ids']):
                 raise ValueError('Answer position outside encoded input')
 
-    def forward(self, row):
+    def inputs(self, row):
         device = next(self.model.parameters()).device
         ids = torch.tensor([row['input_ids']], dtype=torch.long, device=device)
-        return self.model(input_ids=ids, attention_mask=torch.ones_like(ids), use_cache=False).logits
+        return {"input_ids": ids, "attention_mask": torch.ones_like(ids), "use_cache": False}
+
+    def forward(self, row):
+        return self.model(**self.inputs(row)).logits
 
     def readout(self, logits, row):
         full = logits[0, row['answer_position']].float()
@@ -85,42 +107,55 @@ class LiveInterventions:
             return self.readout(self.forward(row), row)
 
     def capture(self, row, site):
+        from pyvene import CollectIntervention
+
         self.check([row])
         selected = positions(row, site.role)
         if not selected or min(selected) < 0 or max(selected) >= len(row['input_ids']):
             raise ValueError('Capture positions outside encoded input')
-        values = []
-        def collect(module, args, output):
-            values.append(tensor(output)[:, selected].detach().clone())
-        with hook(self.model.get_submodule(site.module), collect), torch.no_grad():
-            self.forward(row)
-        if len(values) != 1:
-            raise ValueError('Residual hook must execute exactly once')
-        return values[0]
+        with torch.no_grad():
+            result = pyvene_forward(self.model, site.module+".output",
+                                    CollectIntervention(keep_last_dim=True), self.inputs(row), selected)
+        values = result.collected_activations
+        if not values or len(values) != 1:
+            raise ValueError('Residual collection must execute exactly once')
+        return values[0].detach().clone()
 
     def patch(self, recipient, donor, site, *, instrument=None, gradients=False):
         self.check([recipient, donor])
         if recipient['split'] != donor['split']:
             raise Blocked('Donor and recipient must share split')
+        return self._patch_source(recipient, site, self.capture(donor, site),
+                                 instrument=instrument, gradients=gradients)
+
+    def _patch_source(self, recipient, site, source, *, instrument=None, gradients=False):
+        """Apply a captured same-model site value in the scope of the checked caller."""
+        from pyvene import VanillaIntervention
+
+        self.check([recipient])
         indices = positions(recipient, site.role)
         if not indices or min(indices) < 0 or max(indices) >= len(recipient['input_ids']):
             raise ValueError('Patch positions outside encoded input')
-        source = self.capture(donor, site)
-        if len(indices) != source.shape[1]:
-            raise Blocked('Unequal spans need a frozen alignment rule; never truncate')
-        calls = []
-        def intervene(module, args, output):
-            h = tensor(output)
-            base = h[:, indices]
-            replacement = source if instrument is None else instrument(base.float(), source.float()).to(h.dtype)
+        if source.ndim != 3 or source.shape[:2] != (1, len(indices)):
+            raise Blocked('Unequal spans need a frozen alignment rule')
+        calls = 0
+        swap = VanillaIntervention() if instrument is None else None
+
+        def intervene(base, donor, **_):
+            nonlocal calls
+            calls += 1
+            if calls != 1 or base.shape != donor.shape:
+                raise ValueError('Patch must execute exactly once and preserve shape')
+            if swap is not None:
+                return swap(base, donor)
+            replacement = instrument(base.float(), donor.float()).to(base.dtype)
             if replacement.shape != base.shape:
                 raise ValueError('Intervention changed residual shape')
-            patched = h.clone()
-            patched[:, indices] = replacement
-            calls.append(1)
-            return (patched, *output[1:]) if isinstance(output, tuple) else patched
-        with hook(self.model.get_submodule(site.module), intervene), torch.set_grad_enabled(gradients):
-            result = self.readout(self.forward(recipient), recipient)
-        if len(calls) != 1:
-            raise ValueError('Patch hook must execute exactly once')
-        return result
+            return replacement
+
+        with torch.set_grad_enabled(gradients):
+            output = pyvene_forward(self.model, site.module+".output", intervene,
+                                    self.inputs(recipient), indices, source=source)
+            if calls != 1:
+                raise ValueError('Patch must execute exactly once')
+            return self.readout(output.intervened_outputs.logits, recipient)

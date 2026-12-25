@@ -3,5 +3,6 @@ group_by: profile_dataset
 sort_by: [item_index, id]
 sequence_orders: [forward, reverse]
 maximum_turns: 100
+profile_afriat_block_turns: 8
 maximum_context_tokens: 8192
 analysis_grouping: secondary-model-dataset-traversal-presentation-history-clusters

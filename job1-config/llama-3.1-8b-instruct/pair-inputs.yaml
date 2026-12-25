@@ -1,0 +1,9 @@
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+stimuli_config: config/stimuli.yaml
+split_manifest: artifacts/full-sweep-grid-v2/llama-3.1-8b-instruct/pairs/splits.json
+model_config: config/models/llama-3.1-8b-instruct.yaml
+model: llama-3.1-8b-instruct
+pilot_output: artifacts/job1/llama-3.1-8b-instruct/pilot-fit
+seed: 2026120905
+output: artifacts/job1/llama-3.1-8b-instruct/pair-inputs

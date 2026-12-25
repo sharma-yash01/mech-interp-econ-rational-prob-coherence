@@ -41,7 +41,7 @@ def run(root, config, gates):
     from econ_interp.stage0.runner import emit, exact, stop
 
     root = Path(root).resolve()
-    exact(config, "rows policy bindings design_manifest output")
+    exact({k: v for k, v in config.items() if k != "workers"}, "rows policy bindings design_manifest output")
     context = current_run()
     fixture = bool(context and context["fixture"])
     output = contained(root, config["output"])
@@ -76,7 +76,8 @@ def run(root, config, gates):
     policy = parse_data(contained(root, config["policy"]).read_bytes())
     scorer = Scorer(root, read_json(contained(root, config["bindings"])))
     result = option_a_evidence(rows, policy, gates, scorer, design_sha256=design_hash,
-                               scorer_sha256=verify(root)["sha256"], fixture=fixture)
+                               scorer_sha256=verify(root)["sha256"], fixture=fixture,
+                               workers=config.get("workers", 1))
     result["status"] = "FIXTURE_COMPLETE" if fixture else "INSTRUMENTS_EVALUATED"
     result["scientific_gate_evidence"] = not fixture
     write_json(output, result)

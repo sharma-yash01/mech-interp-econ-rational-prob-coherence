@@ -1,0 +1,4 @@
+stimuli: artifacts/stimuli
+split_manifest: artifacts/full-sweep-grid-v2/gemma-2-9b-it/pairs/splits.json
+dependency_links: artifacts/job1/gemma-2-9b-it/pairs/dependency-links.json
+output: artifacts/job1/gemma-2-9b-it/analysis-clusters/clusters.json

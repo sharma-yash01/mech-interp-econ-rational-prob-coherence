@@ -1,0 +1,19 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-24'
+source: Operator confirmations in the v2.6 finish plan, followed by the instruction to implement it.
+checkpoint_approval: false
+instructions:
+  d15_secondary_joint:
+    block_size: 8
+    reset: fresh_history_per_contiguous_block_within_each_dataset_traversal_and_presentation
+    preserve_all_budgets_and_both_traversals: true
+    collect_only_after_pinned_tokenizers_pass_context_validation: true
+  attention_knockout: align_PLAN_to_proposal_pyvene_before_building_Step_5
+  activation_archives: full_residual_archive_for_eligible_core_and_expansion_models
+  primary_failure: confirmed_definition_in_USER-2026-12-24-primary-model-failure.yaml
+  certainty_supplement:
+    authorized: separate_post_pilot_fit_scoring_batch_for_matched_95_percent_risky_B_menus
+    reuse: scored_sure_B_base_prompts
+    keep_original_and_label_swapped_collections: true
+    construction: integer_dollar_grid_within_pilot_payoff_support_and_pilot_fitted_iso_utility

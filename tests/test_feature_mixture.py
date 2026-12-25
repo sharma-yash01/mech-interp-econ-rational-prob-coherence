@@ -22,17 +22,17 @@ class FeatureMixtureTests(unittest.TestCase):
 
     def test_analytic_gradient(self):
         rng = np.random.default_rng(5)
-        x = rng.normal(size=(9, 10)); signs = np.ones(9); y = rng.uniform(size=9)
-        theta = np.r_[rng.normal(size=20), .2, .05, .1]
-        error = check_grad(lambda v: objective(v, x, signs, y, 2)[0],
-                           lambda v: objective(v, x, signs, y, 2)[1], theta)
+        x = rng.normal(size=(9, 10)); signs = np.ones(9); labels = np.array([1., -1, 1, -1, 1, 1, -1, -1, 1]); y = rng.uniform(size=9)
+        theta = np.r_[rng.normal(size=20), .2, -.3, .05, .1]
+        error = check_grad(lambda v: objective(v, x, signs, labels, y, 2)[0],
+                           lambda v: objective(v, x, signs, labels, y, 2)[1], theta)
         self.assertLess(error, 1e-5)
 
     def test_fit_predicts_unseen_and_protects_split(self):
         spec = yaml.safe_load((Path(__file__).parents[1]/'config/scientific-spec.yaml').read_text())['mixture']
         spec = deepcopy(spec); spec['restarts'] = 2  # Tiny numerical fixture, not production acceptance.
         rows = [{'id': str(i), 'split': 'pilot', 'a': L.two('1/2', 20+i*5, 0).as_dict(),
-                 'b': L.sure(20).as_dict(), 'a_first_sign': 1 if i % 2 else -1,
+                 'b': L.sure(20).as_dict(), 'a_first_sign': 1 if i % 2 else -1, 'a_label_sign': 1 if i % 4 < 2 else -1,
                  'observed_probability': .2 + .05*i} for i in range(12)]
         fitted = fit(rows, components=2, seed=7, specification=spec)
         novel = {**rows[0], 'a': L.two('1/4', 99, 1).as_dict()}

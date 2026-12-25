@@ -1,6 +1,9 @@
 stimuli: artifacts/stimuli
 scores:
 - artifacts/full-sweep-grid-v2-parallel-68eec3dc1cf6b04215d52ddc129dda03a3fa040a330841cac272709696d3e77f/llama-3.1-8b-instruct/pilot-inference/independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/llama-3.1-8b-instruct/pilot-independent
 split_manifest: null
 cluster_manifest: artifacts/job1/llama-3.1-8b-instruct/pilot-clusters/clusters.json
 specs: config/analysis/behavior-fit-specs.json
@@ -9,3 +12,4 @@ model: llama-3.1-8b-instruct
 fold_seed: 2026120901
 bootstrap_seed: 2026120903
 comparison_seed: 2026120904
+bootstrap_workers: 40

@@ -19,6 +19,11 @@ enabled_steps:
   profile.evaluate: true
   profile.synthetic: true
   pairs.split: true
+  pairs.inputs: true
+  pairs.certainty-design: true
+  pairs.swap-design: true
+  pairs.evaluation-inputs: true
+  pairs.power-inputs: true
   pairs.build: true
   pairs.certainty-build: true
   pairs.confounds: true
@@ -28,6 +33,7 @@ enabled_steps:
   freeze.power: true
   freeze.prepare: true
   freeze.finalize: true
+  freeze.expansion-freeze: true
   environment.lock: true
   model.resolve: true
 additional_model_configs:
@@ -55,7 +61,7 @@ fleet:
   lease_seconds: 300.0
   heartbeat_seconds: 10.0
   poll_seconds: 0.25
-  request_timeout_seconds: 30.0
+  request_timeout_seconds: 45.0
   sqlite_timeout_seconds: 30.0
   attempts: 3
   host: 127.0.0.1

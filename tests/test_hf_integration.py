@@ -13,10 +13,10 @@ from econ_interp.shared.cache.estimate import estimate,authorize
 class HuggingFaceIntegration(unittest.TestCase):
     def test_all_registered_decoders(self):
         try:
-            from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Gemma2Config,Gemma2ForCausalLM
+            from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Qwen3Config,Qwen3ForCausalLM,Gemma2Config,Gemma2ForCausalLM
         except (ImportError,OSError,RuntimeError) as exc:
             self.skipTest(f"Local HF dependencies unavailable: {exc}")
-        for arch,cfg_type,model_type in [("llama",LlamaConfig,LlamaForCausalLM),("qwen2",Qwen2Config,Qwen2ForCausalLM),("gemma2",Gemma2Config,Gemma2ForCausalLM)]:
+        for arch,cfg_type,model_type in [("llama",LlamaConfig,LlamaForCausalLM),("qwen2",Qwen2Config,Qwen2ForCausalLM),("qwen3",Qwen3Config,Qwen3ForCausalLM),("gemma2",Gemma2Config,Gemma2ForCausalLM)]:
             with self.subTest(architecture=arch):
                 cfg=cfg_type(vocab_size=32,hidden_size=16,intermediate_size=32,num_hidden_layers=2,num_attention_heads=2,num_key_value_heads=1,head_dim=8)
                 cfg._attn_implementation="eager"

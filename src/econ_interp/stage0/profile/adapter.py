@@ -18,6 +18,15 @@ class Scorer:
             if not callable(getattr(self.module,binding["symbol"],None)):
                 raise ValueError(f"Study-owned scorer does not export {binding['symbol']}")
 
+    @property
+    def identity(self):
+        from econ_interp.shared.io import digest
+        return digest([self._implementation, self.bindings])
+
+    def __reduce__(self):
+        # The scorer module itself cannot be sent to worker processes; rebuild and reverify it there.
+        return type(self), (self._root, self.bindings)
+
     def evaluate(self,name,payload):
         function=getattr(self.module,name,None)
         fields=inspect.signature(function).parameters if callable(function) else {}

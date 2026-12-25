@@ -206,7 +206,7 @@ y1/
 | --- | --- |
 | Models | Hugging Face `transformers`, bf16, `attn_implementation="eager"` (needed for knockout and Gemma-2) |
 | Patching, DAS, interventions | `pyvene` (Wu et al. 2024, 2403.07809): `VanillaIntervention` for full-site swaps, `LowRankRotatedSpaceIntervention` for rank-k DAS |
-| Attention knockout | Custom per-layer forward-pre-hook on each decoder layer's `self_attn` that edits the additive attention mask for (answer row, blocked columns) only at layers above L |
+| Attention knockout | pyvene intervention at the architecture-specific eager attention mask or pre-softmax logits, editing only (answer row, blocked columns) above L |
 | Attribution and path patching | Custom hooks on the same adapter handles; AutoCircuit is a candidate for circuit evaluation only |
 | LP scorers | `scipy.optimize.linprog` (HiGHS) via the vendored scorer file |
 | Stats | numpy, scipy, statsmodels, scikit-learn, pandas, pyarrow |

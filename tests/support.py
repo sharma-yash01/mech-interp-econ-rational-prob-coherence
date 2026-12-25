@@ -47,6 +47,7 @@ class TinyModel(torch.nn.Module):
     """Local fixture only; not a study model or a substitute HF validation."""
     def __init__(self,width=8,layers=2):
         super().__init__()
+        self.config = SimpleNamespace(hidden_size=width, use_cache=False)
         with torch.random.fork_rng():
             torch.manual_seed(8)
             self.model=torch.nn.Module()
@@ -55,6 +56,10 @@ class TinyModel(torch.nn.Module):
             self.model.norm=torch.nn.LayerNorm(width)
             self.lm_head=torch.nn.Linear(width,256,bias=False)
         self.eval().requires_grad_(False)
+    @property
+    def device(self):
+        return self.model.embed_tokens.weight.device
+
     def forward(self,input_ids,attention_mask=None,use_cache=False):
         h=self.model.embed_tokens(input_ids)
         for layer in self.model.layers: h=layer(h)

@@ -4,7 +4,7 @@
 
 The random-parameter implementation integrates deterministic rankings under
 the declared parameter distribution. It does not disguise additive utility
-noise as random risk preference. Position bias and lapse are explicit.
+noise as random risk preference. Position bias, label bias and lapse are explicit.
 """
 import numpy as np
 from scipy.special import expit, ndtr, logit
@@ -14,7 +14,8 @@ from econ_interp.stage0.behavior.choice_models import value, outcome_value, prio
 def probability(row, spec, params, gates):
     family, noise = spec["family"], spec["noise"]
     a, b = row["a"], row["b"]
-    position = params["position"]*row["a_first_sign"]
+    # Listing order and answer label are separate presentation effects.
+    position = params["position"]*row["a_first_sign"]+params["label"]*row["a_label_sign"]
     lapse = params["lapse"]
     if not 0 <= lapse < 1:
         raise ValueError("Lapse must lie in [0,1)")

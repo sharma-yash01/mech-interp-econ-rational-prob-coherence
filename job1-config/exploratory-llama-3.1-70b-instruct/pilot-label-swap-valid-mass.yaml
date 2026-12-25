@@ -1,0 +1,7 @@
+stimuli: artifacts/stimuli-label-swap
+scores:
+- artifacts/label-swap/exploratory-llama-3.1-70b-instruct/pilot-independent
+split_manifest: null
+output: artifacts/label-swap/exploratory-llama-3.1-70b-instruct/pilot-valid-mass/valid-mass.json
+model: exploratory-llama-3.1-70b-instruct
+aggregation: mean

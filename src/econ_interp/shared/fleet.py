@@ -12,6 +12,7 @@ import sqlite3
 import threading
 import time
 import urllib.request
+from urllib.error import HTTPError
 
 from econ_interp.shared.config import FLEET_DEFAULTS, RunConfig, parallel_settings
 from econ_interp.shared.guards import Blocked
@@ -20,6 +21,10 @@ from econ_interp.shared.storage import contained, single_writer
 
 
 def settings(): return dict(FLEET_DEFAULTS)
+
+
+class LeaseLost(ValueError):
+    """The coordinator has fenced this attempt."""
 
 
 class Ledger:
@@ -84,18 +89,25 @@ class Ledger:
     def heartbeat(self, ident, owner, attempt):
         with self.db() as db:
             cursor=db.execute("UPDATE tasks SET expires=? WHERE id=? AND state IN ('RUNNING','FINALIZING') AND owner=? AND attempt=? AND expires>?",(time.time()+settings()['lease_seconds'],ident,owner,attempt,time.time()))
-            if cursor.rowcount!=1: raise ValueError('Task lease was lost')
+            if cursor.rowcount!=1: raise LeaseLost('Task lease was lost')
 
     def finish(self, ident, owner, attempt, result=None, error=None):
+        state = 'FAILED' if error else 'COMPLETE'
+        payload = canonical(result).decode() if result is not None else None
         with self.db() as db:
             cursor=db.execute("UPDATE tasks SET state=?,result=?,error=?,expires=0 WHERE id=? AND state IN ('RUNNING','FINALIZING') AND owner=? AND attempt=? AND expires>?",
-                ('FAILED' if error else 'COMPLETE',canonical(result).decode() if result is not None else None,error,ident,owner,attempt,time.time()))
-            if cursor.rowcount!=1: raise ValueError('Stale task attempt cannot commit')
+                (state,payload,error,ident,owner,attempt,time.time()))
+            if cursor.rowcount != 1:
+                committed = db.execute("SELECT state,result,error FROM tasks WHERE id=? AND owner=? AND attempt=?",
+                                       (ident,owner,attempt)).fetchone()
+                # A reply can be lost after SQLite commits. Only an identical receipt is idempotent.
+                if committed is None or tuple(committed) != (state, payload, error):
+                    raise LeaseLost('Stale task attempt cannot commit')
 
     def produced(self,ident,owner,attempt):
         with self.db() as db:
-            cursor=db.execute("UPDATE tasks SET state='FINALIZING' WHERE id=? AND state='RUNNING' AND owner=? AND attempt=? AND expires>?",(ident,owner,attempt,time.time()))
-            if cursor.rowcount!=1:raise ValueError('Stale inference completion')
+            cursor=db.execute("UPDATE tasks SET state='FINALIZING' WHERE id=? AND state IN ('RUNNING','FINALIZING') AND owner=? AND attempt=? AND expires>?",(ident,owner,attempt,time.time()))
+            if cursor.rowcount!=1:raise LeaseLost('Stale inference completion')
 
     def status(self,detail=True):
         with self.db() as db:
@@ -280,10 +292,43 @@ class Client:
     def call(self,action,**kwargs):
         request=urllib.request.Request(self.endpoint+'/'+action,data=canonical(kwargs),
             headers={'Authorization':'Bearer '+self.token,'Content-Type':'application/json'})
-        with urllib.request.urlopen(request,timeout=self.timeout) as response: return json.load(response)
+        try:
+            with urllib.request.urlopen(request,timeout=self.timeout) as response:
+                return json.load(response)
+        except HTTPError as exc:
+            if exc.code == 409:
+                with exc:
+                    detail = json.load(exc)
+                if detail.get("code") == "lease_lost":
+                    raise LeaseLost(detail["error"]) from exc
+            raise
 
 
-def serve(ledger,host,port,token):
+def lease_call(client, action, task, owner, lease, stop, **kwargs):
+    """Retry transport failures while the most recent confirmed lease is still live."""
+    while not stop.is_set():
+        started = time.monotonic()
+        if started >= lease[0]:
+            break
+        try:
+            result = client.call(action, ident=task["id"], owner=owner, attempt=task["attempt"], **kwargs)
+        except LeaseLost:
+            raise
+        except OSError as exc:
+            if isinstance(exc, HTTPError) and exc.code not in {408, 429} and not 500 <= exc.code <= 599:
+                raise
+            remaining = lease[0] - time.monotonic()
+            if remaining <= 0:
+                break
+            stop.wait(min(settings()["poll_seconds"], remaining))
+        else:
+            if action == "heartbeat":
+                lease[0] = started + settings()["lease_seconds"]
+            return result
+    raise LeaseLost("Coordinator lease expired while waiting for " + action)
+
+
+def serve(ledger,host,port,token,*, supervise=None):
     from http.server import ThreadingHTTPServer,BaseHTTPRequestHandler
     if not token: raise ValueError('Set the fleet authentication token outside source')
     class Handler(BaseHTTPRequestHandler):
@@ -307,8 +352,16 @@ def serve(ledger,host,port,token):
                 value=canonical(result)
                 self.send_response(200); self.send_header('Content-Length',str(len(value))); self.end_headers(); self.wfile.write(value)
             except (ValueError,KeyError,TypeError) as exc:
-                value=canonical({'error':str(exc)}); self.send_response(409); self.send_header('Content-Length',str(len(value))); self.end_headers(); self.wfile.write(value)
-    with ThreadingHTTPServer((host,port),Handler) as server: server.serve_forever(poll_interval=settings()['poll_seconds'])
+                error = {"error": str(exc)}
+                if isinstance(exc, LeaseLost):
+                    error["code"] = "lease_lost"
+                value=canonical(error); self.send_response(409); self.send_header('Content-Length',str(len(value))); self.end_headers(); self.wfile.write(value)
+    class Server(ThreadingHTTPServer):
+        def service_actions(self):
+            if supervise is not None:
+                supervise()
+    with Server((host,port),Handler) as server:
+        server.serve_forever(poll_interval=settings()['poll_seconds'])
 
 
 def worker(root,client,owner,device,kind='gpu',draining=None):
@@ -339,14 +392,16 @@ def worker(root,client,owner,device,kind='gpu',draining=None):
                     time.sleep(settings()['poll_seconds']);continue
             from econ_interp.shared.checkpoint import runtime
             recovery_host = runtime().cfg.host_id if runtime() is not None else None
+            claim_started = time.monotonic()
             task=client.call('claim',owner=owner,resident=resident,kinds=['collect'] if kind=='gpu' else ['reduce','handoff'],recovery_host=recovery_host)
             if task is None:
                 time.sleep(settings()['poll_seconds']); continue
             stop=threading.Event(); lost=threading.Event()
+            lease = [claim_started + settings()['lease_seconds']]
             session.cancelled=lost
-            def heartbeat(task=task,stop=stop,lost=lost):
+            def heartbeat(task=task,stop=stop,lost=lost,lease=lease):
                 while not stop.wait(settings()['heartbeat_seconds']):
-                    try: client.call('heartbeat',ident=task['id'],owner=owner,attempt=task['attempt'])
+                    try: lease_call(client, 'heartbeat', task, owner, lease, stop)
                     except Exception: lost.set(); return
             thread=threading.Thread(target=heartbeat,daemon=True); thread.start()
             delegated=False
@@ -357,19 +412,19 @@ def worker(root,client,owner,device,kind='gpu',draining=None):
                 else:result=run_task(Path(root),client,task,device,session)
                 if lost.is_set(): raise ValueError('Coordinator lease lost; result cannot commit')
                 if kind=='gpu':
-                    client.call('produced',ident=task['id'],owner=owner,attempt=task['attempt'])
-                    def finalize(task=task,result=result,stop=stop,lost=lost,thread=thread):
+                    lease_call(client, 'produced', task, owner, lease, stop)
+                    def finalize(task=task,result=result,stop=stop,lost=lost,thread=thread,lease=lease):
                         try:
                             result=finalize_collection(Path(root),task,result)
                             if lost.is_set():raise ValueError('Finalization lease lost')
-                            client.call('finish',ident=task['id'],owner=owner,attempt=task['attempt'],result=result)
+                            lease_call(client, 'finish', task, owner, lease, stop, result=result)
                         except BaseException as exc:
                             try:client.call('finish',ident=task['id'],owner=owner,attempt=task['attempt'],error=type(exc).__name__)
                             except Exception:pass
                             raise
                         finally:stop.set();thread.join()
                     pending.append(pool.submit(finalize));delegated=True
-                else:client.call('finish',ident=task['id'],owner=owner,attempt=task['attempt'],result=result)
+                else:lease_call(client, 'finish', task, owner, lease, stop, result=result)
                 resident=task['model']
             except BaseException as exc:
                 from econ_interp.shared.checkpoint import stop_requested

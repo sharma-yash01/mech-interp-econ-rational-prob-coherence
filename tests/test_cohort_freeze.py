@@ -6,7 +6,7 @@ import unittest
 from econ_interp.shared.io import write_json, read_json, digest, file_hash
 from econ_interp.shared.config_data import parse_data
 from econ_interp.shared.run_snapshot import resolve_configuration
-from econ_interp.stage0.cohort_freeze import prepare, finalize, ARTIFACTS
+from econ_interp.stage0.cohort_freeze import prepare, prepare_cli, finalize, ARTIFACTS, PRIMARY_FAILURE_AUTHORITY
 from econ_interp.shared.guards import Blocked
 from econ_mechanistic.shared.policy import produce_transition, REQUIRED
 
@@ -21,7 +21,7 @@ class CohortFreeze(unittest.TestCase):
         write_json(root/'config/scientific-spec.yaml', policy)
         write_json(root/'config/gates.yaml', gates)
         write_json(root/'config/source_manifest.json', {})
-        for name in (policy['authority'], policy['automation']['execution_amendment']):
+        for name in (policy['authority'], policy['automation']['execution_amendment'], PRIMARY_FAILURE_AUTHORITY):
             write_json(root/name, parse_data((ROOT/name).read_bytes()))
         for name in ('requirements.lock', 'PLAN.md', 'AGENTS.md'):
             (root/name).write_text('isolated assembly fixture\n')
@@ -89,3 +89,18 @@ class CohortFreeze(unittest.TestCase):
             with self.assertRaisesRegex(Blocked, "Candidate input changed"):
                 finalize(root)
             self.assertFalse((root/'prereg/frozen.json').exists())
+
+
+    def test_measured_cli_preparation_binds_gate_outcomes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            config = self.fixture(root)
+            result = prepare_cli(root, config)
+            self.assertEqual(result["eligibility"]["primary"], "qwen2.5-7b-instruct")
+            self.assertEqual(result["eligibility"]["decision"], "CONTINUE")
+            frozen = read_json(root/"prereg/frozen_candidate.json")
+            self.assertIn(PRIMARY_FAILURE_AUTHORITY, frozen["files"])
+            self.assertEqual(set(frozen["transition"]["gate_reports"]), set(config["gate_reports"]))
+            finalized = finalize(root)
+            self.assertEqual(finalized["decision"], "CONTINUE")
+            self.assertTrue((root/"decisions/HUMAN-2.json").is_file())

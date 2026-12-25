@@ -1,8 +1,8 @@
 {
   "PLAN.md": {
     "origin": "../plans/PLAN.md",
-    "origin_sha256": "59477cdb82b8e210fe8caf8fc829e061a9dfb156e9ba3053625e1b3b6d603e67",
-    "sha256": "59477cdb82b8e210fe8caf8fc829e061a9dfb156e9ba3053625e1b3b6d603e67"
+    "origin_sha256": "067d4cdde6b8bb34e5353ee840cef3eebbab48b86a4f590025e6ea8757d843f0",
+    "sha256": "6928cf938a07c491f8fcf20c039eb03881f501ed8d6200b1fc13a3fcf31726e4"
   },
   "STAGE0_IMPLEMENTATION.md": {
     "origin": "../plans/STAGE0_IMPLEMENTATION.md",

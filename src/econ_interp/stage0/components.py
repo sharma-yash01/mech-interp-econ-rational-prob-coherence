@@ -13,7 +13,8 @@ OPERATIONS = {
     'behavior.certainty': 'certainty', 'behavior.mixture': 'mixture',
     'profile.evaluate': 'profiles', 'freeze.power': 'power',
     'pairs.split': 'split', 'pairs.build': 'build', 'pairs.certainty-build': 'certainty-build',
-    'pairs.confounds': 'confounds', 'profile.synthetic': 'synthetic',
+    'pairs.confounds': 'confounds', 'pairs.inputs': 'inputs',
+    'pairs.evaluation-inputs': 'evaluation-inputs', 'pairs.certainty-design': 'certainty-design', 'pairs.swap-design': 'swap-design', 'pairs.power-inputs': 'power-inputs', 'profile.synthetic': 'synthetic',
 }
 
 

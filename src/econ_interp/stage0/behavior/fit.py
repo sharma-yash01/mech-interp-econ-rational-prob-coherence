@@ -2,10 +2,16 @@
 # Stage 0 family evidence. Called by econ_interp.stage0.behavior.select, econ_interp.stage0.joint_analysis, among other
 # consumers.
 """Declared-likelihood CPU fits, clustered CV and joint parameter bootstrap."""
+from concurrent.futures import ProcessPoolExecutor
+from itertools import islice
+from multiprocessing import get_context
+import os
+
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import xlogy
 from econ_interp.shared.analysis.bootstrap import resample_indices
+from econ_interp.stage0.behavior.likelihood import GroupedLikelihood
 from econ_interp.stage0.behavior.noise import probability
 from econ_interp.shared.io import digest
 
@@ -48,7 +54,7 @@ def check_spec(spec):
     family = spec["family"]
     if family not in value_parameters:
         raise ValueError("Unknown behavioral family")
-    expected = value_parameters[family] | {"position", "lapse"}
+    expected = value_parameters[family] | {"position", "label", "lapse"}
     if family == "priority":
         expected |= {"sensitivity"}
         noise_keys = {"kind"}
@@ -85,15 +91,26 @@ def fit(rows, spec, gates, *, allowed_splits):
         raise ValueError(f"No applicable rows for {spec['id']}")
     if spec["family"] == "cpt" and any(r["family"] != "mixed_loss" for r in selected):
         raise ValueError("CPT loss aversion may only be fit on mixed/loss items")
+    if "label" in spec["bounds"] and {r["a_label_sign"] for r in selected} != {-1, 1}:
+        raise ValueError("A label term needs rows from both label assignments")
+    grouped = GroupedLikelihood(selected, spec, gates)
+    counts = grouped.counts()
+    best, attempts = minimize_likelihood(grouped, counts, rows=lambda: selected)
+    return {"id": spec["id"], "spec": spec, "params": best["params"], "loss": best["loss"],
+            "boundary_parameters": [name for name, (lo, hi) in spec['bounds'].items() if best['params'][name] in (lo, hi)],
+            "attempts": attempts, "row_ids": [r["id"] for r in selected],
+            "input_sha256": digest(selected), "fit_splits": sorted({r["split"] for r in selected})}
+
+
+def minimize_likelihood(grouped, counts, *, rows):
+    spec = grouped.spec
     names = sorted(spec["bounds"])
-    observed = [r["observed_probability"] for r in selected]
 
     def parameters(vector):
         return {**spec["fixed"], **dict(zip(names, map(float, vector)))}
 
     def objective(vector):
-        predictions = [probability(r, spec, parameters(vector), gates) for r in selected]
-        return float(loss_vector(observed, predictions).mean())
+        return grouped.loss(parameters(vector), counts)
 
     attempts = []
     for start in spec["initial_points"]:
@@ -108,12 +125,8 @@ def fit(rows, spec, gates, *, allowed_splits):
         from econ_interp.shared.guards import FitFailure
         raise FitFailure(f"No converged fit for {spec['id']}",
                          {'specification': spec, 'attempts': attempts, 'converged_count': 0,
-                          'input_sha256': digest(selected), 'measurement_status': 'NUMERICAL_FAILURE'})
-    best = min(valid, key=lambda a: a["loss"])
-    return {"id": spec["id"], "spec": spec, "params": best["params"], "loss": best["loss"],
-            "boundary_parameters": [name for name, (lo, hi) in spec['bounds'].items() if best['params'][name] in (lo, hi)],
-            "attempts": attempts, "row_ids": [r["id"] for r in selected],
-            "input_sha256": digest(selected), "fit_splits": sorted({r["split"] for r in selected})}
+                          'input_sha256': digest(rows()), 'measurement_status': 'NUMERICAL_FAILURE'})
+    return min(valid, key=lambda a: a["loss"]), attempts
 
 
 def folds(rows, seed, count=5):
@@ -142,25 +155,76 @@ def cross_validate(rows, spec, gates, fold_map):
     return predictions
 
 
-def joint_bootstrap(rows, spec, gates, *, seed, store=None):
+def bootstrap_fit(grouped, rows, indices):
+    if "label" in grouped.spec["bounds"] and len(set(grouped.label[grouped.indices[indices]])) != 2:
+        raise ValueError("A label term needs rows from both label assignments")
+    best, _ = minimize_likelihood(grouped, grouped.counts(indices),
+                                  rows=lambda: [rows[i] for i in indices])
+    return best["params"]
+
+
+def bootstrap_worker_init(rows, spec, gates):
+    global _bootstrap_worker
+    _bootstrap_worker = (GroupedLikelihood(rows, spec, gates), rows)
+
+
+def bootstrap_worker_fit(indices):
+    return bootstrap_fit(*_bootstrap_worker, indices)
+
+
+def joint_bootstrap(rows, spec, gates, *, seed, store=None, workers=1):
     if any(r["split"] != "pilot" for r in rows):
         raise ValueError("C3 parameter draws must originate from pilot-only fits")
+    if type(workers) is not int or not 1 <= workers <= 40:
+        raise ValueError("Bootstrap workers must be between 1 and 40")
+    check_spec(spec)
     rows = [r for r in rows if r["family"] in spec["domains"] and r["id"] not in spec["excluded_prompt_ids"]]
+    if not rows or (spec["family"] == "cpt" and any(r["family"] != "mixed_loss" for r in rows)):
+        raise ValueError("Bootstrap requires applicable pilot rows")
     rng = np.random.default_rng(seed)
     draws = []
-    for index in range(gates["bootstrap"]["gate_B"]):
-        indices = resample_indices(rows, rng, stratify=True)
-        identity = f"{spec['id']}:bootstrap:{index}"
-        cached = store.get(identity) if store is not None else None
-        if cached is not None:
-            if cached["sample_sha256"] != digest(indices.tolist()):
+
+    def samples():
+        for index in range(gates["bootstrap"]["gate_B"]):
+            indices = resample_indices(rows, rng, stratify=True)
+            identity = f"{spec['id']}:bootstrap:{index}"
+            sample_hash = digest(indices.tolist())
+            cached = store.get(identity) if store is not None else None
+            if cached is not None and (cached["sample_sha256"] != sample_hash or cached["seed"] != seed):
                 raise ValueError("Bootstrap resume sample mismatch")
-            draws.append(cached)
-            continue
-        fitted = fit([rows[i] for i in indices], spec, gates, allowed_splits={"pilot"})
-        draw = {"id": identity, "params": fitted["params"], "sample_sha256": digest(indices.tolist()), "seed": seed}
-        if store is not None:
-            store.put(identity, draw)
-        draws.append(draw)
-    # Failed replicates raise; never discard or replace draws to improve a CI.
+            yield identity, sample_hash, indices, cached
+
+    def save(batch, fit_batch):
+        pending = [indices for _, _, indices, cached in batch if cached is None]
+        fitted = iter(fit_batch(pending))
+        for identity, sample_hash, _, cached in batch:
+            draw = cached
+            if draw is None:
+                draw = {"id": identity, "params": next(fitted), "sample_sha256": sample_hash, "seed": seed}
+                if store is not None:
+                    store.put(identity, draw)
+            draws.append(draw)
+
+    pending_samples = samples()
+    if workers == 1:
+        grouped = GroupedLikelihood(rows, spec, gates)
+        for sample in pending_samples:
+            save([sample], lambda pending: (bootstrap_fit(grouped, rows, indices) for indices in pending))
+    else:
+        # Spawn fresh interpreters so numerical libraries read one-thread settings before import.
+        thread_keys = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                       "BLIS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS")
+        previous = {key: os.environ.get(key) for key in thread_keys}
+        os.environ.update(dict.fromkeys(thread_keys, "1"))
+        try:
+            with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn"),
+                                     initializer=bootstrap_worker_init, initargs=(rows, spec, gates)) as pool:
+                while batch := list(islice(pending_samples, workers * 2)):
+                    save(batch, lambda pending: pool.map(bootstrap_worker_fit, pending))
+        finally:
+            for key, setting in previous.items():
+                if setting is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = setting
     return draws

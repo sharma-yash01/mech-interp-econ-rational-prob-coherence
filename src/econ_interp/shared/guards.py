@@ -18,6 +18,9 @@ class FitFailure(Blocked):
         super().__init__(message)
         self.evidence = evidence
 
+    def __reduce__(self):
+        return type(self), (str(self), self.evidence)
+
 
 _SCOPE = ContextVar('scientific_operation_scope', default=None)
 
@@ -37,6 +40,10 @@ def no_go(root):
         record=yaml.safe_load(path.read_text()) or {}
         if record.get("decision")!="RESUME" or not record.get("signed_by") or not record.get("signed_at"):
             scope = _SCOPE.get()
+            if (scope and scope[1] and record.get("gate_id") in {"C3", "C7"} and
+                    record.get("model") and scope[1] != record["model"] and
+                    path.name == f'NOGO-{record["gate_id"]}.{record["model"]}.yaml'):
+                continue
             # Only this recorded, explicit scope is currently mapped. Unknown
             # stop scopes and legacy records remain globally blocking.
             independent = {'behavior.pilot-fit', 'behavior.train-fit', 'behavior.evaluate',

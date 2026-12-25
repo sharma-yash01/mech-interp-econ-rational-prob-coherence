@@ -1,0 +1,6 @@
+stimuli: artifacts/stimuli
+stimuli_config: config/stimuli.yaml
+pilot_output: artifacts/job1/gemma-2-9b-it/pilot-fit
+model: gemma-2-9b-it
+seed: 2026120905
+output: artifacts/job1/gemma-2-9b-it/pilot-swap-stimuli

@@ -2,19 +2,30 @@
 from fractions import Fraction
 from functools import lru_cache
 from itertools import combinations
+from math import ceil, floor
 from time import monotonic
 
 import numpy as np
 from scipy.optimize import linprog
 from scipy.sparse import csr_matrix
 
-from econ_interp.stage0.profile.menu_feasibility import _garp, _indexed_menus
+from econ_interp.stage0.profile.menu_feasibility import OfferedMenus, _choices, _cycle, _indexed_menus
 
 
 def default_settings():
     from econ_interp.shared.config_data import parse_data
     from econ_interp.shared.paths import package_root
     return parse_data((package_root()/"config/scientific-spec.yaml").read_bytes())["profile"]["option_a_numerics"]
+
+
+def _bound(value, *, up):
+    """Exact text when short; otherwise 15 significant digits, rounded so the bound stays valid."""
+    if max(abs(value.numerator), value.denominator).bit_length() <= 1024:
+        return str(value)
+    size = abs(value)
+    shift = (size.numerator.bit_length()-size.denominator.bit_length())*30103//100000-15
+    scaled = value/Fraction(10)**shift
+    return f"{ceil(scaled) if up else floor(scaled)}e{shift}"
 
 
 def _add(row, key, value):
@@ -83,12 +94,12 @@ class MarginLP:
             phase = _solve(phase_rows, phase_bounds, deadline, sign=1)
             cert = _dual_bound(phase_rows, phase_bounds, phase, sign=1)
             if cert is not None and cert > 0:
-                return {"verdict": "reject", "reason": "certified_infeasibility", "phase_one_lower": str(cert)}
+                return {"verdict": "reject", "reason": "certified_infeasibility", "phase_one_lower": _bound(cert, up=False)}
             return witness or {"verdict": "unresolved", "reason": "uncertified_lp_infeasibility"}
         cert = _dual_bound(rows, self.bounds, result, sign=-1)
         if cert is not None and cert >= 0:
-            return {"verdict": "reject", "reason": "certified_zero_margin", "margin_upper": str(-cert)}
-        upper_bound = str(-cert) if cert is not None else None
+            return {"verdict": "reject", "reason": "certified_zero_margin", "margin_upper": _bound(-cert, up=True)}
+        upper_bound = _bound(-cert, up=True) if cert is not None else None
         if fixed:
             optimal = self.witness(rows, result.x[:-1], lower)
             if optimal is None and witness is None and monotonic() < deadline:
@@ -150,11 +161,11 @@ def _belief_ranges(lower, upper):
     return lower, upper
 
 
-def _classify(menus, indices, belief, subjective, deadline, max_boxes):
-    knots, ranks, indices = _indexed_menus(menus, indices)
-    garp = _garp(ranks, indices)
+def _classify(menus, indices, belief, subjective, deadline, max_boxes, selected=None):
+    garp = _cycle(*menus.revealed(indices if selected is None else [indices[i] for i in selected], selected))
     if not garp["feasible"]:
         return {"verdict": "reject", "reason": "strict_revealed_preference_cycle", **garp}
+    knots, ranks, indices = _indexed_menus(menus, indices, selected)
     if len(knots) == 1:
         return {"verdict": "accept", "reason": "identical_payouts", "minimum_slope": 1., "margin_upper": "1"}
     lp = MarginLP(knots, ranks, indices)
@@ -227,8 +238,7 @@ def _cached_fit(menus, indices, budget_ids, belief, subjective, settings_items, 
     settings = dict(settings_items)
 
     def classify(selected, deadline):
-        return _classify([menus[i] for i in selected], [indices[i] for i in selected],
-                         belief, subjective, deadline, settings["max_boxes"])
+        return _classify(menus, indices, belief, subjective, deadline, settings["max_boxes"], selected)
 
     full = classify(tuple(range(len(menus))), monotonic()+settings["seconds"])
     threshold = Fraction(str(settings["sensitivity_floor"]))
@@ -256,12 +266,13 @@ def fit(choice_set, chosen_indices, *, subjective, state_probabilities=None, bud
             or any(settings[k] <= 0 for k in settings)
             or any(type(settings[k]) is not int for k in ("max_boxes", "deletion_checks"))):
         raise ValueError("Option A requires positive configured solver limits")
-    menus = tuple(tuple(tuple(Fraction(str(p)) for p in row) for row in menu) for menu in choice_set)
+    if not len(choice_set):
+        raise ValueError("Provide one observed choice per nonempty dataset menu")
+    menus = OfferedMenus(choice_set)
     if any(isinstance(i, (bool, np.bool_)) for i in chosen_indices):
         raise ValueError("Require integer chosen-option indexes")
-    choices = tuple(operator.index(i) for i in chosen_indices)
-    _indexed_menus(menus, choices)
-    states = len(menus[0][0])
+    choices = tuple(_choices(menus, tuple(operator.index(i) for i in chosen_indices)))
+    states = menus[0].shape[1]
     belief = None if state_probabilities is None else tuple(Fraction(str(p)).limit_denominator(10**9) for p in state_probabilities)
     if belief is not None and (len(belief) != states or sum(belief) != 1 or any(p <= 0 for p in belief)):
         raise ValueError("Fixed beliefs must have full support and sum to one")

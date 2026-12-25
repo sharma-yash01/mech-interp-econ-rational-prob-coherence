@@ -1,0 +1,10 @@
+# One synthetic acceptance run serves every model: the instruments, scorers and gates are shared.
+# Run step02b_profile.py --action synthetic on CPUs before any profile-evaluate.yaml.
+rows:
+- artifacts/stimuli/prompts.json
+- artifacts/stimuli/prompts_exploratory.json
+policy: config/scientific-spec.yaml
+bindings: config/analysis/profile-bindings.json
+design_manifest: artifacts/stimuli/design_manifest.json
+output: artifacts/job1-profile/shared-acceptance/synthetic.json
+workers: 40

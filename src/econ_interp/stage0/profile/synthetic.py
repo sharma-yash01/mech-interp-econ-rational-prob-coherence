@@ -172,11 +172,10 @@ def power_utility(x, alpha):
         return np.log(x) if alpha == 0 else np.power(x, alpha) / alpha
 
 
-def option_a_evidence(rows, policy, gates, scorer, *, design_sha256, scorer_sha256, fixture):
+def option_a_evidence(rows, policy, gates, scorer, *, design_sha256, scorer_sha256, fixture, workers=1):
     """Generate independent instrument evidence on the exact offered designs."""
     from econ_interp.stage0.profile import datasets
     from econ_interp.stage0.profile.power import check_families
-    from econ_interp.stage0.profile.menu_feasibility import budget_menus
 
     settings = policy["synthetic_agents"]
     tolerance = float(settings["equality_tolerance"])
@@ -186,78 +185,116 @@ def option_a_evidence(rows, policy, gates, scorer, *, design_sha256, scorer_sha2
     hashes = datasets.grouped_design_hashes(groups)
     seed_spec = policy["seeds"]["synthetic_agents"]
     seeds = [seed_spec["first"] + i * seed_spec["step"] for i in range(seed_spec["count"])]
-    reports = []
-    for key, items in groups.items():
-        kind = key[0]
-        metrics = {"afriat": ("garp", "ccei"), "seu": ("menu_seu",), "belief": ("dutch_book_interval",)}[kind]
-        if kind == "seu" and key[-1] == "stated":
-            metrics += ("menu_objective_eu",)
-        rng_seed = int(digest([policy["seeds"]["analysis_master"], key, "random"])[:16], 16)
-        rng = np.random.default_rng(rng_seed)
-        menus = budget_menus(items) if kind in {"afriat", "seu"} else None
-
-        def measure(indices, *, random=False):
-            data = payload(items, indices)
-            data.update(choice_set=menus if menus is not None else [row["candidates"] for row in items],
-                        chosen_indices=indices, budget_ids=[row["problem_id"] for row in items])
-            if kind == "seu" and key[-1] == "omitted":
-                data.pop("state_probabilities", None)
-            data["deletions"] = not random
-            result = {metric: scorer.evaluate(metric, data) for metric in metrics
-                      if not (random and metric == "ccei")}
-            if kind == "seu":
-                metric = "objective_dominance" if key[-1] == "stated" else "seu_dominance"
-                result["dominance"] = scorer.evaluate(metric, data)["flags"]
-            return result
-
-        try:
-            agents = []
-            random_scores = []
-            if kind == "belief":
-                for noisy in (False, True):
-                    draws = [beliefs(items, np.random.default_rng(seed), noisy, settings["independent_noise"]) for seed in seeds]
-                    agents.append({"kind": "independent_noise" if noisy else "coherent", "id": str(noisy),
-                                   "seeds": seeds, "indices": draws, "scores": [measure(draw) for draw in draws]})
-            else:
-                if kind == "afriat":
-                    controls = [("eu", alpha, None, None) for alpha in settings["afriat_eu_alpha_grid"]]
-                else:
-                    controls = [("eu", alpha, None, None) for alpha in settings["eu"]["alpha_grid"]]
-                    controls += [("maxmin", a, e, None) for a, e in itertools.product(
-                        settings["maxmin"]["alpha_grid"], settings["maxmin"]["ambiguity_epsilon_grid"])]
-                    controls += [("state_varying", 1., None, a) for a in settings["seu_state_curvatures"]]
-                    if key[-1] == "stated":
-                        controls += [("state_dependent", a, None, m) for a, m in itertools.product(
-                            settings["state_dependent"]["alpha_grid"], settings["state_dependent"]["state_multipliers"])]
-                for agent, alpha, epsilon, variation in controls:
-                    orders, ties = choose(items, agent, alpha, epsilon, variation, tolerance)
-                    agent_scores = measure(orders)
-                    if agent == "state_dependent":
-                        agent_scores.pop("menu_seu", None)
-                    agents.append({"id": digest([agent, alpha, epsilon, variation]), "kind": agent, "alpha": alpha,
-                                   "epsilon": epsilon, "state_parameters": variation, "indices": orders,
-                                   "tied_indices": ties, "scores": agent_scores, "prices": datasets.price_response(items, orders)})
-                constant = settings["constant_split"][kind]
-                indexes = [row["candidates"].index(constant) for row in items]
-                agents.append({"id": "constant", "kind": "constant_split", "indices": indexes,
-                               "scores": measure(indexes), "prices": datasets.price_response(items, indexes)})
-                for _ in range(gates["profile"]["random_choosers"]):
-                    indices = [int(rng.integers(len(row["candidates"]))) for row in items]
-                    scores = measure(indices, random=True)
-                    # Keep the full categorical controls and shares without duplicating
-                    # every solver certificate in all random-replicate payloads.
-                    if kind == "seu":
-                        scores = {**{metric: scores[metric]["verdict"] for metric in metrics},
-                                  "dominance": float(np.mean(scores["dominance"]))}
-                    random_scores.append(scores)
-            reports.append({"dataset": list(key), "rows_sha256": hashes[key],
-                            "row_ids": [row["id"] for row in items], "random_seed": rng_seed,
-                            "agents": agents, "random_values": random_scores})
-        except RuntimeError as exc:
-            reports.append({"dataset": list(key), "rows_sha256": hashes[key],
-                            "row_ids": [row["id"] for row in items], "random_seed": rng_seed,
-                            "measurement_error": str(exc)})
+    # Every dataset has its own recorded seed, so scheduling cannot change its evidence.
+    reports = parallel(dataset_evidence, [(key, items, hashes[key], policy, gates, scorer, seeds)
+                                          for key, items in groups.items()], workers)
     result = {"schema_version": 3, "fixture": fixture, "design_sha256": design_sha256,
               "scorer_sha256": scorer_sha256, "policy_sha256": digest(policy),
               "gates_sha256": digest(gates), "seed_ledger": seeds, "datasets": reports}
     return {**result, "families": check_families(result, gates, equality_tolerance=tolerance)}
+
+
+def reuse_evidence(evidence, rows, policy, gates, *, design_sha256, scorer_sha256):
+    """Accept one shared acceptance run only for exactly these offered designs, scorers and settings."""
+    from econ_interp.shared.guards import Blocked
+    from econ_interp.stage0.profile import datasets
+
+    expected = {"schema_version": 3, "fixture": False, "design_sha256": design_sha256, "scorer_sha256": scorer_sha256,
+                "policy_sha256": digest(policy), "gates_sha256": digest(gates)}
+    stale = sorted(key for key, value in expected.items() if evidence.get(key) != value)
+    if stale:
+        raise Blocked("Shared synthetic acceptance does not match this evaluation: " + ", ".join(stale))
+    hashes = datasets.grouped_design_hashes(datasets.profile_groups(rows, policy["profile"]["seu_forms"]))
+    if {tuple(report["dataset"]): report["rows_sha256"] for report in evidence["datasets"]} != hashes:
+        raise Blocked("Shared synthetic acceptance covers different offered datasets")
+    return evidence
+
+
+def parallel(function, tasks, workers):
+    """Run independent tasks in order, in separate processes when more than one worker is requested."""
+    if type(workers) is not int or workers < 1:
+        raise ValueError("Declare a positive worker count")
+    if workers == 1:
+        return [function(*task) for task in tasks]
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+
+    with ProcessPoolExecutor(workers, mp_context=get_context("spawn")) as pool:
+        return [future.result() for future in [pool.submit(function, *task) for task in tasks]]
+
+
+def dataset_evidence(key, items, rows_sha256, policy, gates, scorer, seeds):
+    """Synthetic agents, a constant split and random choosers on one offered dataset."""
+    from econ_interp.stage0.profile import datasets
+    from econ_interp.stage0.profile.menu_feasibility import budget_menus
+
+    settings = policy["synthetic_agents"]
+    tolerance = float(settings["equality_tolerance"])
+    kind = key[0]
+    metrics = {"afriat": ("garp", "ccei"), "seu": ("menu_seu",), "belief": ("dutch_book_interval",)}[kind]
+    if kind == "seu" and key[-1] == "stated":
+        metrics += ("menu_objective_eu",)
+    rng_seed = int(digest([policy["seeds"]["analysis_master"], key, "random"])[:16], 16)
+    rng = np.random.default_rng(rng_seed)
+    menus = budget_menus(items) if kind in {"afriat", "seu"} else None
+    build = datasets.chooser(items, menus)
+
+    def measure(indices, *, random=False):
+        data = build(indices)
+        data.update(choice_set=menus if menus is not None else [row["candidates"] for row in items],
+                    chosen_indices=indices, budget_ids=[row["problem_id"] for row in items])
+        if kind == "seu" and key[-1] == "omitted":
+            data.pop("state_probabilities", None)
+        data["deletions"] = not random
+        result = {metric: scorer.evaluate(metric, data) for metric in metrics
+                  if not (random and metric == "ccei")}
+        if kind == "seu":
+            metric = "objective_dominance" if key[-1] == "stated" else "seu_dominance"
+            result["dominance"] = scorer.evaluate(metric, data)["flags"]
+        return result
+
+    identity = {"dataset": list(key), "rows_sha256": rows_sha256,
+                "row_ids": [row["id"] for row in items], "random_seed": rng_seed}
+    try:
+        agents = []
+        random_scores = []
+        if kind == "belief":
+            for noisy in (False, True):
+                draws = [beliefs(items, np.random.default_rng(seed), noisy, settings["independent_noise"]) for seed in seeds]
+                agents.append({"kind": "independent_noise" if noisy else "coherent", "id": str(noisy),
+                               "seeds": seeds, "indices": draws, "scores": [measure(draw) for draw in draws]})
+        else:
+            if kind == "afriat":
+                controls = [("eu", alpha, None, None) for alpha in settings["afriat_eu_alpha_grid"]]
+            else:
+                controls = [("eu", alpha, None, None) for alpha in settings["eu"]["alpha_grid"]]
+                controls += [("maxmin", a, e, None) for a, e in itertools.product(
+                    settings["maxmin"]["alpha_grid"], settings["maxmin"]["ambiguity_epsilon_grid"])]
+                controls += [("state_varying", 1., None, a) for a in settings["seu_state_curvatures"]]
+                if key[-1] == "stated":
+                    controls += [("state_dependent", a, None, m) for a, m in itertools.product(
+                        settings["state_dependent"]["alpha_grid"], settings["state_dependent"]["state_multipliers"])]
+            for agent, alpha, epsilon, variation in controls:
+                orders, ties = choose(items, agent, alpha, epsilon, variation, tolerance)
+                agent_scores = measure(orders)
+                if agent == "state_dependent":
+                    agent_scores.pop("menu_seu", None)
+                agents.append({"id": digest([agent, alpha, epsilon, variation]), "kind": agent, "alpha": alpha,
+                               "epsilon": epsilon, "state_parameters": variation, "indices": orders,
+                               "tied_indices": ties, "scores": agent_scores, "prices": datasets.price_response(items, orders)})
+            constant = settings["constant_split"][kind]
+            indexes = [row["candidates"].index(constant) for row in items]
+            agents.append({"id": "constant", "kind": "constant_split", "indices": indexes,
+                           "scores": measure(indexes), "prices": datasets.price_response(items, indexes)})
+            for _ in range(gates["profile"]["random_choosers"]):
+                indices = [int(rng.integers(len(row["candidates"]))) for row in items]
+                scores = measure(indices, random=True)
+                # Keep the full categorical controls and shares without duplicating
+                # every solver certificate in all random-replicate payloads.
+                if kind == "seu":
+                    scores = {**{metric: scores[metric]["verdict"] for metric in metrics},
+                              "dominance": float(np.mean(scores["dominance"]))}
+                random_scores.append(scores)
+        return {**identity, "agents": agents, "random_values": random_scores}
+    except RuntimeError as exc:
+        return {**identity, "measurement_error": str(exc)}

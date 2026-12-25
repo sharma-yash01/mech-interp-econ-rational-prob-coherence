@@ -10,20 +10,31 @@ from econ_interp.stage0.components import OPERATIONS, execute, dispatch
 
 INPUT_FIELDS = {
     'behavior.build-cluster-manifest': ['stimuli', 'split_manifest', 'dependency_links'],
-    'behavior.pilot-fit': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'specs'],
-    'behavior.train-fit': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'pilot_output'],
-    'behavior.evaluate': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'trained_output', 'dissociation_rows', 'certainty_pairs'],
+    'behavior.pilot-fit': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'specs'],
+    'behavior.train-fit': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'pilot_output'],
+    'behavior.evaluate': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'trained_output', 'dissociation_rows', 'certainty_pairs'],
     'behavior.valid-mass': ['stimuli', 'scores', 'split_manifest'],
     'behavior.certainty': ['pairs'],
-    'behavior.mixture': ['stimuli', 'scores', 'split_manifest', 'cluster_manifest', 'evaluation_scores', 'utility_fit', 'feature_spec'],
-    'profile.evaluate': ['stimuli', 'scores', 'bindings'],
-    'freeze.power': ['pilot_pairs', 'uncertainty_shifts', 'cluster_layout'],
+    'behavior.mixture': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'evaluation_scores', 'swapped_evaluation_scores', 'utility_fit', 'feature_spec'],
+    'profile.evaluate': ['stimuli', 'scores', 'bindings', 'power_results'],
+    'freeze.power': ['pilot_pairs', 'uncertainty_shifts', 'cluster_layout', 'repair_record'],
     'pairs.split': ['problems'],
-    'pairs.build': ['recipients', 'donors', 'pilot_fit', 'bootstrap_draws'],
+    'pairs.certainty-design': ['stimuli', 'stimuli_config', 'pilot_output'],
+    'pairs.swap-design': ['stimuli', 'stimuli_config', 'pilot_output'],
+    'pairs.inputs': ['stimuli', 'swapped_stimuli', 'stimuli_config', 'split_manifest', 'model_config', 'pilot_output'],
+    'pairs.evaluation-inputs': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores',
+                                'split_manifest', 'cluster_manifest', 'pairs', 'certainty_stimuli', 'certainty_scores'],
+    'pairs.power-inputs': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores',
+                           'split_manifest', 'cluster_manifest', 'pilot_output', 'pilot_swap_stimuli', 'pilot_swap_scores', 'study_pairs', 'certainty_summary'],
+    'pairs.build': ['recipients', 'donors', 'pilot_fit', 'bootstrap_draws', 'repair_record', 'constructed_donors'],
     'pairs.certainty-build': ['recipients', 'risky_b_pool', 'pilot_fit'],
     'pairs.confounds': ['rows'],
     'profile.synthetic': ['rows', 'policy', 'bindings', 'design_manifest'],
 }
+
+
+OPTIONAL_INPUTS = {'split_manifest', 'repair_record', 'constructed_donors', 'power_results',
+                   'certainty_stimuli', 'certainty_scores'}
 
 
 def _path(root, name):
@@ -74,7 +85,7 @@ def bind(root, snapshot_path, operation, config, *, run_directory, fixture=False
     inputs = {}
     for key in INPUT_FIELDS[operation]:
         values = config.get(key)
-        if values is None and key == 'split_manifest':
+        if values is None and key in OPTIONAL_INPUTS:
             continue
         for name in values if isinstance(values, list) else [values]:
             path = _path(root, name)

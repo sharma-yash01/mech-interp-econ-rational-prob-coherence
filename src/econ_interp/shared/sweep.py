@@ -34,6 +34,7 @@ class JointPolicy(Strict):
     sort_by: list[Literal['template', 'frame', 'order', 'item_index', 'wording_id', 'id']] = Field(min_length=1)
     maximum_turns: int = Field(gt=0)
     maximum_context_tokens: int = Field(gt=0)
+    profile_afriat_block_turns: int | None = Field(default=None, gt=0)
     analysis_grouping: str = Field(min_length=1)
     sequence_orders: list[Literal['forward','reverse']] = Field(default_factory=lambda:['forward'],min_length=1)
 
@@ -358,7 +359,8 @@ def resolve_models(root, sweep, *, leading_space, offline=False):
                          cache_layers=list(range(cfg.num_hidden_layers)),
                          verified_label_ids={name: label_ids(tok, labels, leading_space) for name, labels in value['label_sets'].items()})
             model = ModelConfig.model_validate(value)
-            text, _ = wrap(tok, {'body': 'Validate answer labels.\nAnswer:'}, model.chat_template, assistant_prefill=None)
+            text, _ = wrap(tok, {'body': 'Validate answer labels.\nAnswer:'}, model.chat_template, assistant_prefill=None,
+                           enable_thinking=model.enable_thinking)
             validate_labels(tok, model, text)
             # CE codes use the same actual next-token continuation convention.
             label_ids(tok, list('ABCDEFGHIJKLMNOPQRSTU'), leading_space, text)

@@ -50,15 +50,15 @@ def matrix(rows, fitted):
 def unpack(theta, components, width):
     end = components * width
     beta = theta[:end].reshape(components, width)
-    position, lapse = theta[end:end+2]
-    logits = np.r_[theta[end+2:], 0.]
+    position, label, lapse = theta[end:end+3]
+    logits = np.r_[theta[end+3:], 0.]
     weights = np.exp(logits - logsumexp(logits))
-    return beta, position, lapse, weights
+    return beta, position, label, lapse, weights
 
 
-def objective(theta, x, sign, observed, components):
-    beta, position, lapse, weights = unpack(theta, components, x.shape[1])
-    z = x @ beta.T + position * sign[:, None]
+def objective(theta, x, sign, label_sign, observed, components):
+    beta, position, label, lapse, weights = unpack(theta, components, x.shape[1])
+    z = x @ beta.T + position * sign[:, None] + label * label_sign[:, None]
     # Log-space mixture likelihood remains finite for saturated components.
     logw = np.log(weights)
     logq = -np.logaddexp(0, -z)
@@ -73,9 +73,10 @@ def objective(theta, x, sign, observed, components):
     dz = derivative[:, None] * (1-lapse) * weights * q * (1-q)
     dbeta = dz.T @ x
     dposition = np.sum(dz * sign[:, None])
+    dlabel = np.sum(dz * label_sign[:, None])
     dlapse = np.sum(derivative * (.5-mix))
     dweights = np.sum(derivative[:, None]*(1-lapse)*weights*(q-mix[:, None]), axis=0)[:-1]
-    return float(loss), np.r_[dbeta.ravel(), dposition, dlapse, dweights]
+    return float(loss), np.r_[dbeta.ravel(), dposition, dlabel, dlapse, dweights]
 
 
 def fit(rows, *, components, seed, specification):
@@ -94,19 +95,22 @@ def fit(rows, *, components, seed, specification):
             'training_rows_sha256': digest(rows), 'specification_sha256': digest(spec)}
     x = matrix(rows, base)
     sign = np.array([r['a_first_sign'] for r in rows], dtype=float)
+    label_sign = np.array([r['a_label_sign'] for r in rows], dtype=float)
     y = np.array([r['observed_probability'] for r in rows], dtype=float)
     if not np.isfinite(y).all() or np.any((y < 0) | (y > 1)) or not set(sign) <= {-1, 1}:
         raise ValueError('Finite conditional probabilities and listing signs required')
+    if set(label_sign) != {-1, 1}:
+        raise ValueError('A label term needs rows from both label assignments')
     bounds = f['parameter_bounds']
     full_bounds = ([tuple(bounds['beta'])] * (components*x.shape[1]) +
-                   [tuple(bounds['position']), tuple(bounds['lapse'])] +
+                   [tuple(bounds['position']), tuple(bounds['label']), tuple(bounds['lapse'])] +
                    [tuple(bounds['weight_logits'])] * (components-1))
     rng = np.random.default_rng(seed)
     attempts, candidates = [], []
     for restart in range(spec['restarts']):
         initial = np.r_[rng.normal(0, spec['initial_beta_sd'], components*x.shape[1]),
-                        spec['initial_position'], spec['initial_lapse'], np.zeros(components-1)]
-        result = minimize(objective, initial, args=(x, sign, y, components), jac=True,
+                        spec['initial_position'], spec['initial_label'], spec['initial_lapse'], np.zeros(components-1)]
+        result = minimize(objective, initial, args=(x, sign, label_sign, y, components), jac=True,
                           bounds=full_bounds, method=spec['optimizer']['method'], options=spec['optimizer']['options'])
         finite = bool(np.isfinite(result.fun) and np.isfinite(result.x).all())
         attempts.append({'restart': restart, 'converged': bool(result.success and finite),
@@ -119,15 +123,17 @@ def fit(rows, *, components, seed, specification):
         raise FitFailure('No converged feature mixture; no substitute rival result',
                          {**base, 'attempts': attempts, 'converged_count': 0, 'measurement_status': 'NUMERICAL_FAILURE'})
     loss, restart, theta = min(candidates, key=lambda item: item[:2])
-    beta, position, lapse, weights = unpack(theta, components, x.shape[1])
-    return {**base, 'beta': beta.tolist(), 'position': float(position), 'lapse': float(lapse),
+    beta, position, label, lapse, weights = unpack(theta, components, x.shape[1])
+    return {**base, 'beta': beta.tolist(), 'position': float(position), 'label': float(label), 'lapse': float(lapse),
             'weights': weights.tolist(), 'loss': loss, 'restart': restart, 'attempts': attempts}
 
 
 def component_probabilities(rows, fitted):
     x = matrix(rows, fitted)
     signs = np.array([r['a_first_sign'] for r in rows])
-    return expit(x @ np.asarray(fitted['beta']).T + fitted['position'] * signs[:, None])
+    label_signs = np.array([r['a_label_sign'] for r in rows])
+    return expit(x @ np.asarray(fitted['beta']).T + fitted['position'] * signs[:, None]
+                 + fitted['label'] * label_signs[:, None])
 
 
 def predict(row, fitted):

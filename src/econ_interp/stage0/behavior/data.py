@@ -22,6 +22,9 @@ def join(stimuli_dir, score_dir, split_manifest=None):
     identity = read_json(score_dir/"records/identity.json")
     if digest(identity["inputs"]) != identity["hash"] or completion["identity"] != identity["hash"]:
         raise Blocked("Collection identity checksum mismatch")
+    bound_manifest = identity["inputs"].get("stimuli_manifest")
+    if bound_manifest is not None and bound_manifest != digest(manifest):
+        raise Blocked("Collection identity binds a different stimulus manifest")
     protocol=identity["inputs"]["run"].get("response_protocol","legacy")
     if protocol!="legacy":
         from econ_interp.shared.response_protocol import ASSISTANT_PROTOCOLS, prompt_variants
@@ -94,9 +97,10 @@ def binary(rows, cluster_map, exclusions):
             raise ValueError("Every fitted problem needs a declared connected-component cluster")
         result.append({"id": row["id"], "problem_id": row["problem_id"],
                        "cluster_id": cluster_map[row["problem_id"]], "split": row["split"],
-                       "family": row["family"], "template": row["template"], "frame": row["frame"],
+                       "family": row["family"], "item_index": row["item_index"], "template": row["template"], "frame": row["frame"],
                        "a": row["formal"]["options"][ia], "b": row["formal"]["options"][ib],
                        "a_first_sign": 1 if row["listing_order"][0] == "a" else -1,
+                       "a_label_sign": 1 if row["labels"][ia] == min(row["labels"]) else -1,
                        "b_type": "sure" if len(row["formal"]["options"][ib]["outcomes"]) == 1 else "risky",
                        "observed_probability": float(probabilities[ia]),
                        "observed_gap": float(row["readout"]["label_logits"][ia]-row["readout"]["label_logits"][ib]),
@@ -104,3 +108,15 @@ def binary(rows, cluster_map, exclusions):
     if not result:
         raise ValueError("No eligible binary observations")
     return result
+
+
+def require_crossed(rows):
+    """Every binary item appears once in all four order-by-label versions."""
+    versions = {}
+    for r in rows:
+        key = (r["problem_id"], r["item_index"], r["template"], r["frame"])
+        versions.setdefault(key, []).append((r["a_first_sign"], r["a_label_sign"]))
+    expected = [(-1, -1), (-1, 1), (1, -1), (1, 1)]
+    if any(sorted(v) != expected for v in versions.values()):
+        raise Blocked("Fits require both label assignments in both listing orders for every item")
+    return rows

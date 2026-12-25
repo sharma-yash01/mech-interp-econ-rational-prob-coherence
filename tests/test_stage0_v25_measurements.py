@@ -53,6 +53,7 @@ class ChoiceSetMeasurements(unittest.TestCase):
             with self.subTest(acceptance=acceptance), TemporaryDirectory() as folder:
                 root = Path(folder)
                 write_json(root/"stimuli/design_manifest.json", {})
+                write_json(root/"scores/complete.json", {"model": {"name": "fixture"}})
                 write_json(root/"bindings.json", {})
                 write_json(root/"config/scientific-spec.yaml",
                            {"profile": {"seu_forms": config["seu_forms"], "budget_utility_fits": {}}})

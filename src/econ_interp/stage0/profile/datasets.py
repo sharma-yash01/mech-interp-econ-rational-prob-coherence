@@ -42,6 +42,19 @@ def payload(rows, indices):
     raise ValueError("Budget/belief scorer received another task")
 
 
+def chooser(rows, menus):
+    """Repeat `payload` for many draws on one dataset, reusing its exact offered bundles."""
+    if rows[0]["formal"]["kind"] == "belief":
+        return lambda indices: payload(rows, indices)
+    fixed = payload(rows, [0]*len(rows))
+
+    def build(indices):
+        if len(indices) != len(rows):
+            raise ValueError("Profile dataset is incomplete or heterogeneous")
+        return {**fixed, "bundles": np.array([menu[int(i)] for menu, i in zip(menus, indices)], dtype=object)}
+    return build
+
+
 def profile_groups(rows, seu_forms):
     """Pool wordings after putting each list order on its stable option IDs."""
     from collections import defaultdict
@@ -141,7 +154,32 @@ def index_distribution(rows, scorer, metric, gates, *, seed, tie_policy):
             "row_ids": [r["id"] for r in rows], "tie_policy": tie_policy}
 
 
-def option_a_distribution(rows, scorer, metric, gates, *, seed, tie_policy):
+def attempt(measure, arguments, options):
+    """One advisory index in a worker; an unavailable index stays a recorded reason."""
+    try:
+        return {"value": measure(*arguments, **options)}
+    except (RuntimeError, ValueError, ArithmeticError) as exc:
+        return {"error": str(exc)}
+
+
+def shared_controls(directory, identity, compute):
+    """Random choosers never see a model, so models with one design and seed can share them."""
+    from econ_interp.shared.io import digest, read_json, write_json
+
+    if directory is None:
+        return compute()
+    path = directory/(digest(identity)+".json")
+    if path.exists():
+        saved = read_json(path)
+        if saved["identity"] != identity or digest(saved["values"]) != saved["values_sha256"]:
+            raise ValueError("Shared random controls failed verification")
+        return saved["values"]
+    values = compute()
+    write_json(path, {"identity": identity, "values": values, "values_sha256": digest(values)})
+    return values
+
+
+def option_a_distribution(rows, scorer, metric, gates, *, seed, tie_policy, control_cache=None):
     """Modal, sampled and random summaries with categorical solver evidence."""
     from econ_interp.stage0.profile.menu_feasibility import budget_menus
     from econ_interp.stage0.profile.power import verdict_rates
@@ -155,9 +193,10 @@ def option_a_distribution(rows, scorer, metric, gates, *, seed, tie_policy):
     kind = rows[0]["formal"]["kind"]
     offered = budget_menus(rows) if kind in {"afriat", "seu"} else [r["candidates"] for r in rows]
     rng = np.random.default_rng(seed)
+    build = chooser(rows, offered)
 
     def evaluate(indices, *, random=False):
-        data = payload(rows, indices)
+        data = build(indices)
         if metric == "continuous_garp":
             return scorer.evaluate("garp", data)
         if metric not in {"ccei", "mpi", "seu", "objective_eu"}:
@@ -171,28 +210,35 @@ def option_a_distribution(rows, scorer, metric, gates, *, seed, tie_policy):
     modal = evaluate(modal_ids)
     sampled = [evaluate([int(rng.choice(len(p), p=p)) for p in vectors])
                for _ in range(gates["profile"]["sampled_datasets"])]
-    random = [evaluate([int(rng.integers(len(p))) for p in vectors], random=True)
-              for _ in range(gates["profile"]["random_choosers"])]
+
+    def value(result):
+        if not isinstance(result, dict):
+            return float(result)
+        if "verdict" in result:
+            return result["verdict"]
+        key = ("unflagged_share" if metric.endswith("_dominance") else
+               "feasible" if metric == "objective_eu" else "value")
+        return float(result[key])
+
+    draws = gates["profile"]["random_choosers"]
+    identity = None if control_cache is None else {
+        "design": grouped_design_hashes({"dataset": rows})["dataset"], "metric": metric, "draws": draws,
+        "generator": rng.bit_generator.state, "scorer": scorer.identity}
+    random = shared_controls(control_cache, identity, lambda: [
+        value(evaluate([int(rng.integers(len(p))) for p in vectors], random=True)) for _ in range(draws)])
     evidence = {"metric": metric, "modal_diagnostics": modal, "tie_rate": float(np.mean(tied)),
                 "row_ids": [r["id"] for r in rows], "seed": seed, "tie_policy": tie_policy}
     if kind in {"afriat", "seu"}:
         evidence["price_response"] = price_response(rows, modal_ids)
     if isinstance(modal, dict) and "verdict" in modal:
         sample_verdicts = [r["verdict"] for r in sampled]
-        random_verdicts = [r["verdict"] for r in random]
+        random_verdicts = random
         return {**evidence, "modal": modal["verdict"], "sampled_verdicts": sample_verdicts,
                 "sampled_rates": verdict_rates(sample_verdicts), "random_verdicts": random_verdicts,
                 "random_rates": verdict_rates(random_verdicts),
                 "sampled_deletion_bounds": [r["deletions"]["bounds"] for r in sampled]}
 
-    def value(result):
-        if not isinstance(result, dict):
-            return float(result)
-        key = ("unflagged_share" if metric.endswith("_dominance") else
-               "feasible" if metric == "objective_eu" else "value")
-        return float(result[key])
-
-    samples, controls = list(map(value, sampled)), list(map(value, random))
+    samples, controls = list(map(value, sampled)), random
     return {**evidence, "modal": value(modal), "sampled_values": samples, "random_values": controls,
             "median": float(np.median(samples)), "p05_p95": np.quantile(samples, [.05, .95]).tolist(),
             "random_p95": float(np.quantile(controls, .95))}

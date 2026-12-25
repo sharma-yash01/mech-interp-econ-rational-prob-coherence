@@ -2,7 +2,7 @@
 # writes an exploratory bundle outside the checkout. Not a gate and not consumed by any stage.
 """Report which collections finished, verify them, and export a bundle to analyze elsewhere.
 
-    python scripts/exploratory_data_check.py [--sets pilot scaling profile] [--output DIR]
+    python scripts/exploratory_data_check.py [--sets pilot scaling profile label-swap] [--output DIR]
 
 Exit code 0: every requested collection is complete and verified. 1: at least one is not.
 """
@@ -24,10 +24,14 @@ sys.path.insert(0, str(ROOT/"src"))
 CORE = ["qwen2.5-1.5b-instruct", "qwen2.5-3b-instruct", "qwen2.5-7b-instruct",
         "qwen2.5-14b-instruct", "gemma-2-9b-it", "llama-3.1-8b-instruct"]
 SCALING = ["exploratory-qwen2.5-32b-instruct", "exploratory-qwen2.5-72b-instruct",
-           "exploratory-gemma-2-27b-it", "exploratory-llama-3.1-70b-instruct"]
+           "exploratory-gemma-2-27b-it", "exploratory-llama-3.1-70b-instruct",
+           "exploratory-qwen3-8b", "exploratory-qwen3-14b", "exploratory-qwen3-32b",
+           "exploratory-olmo-3-7b-instruct"]
 SETS = {"pilot": (CORE, "artifacts/full-sweep-grid-v2-parallel-*/{}/pilot-inference/independent"),
         "scaling": (SCALING, "artifacts/exploratory-expansion/{}/pilot-independent"),
-        "profile": (CORE, "artifacts/job1-profile/{}/independent")}
+        "profile": (CORE, "artifacts/job1-profile/{}/independent"),
+        "label-swap": (CORE+SCALING, "artifacts/label-swap/{}/pilot-independent")}
+STIMULI = {"label-swap": "artifacts/stimuli-label-swap"}
 
 
 def locate(root, name, model):
@@ -99,7 +103,7 @@ def check(task):
         completion = json.loads((directory/"complete.json").read_text())
         if completion["model"]["name"] != model:
             raise ValueError("Completed model does not match its directory")
-        rows = [compact(r) for r in join(root/"artifacts/stimuli", directory)]
+        rows = [compact(r) for r in join(root/STIMULI.get(name, "artifacts/stimuli"), directory)]
         by_group = defaultdict(list)
         for r in rows:
             by_group[r["family"], r["template"]].extend(r["valid_label_mass"])
@@ -135,6 +139,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--sets", nargs="+", choices=list(SETS), default=list(SETS))
+    parser.add_argument("--models", nargs="+", help="Only check these model IDs within the requested sets")
     parser.add_argument("--output", type=Path, help="Default: exploratory-data-check beside the checkout")
     parser.add_argument("--logs", type=Path, help="Default: job1-logs beside the checkout")
     parser.add_argument("--workers", type=int, default=4)
@@ -143,11 +148,15 @@ def main(argv=None):
     output = (args.output or root.parent/"exploratory-data-check").resolve()
     if output.is_relative_to(root):
         parser.error("Write the bundle outside the checkout")
+    tasks = [(root, name, model, output) for name in args.sets for model in SETS[name][0]
+             if args.models is None or model in args.models]
+    if not tasks or (args.models and set(args.models) - {task[2] for task in tasks}):
+        parser.error("Every requested model must belong to a requested set")
     output.mkdir(parents=True, exist_ok=True)
     for old in output.glob("exploratory-*.jsonl.gz"):
         old.unlink()
     with ProcessPoolExecutor(args.workers) as pool:
-        results = list(pool.map(check, [(root, s, m, output) for s in args.sets for m in SETS[s][0]]))
+        results = list(pool.map(check, tasks))
     log_dir = args.logs or root.parent/"job1-logs"
     logs = {p.name[:-4]: (Path(str(p)[:-4]+".exit").read_text().strip() if Path(str(p)[:-4]+".exit").exists()
                           else "no exit file") for p in sorted(log_dir.glob("*.pid"))}

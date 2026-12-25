@@ -1,0 +1,15 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/full-sweep-grid-v2-parallel-68eec3dc1cf6b04215d52ddc129dda03a3fa040a330841cac272709696d3e77f/gemma-2-9b-it/pilot-inference/independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/gemma-2-9b-it/pilot-independent
+split_manifest: null
+cluster_manifest: artifacts/job1/gemma-2-9b-it/pilot-clusters/clusters.json
+model: gemma-2-9b-it
+pilot_output: artifacts/job1/gemma-2-9b-it/pilot-fit
+pilot_swap_stimuli: artifacts/job1/gemma-2-9b-it/pilot-swap-stimuli
+pilot_swap_scores: artifacts/job1/gemma-2-9b-it/pilot-swap-scores
+study_pairs: artifacts/job1/gemma-2-9b-it/pairs/pairs.parquet
+certainty_summary: artifacts/job1/gemma-2-9b-it/certainty-measurements/summary.json
+output: artifacts/job1/gemma-2-9b-it/power-inputs

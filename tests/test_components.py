@@ -14,10 +14,13 @@ from test_local_collection import run_settings
 
 class Components(unittest.TestCase):
     def test_dense_architectures_capture_fidelity_and_head_decomposition(self):
-        from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Gemma2Config,Gemma2ForCausalLM
-        for arch,C,M in [('llama',LlamaConfig,LlamaForCausalLM),('qwen2',Qwen2Config,Qwen2ForCausalLM),('gemma2',Gemma2Config,Gemma2ForCausalLM)]:
+        from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Qwen3Config,Qwen3ForCausalLM,Gemma2Config,Gemma2ForCausalLM,Olmo3Config,Olmo3ForCausalLM
+        for arch,C,M in [('llama',LlamaConfig,LlamaForCausalLM),('qwen2',Qwen2Config,Qwen2ForCausalLM),('qwen3',Qwen3Config,Qwen3ForCausalLM),('gemma2',Gemma2Config,Gemma2ForCausalLM),('olmo3',Olmo3Config,Olmo3ForCausalLM)]:
             with self.subTest(arch=arch),tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()):
                 cfg=C(vocab_size=32,hidden_size=16,intermediate_size=24,num_hidden_layers=2,num_attention_heads=2,num_key_value_heads=1,head_dim=8)
+                if arch == 'olmo3':
+                    cfg.layer_types = ['sliding_attention', 'full_attention']
+                    cfg.sliding_window = 3
                 cfg._attn_implementation='eager'; model=M(cfg).eval().requires_grad_(False)
                 ids=torch.tensor([[1,2,3,4]])
                 with torch.inference_mode(): baseline=model(ids,use_cache=False).logits
@@ -42,6 +45,12 @@ class Components(unittest.TestCase):
                 self.assertEqual(list(query.shape),[1,2,4,8])
                 self.assertEqual(list(key.shape),[1,1,4,8])
                 raw_query=read_component(session.archive.root,record,'layer.0.q.pre_rope').reshape(1,4,2,8).transpose(1,2)
+                if arch=='qwen3':  # Qwen3 normalizes each query head before RoPE.
+                    with torch.inference_mode(): raw_query=model.model.layers[0].self_attn.q_norm(raw_query)
+                if arch == 'olmo3':  # OLMo normalizes the projected Q across heads before RoPE.
+                    flat = raw_query.transpose(1, 2).reshape(1, 4, 16)
+                    with torch.inference_mode(): flat = model.model.layers[0].self_attn.q_norm(flat)
+                    raw_query = flat.reshape(1, 4, 2, 8).transpose(1, 2)
                 torch.testing.assert_close(query.square().sum(-1),raw_query.square().sum(-1),atol=1e-6,rtol=1e-5)
                 pattern=read_component(session.archive.root,record,'layer.0.attention.pattern')
                 torch.testing.assert_close(pattern.sum(-1),torch.ones_like(pattern.sum(-1)))
@@ -55,15 +64,18 @@ class Components(unittest.TestCase):
                 self.assertTrue(all(not m._forward_hooks and not m._forward_pre_hooks for m in model.modules()))
 
     def test_exact_chunk_storage_matches_all_dense_family_tensors(self):
-        from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Gemma2Config,Gemma2ForCausalLM
+        from transformers import LlamaConfig,LlamaForCausalLM,Qwen2Config,Qwen2ForCausalLM,Qwen3Config,Qwen3ForCausalLM,Gemma2Config,Gemma2ForCausalLM,Olmo3Config,Olmo3ForCausalLM
         from test_storage import policy,MemoryS3
         from unittest.mock import patch
         from econ_interp.shared.storage import verify_object
-        for arch,C,M in [('llama',LlamaConfig,LlamaForCausalLM),('qwen2',Qwen2Config,Qwen2ForCausalLM),('gemma2',Gemma2Config,Gemma2ForCausalLM)]:
+        for arch,C,M in [('llama',LlamaConfig,LlamaForCausalLM),('qwen2',Qwen2Config,Qwen2ForCausalLM),('qwen3',Qwen3Config,Qwen3ForCausalLM),('gemma2',Gemma2Config,Gemma2ForCausalLM),('olmo3',Olmo3Config,Olmo3ForCausalLM)]:
             for dtype in ('float32','bfloat16'):
                 with self.subTest(arch=arch,dtype=dtype),tempfile.TemporaryDirectory() as d,redirect_stdout(StringIO()),patch('econ_interp.shared.storage.S3',MemoryS3):
                     MemoryS3.objects={}; MemoryS3.calls=[]; MemoryS3.fail=False
                     cfg=C(vocab_size=32,hidden_size=16,intermediate_size=24,num_hidden_layers=2,num_attention_heads=2,num_key_value_heads=1,head_dim=8)
+                    if arch == 'olmo3':
+                        cfg.layer_types = ['sliding_attention', 'full_attention']
+                        cfg.sliding_window = 3
                     cfg._attn_implementation='eager'; model=M(cfg).to(getattr(torch,dtype)).eval().requires_grad_(False)
                     config=SimpleNamespace(architecture=arch,n_layers=2,d_model=16,n_heads=2,head_dim=8,layer_module_path='model.layers',attn_module_path='self_attn',o_proj_path='self_attn.o_proj',revision='a'*40,tokenizer_revision='b'*40)
                     settings=run_settings(); settings['capture']='components'; settings['recording']['components']=['residual','qkv','heads','attention','mlp','normalization']; settings['recording']['storage_dtype']=dtype; settings['precision']=dtype

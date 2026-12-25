@@ -28,7 +28,8 @@ def emit(root, gate_id, model, decision_value, branch, evidence, threshold, *, s
     reports_dir = (context['directory'] if fixture else root)/"reports"
     evidence_path = reports_dir/(f"{model}." if model else "")/(gate_id+".evidence.json")
     write_json(evidence_path, evidence)
-    report = GateReport(gate_id=gate_id, step=step, model=model, analysis="primary",
+    analysis = "exploratory" if model and model.startswith("exploratory-") else "primary"
+    report = GateReport(gate_id=gate_id, step=step, model=model, analysis=analysis,
                         inputs_sha256=digest(evidence), statistic=statistic, ci95=ci,
                         threshold=threshold, permuted_p95=None, decision=decision_value,
                         branch_taken=branch, timestamp="fixture" if fixture else datetime.now(timezone.utc).isoformat(),
@@ -46,7 +47,7 @@ def emit(root, gate_id, model, decision_value, branch, evidence, threshold, *, s
     return report.model_dump()
 
 
-def stop(root, gate, reason):
+def stop(root, gate, reason, *, model=None):
     """Record a NO-GO without forging a human resolution."""
     from econ_interp.shared.reports.review import current_run, checkpoint, _publish
     from econ_interp.shared.io import canonical
@@ -55,9 +56,12 @@ def stop(root, gate, reason):
     record = {"gate_id": gate, "human_label": checkpoint(gate), "decision": "STOP", "reason": reason,
               "run_id": (context or {}).get('run_id'), "analytical_review": review,
               "signed_by": None, "signed_at": None}
+    if model:
+        record["model"] = model
+    name = "NOGO-"+gate+(f".{model}" if model else "")+".yaml"
     if context:
-        _publish(context['directory']/"decisions"/("NOGO-"+gate+".yaml"), canonical(record)+b'\n')
-    target = root/"decisions"/("NOGO-"+gate+".yaml")
+        _publish(context['directory']/"decisions"/name, canonical(record)+b'\n')
+    target = root/"decisions"/name
     # Never replace historical stop/resolution evidence with a later attempt.
     if not (context and context['fixture']) and not target.exists():
         _publish(target, canonical(record)+b'\n')
@@ -65,19 +69,23 @@ def stop(root, gate, reason):
 
 
 def observations(root, config):
-    from econ_interp.stage0.behavior.data import join, binary
+    from econ_interp.stage0.behavior.data import join, binary, require_crossed
+    from econ_interp.stage0.stimuli.label_swap import verify_supplement
     split = read_json(root/config["split_manifest"]) if config["split_manifest"] else None
     clusters = read_json(root/config["cluster_manifest"])
-    for directory in config["scores"]:
-        if read_json(root/directory/"complete.json")["model"]["name"] != config["model"]:
-            raise Blocked("Configured analysis model does not match collection provenance")
-    joined = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory, split)]
+    verify_supplement(root/config["stimuli"], root/config["swapped_stimuli"])
+    halves = [(config["stimuli"], d) for d in config["scores"]] + [(config["swapped_stimuli"], d) for d in config["swapped_scores"]]
+    configurations = [read_json(root/directory/"complete.json")["model"] for _, directory in halves]
+    if any(model["name"] != config["model"] for model in configurations):
+        raise Blocked("Configured analysis model does not match collection provenance")
+    if len({(model.get("revision"), model.get("tokenizer_revision")) for model in configurations}) != 1:
+        raise Blocked("Crossed behavior requires matching model and tokenizer revisions")
+    joined = [r for stimuli, directory in halves for r in join(root/stimuli, root/directory, split)]
     if len({r["id"] for r in joined}) != len(joined):
         raise ValueError("Score directories overlap")
     if len({r["model_revision"] for r in joined}) != 1:
         raise Blocked("Cannot pool behavioral models")
-    rows = binary(joined, clusters, {})
-    return rows
+    return require_crossed(binary(joined, clusters, {}))
 
 
 def valid_mass(root, config, gates):
@@ -106,6 +114,11 @@ def valid_mass(root, config, gates):
     lowest = min(summary.values())
     status = "PASS" if lowest >= gates["behavior"]["valid_label_mass_min"] else "FAIL"
     result = {"decision": status, "per_template": summary, "aggregation": config["aggregation"], "input_sha256": digest(rows)}
+    if read_json(root/config["stimuli"]/"design_manifest.json").get("label_assignment"):
+        # The recorded gate stays with the original prompts; report this half beside it.
+        result["gate_report"] = "not_written_label_swapped_supplement"
+        write_json(root/config["output"], result)
+        return result
     write_json(root/config["output"], result)
     emit(root, "C2.valid_mass", config["model"], status, "eligible" if status == "PASS" else "exclude_model",
          result, {"minimum": gates["behavior"]["valid_label_mass_min"]}, step=2, statistic=lowest)
@@ -126,7 +139,7 @@ def pilot_fit(root, config, gates):
     from econ_interp.stage0.behavior.fit import fit, folds, cross_validate, joint_bootstrap
     from econ_interp.shared.io import RecordStore, source_hash
     from econ_interp.stage0.behavior.select import paired_advantage
-    exact(config, "stimuli scores split_manifest cluster_manifest specs output model fold_seed bootstrap_seed comparison_seed")
+    exact({key: value for key, value in config.items() if key != "bootstrap_workers"}, "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest specs output model fold_seed bootstrap_seed comparison_seed")
     rows = observations(root, config)
     if any(r["split"] != "pilot" for r in rows):
         raise ValueError("Pilot fit command cannot consume train/validation outcomes")
@@ -174,7 +187,8 @@ def pilot_fit(root, config, gates):
     advantage = paired_advantage(primary_rows, predictions("rdu"), predictions("crra"), gates, config["comparison_seed"])
     selected = best["rdu"] if advantage["ci"][0] > 0 else best["crra"]
     draws = joint_bootstrap(rows, fitted[selected]["spec"], gates, seed=config["bootstrap_seed"],
-                           store=RecordStore(output/"bootstrap_records", {**identity, "selected": selected}))
+                           store=RecordStore(output/"bootstrap_records", {**identity, "selected": selected}),
+                           workers=config.get("bootstrap_workers", 1))
     write_parquet(output/"fits.parquet", list(fitted.values()))
     write_parquet(output/"bootstrap_draws.parquet", draws)
     tail = (1-gates["behavior"]["utility_gate"]["logloss_paired_ci_level"])/2
@@ -183,6 +197,7 @@ def pilot_fit(root, config, gates):
                  "input_sha256": digest(rows), "specs_sha256": file_hash(root/config["specs"]),
                  "comparison": advantage, "mixture_status": "PENDING_SEPARATE_MIXTURE_CHECK"}
     write_json(output/"selection.json", selection)
+    write_json(output/"selected.fit.json", fitted[selected])
     emit(root, "C2.family", config["model"], "PASS", fitted[selected]["spec"]["family"], selection,
          gates["behavior"]["family_selection"], step=2, statistic=advantage["mean"], ci=advantage["ci"])
     return {"status": "PILOT_FIT_COMPLETE", "selected_id": selected, "mixture_check": "pending"}
@@ -190,7 +205,7 @@ def pilot_fit(root, config, gates):
 
 def train_fit(root, config, gates):
     from econ_interp.stage0.behavior.fit import fit
-    exact(config, "stimuli scores split_manifest cluster_manifest pilot_output output model")
+    exact(config, "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest pilot_output output model")
     rows = [r for r in observations(root, config) if r["split"] in {"pilot", "train"}]
     if {r["split"] for r in rows} != {"pilot", "train"}:
         raise ValueError("Training fits require pilot plus train behavior, never validation/test")
@@ -201,6 +216,7 @@ def train_fit(root, config, gates):
     refits = [fit(rows, fits[name]["spec"], gates, allowed_splits={"pilot", "train"}) for name in sorted(selected_ids)]
     write_parquet(root/config["output"]/"fits.parquet", refits)
     write_json(root/config["output"]/"selection.json", selection)
+    write_json(root/config["output"]/"selected.fit.json", next(r for r in refits if r["id"] == selection["selected_id"]))
     return {"status": "TRAIN_FIT_COMPLETE", "fitted_models": len(refits)}
 
 
@@ -210,7 +226,7 @@ def evaluate(root, config, gates):
     from econ_interp.stage0.behavior.select import utility_gate, calibration, hit_rate
     from econ_interp.stage0.behavior.fit import loss_vector
     exact({k: v for k, v in config.items() if k != "certainty_report"},
-          "stimuli scores split_manifest cluster_manifest trained_output output model dissociation_rows certainty_pairs certainty_seed seed calibration_bins hit_tie_policy")
+          "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest trained_output output model dissociation_rows certainty_pairs certainty_seed seed calibration_bins hit_tie_policy")
     rows = [r for r in observations(root, config) if r["split"] == "validation"]
     if not rows:
         raise ValueError("Held-out utility evaluation requires validation outcomes")
@@ -283,10 +299,13 @@ def profiles(root, config, gates):
     from econ_interp.shared.response_protocol import GRID_PROTOCOL
     from econ_interp.stage0.profile.datasets import profile_groups
     from econ_interp.stage0.profile.power import family_admission
-    from econ_interp.stage0.profile.synthetic import generate, option_a_evidence
+    from econ_interp.stage0.profile.synthetic import generate, option_a_evidence, parallel, reuse_evidence
+    from econ_interp.stage0.profile.datasets import attempt
 
-    exact({k: v for k, v in config.items() if k != "power_results"},
+    exact({k: v for k, v in config.items() if k not in {"power_results", "workers", "control_cache"}},
           "stimuli scores bindings equality_tolerance output model seed tie_policy seu_forms coherence_dataset")
+    if any(read_json(root/path/"complete.json")["model"]["name"] != config["model"] for path in config["scores"]):
+        raise Blocked("Profile scores do not belong to the configured model")
     rows = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory)]
     instruments = [r for r in rows if r["formal"]["kind"] in {"afriat", "seu", "belief"}]
     if not instruments:
@@ -297,12 +316,16 @@ def profiles(root, config, gates):
     if len(protocol) != 1:
         raise Blocked("Do not mix response protocols in a profile")
     split_power = protocol == {GRID_PROTOCOL}
+    workers = config.get("workers", 1)
     if split_power and config["seu_forms"] != policy["profile"]["seu_forms"]:
         raise Blocked("SEU forms changed from the configured synthetic policy")
     binding = {"design_sha256": file_hash(root/config["stimuli"]/"design_manifest.json"),
                "scorer_sha256": verify(root)["sha256"]}
     if split_power:
-        power_input = option_a_evidence(instruments, policy, gates, scorer, fixture=False, **binding)
+        if config.get("power_results"):
+            power_input = reuse_evidence(read_json(root/config["power_results"]), instruments, policy, gates, **binding)
+        else:
+            power_input = option_a_evidence(instruments, policy, gates, scorer, fixture=False, workers=workers, **binding)
         grouped = profile_groups(rows, config["seu_forms"])
     else:
         power_input = generate(instruments, policy, gates, scorer, **binding)
@@ -365,6 +388,8 @@ def profiles(root, config, gates):
                         "status": "INCOMPLETE", "reason": str(reason)})
 
     results = [coherent]
+    options = {"control_cache": root/config["control_cache"]} if split_power and config.get("control_cache") else {}
+    planned = []
     for group, items in sorted(groups.items()):
         kind, dataset, form = group
         if not admission[kind]:
@@ -379,15 +404,16 @@ def profiles(root, config, gates):
             metrics += ["dutch_book_interval"]
         for metric in metrics:
             identifier = ":".join([kind, dataset, form, metric])
-            if identifier == primary_id:
-                continue
-            seed = int(digest([config["seed"], identifier])[:16], 16)
-            try:
-                value = measure(items, scorer, metric, gates, seed=seed, tie_policy=config["tie_policy"])
-            except (RuntimeError, ValueError, ArithmeticError) as exc:
-                advisory_error(identifier, exc)
-                continue
-            results.append({"id": identifier, "analysis": "exploratory" if kind == "belief" or metric == "mpi" else "primary", **value})
+            if identifier != primary_id:
+                seed = int(digest([config["seed"], identifier])[:16], 16)
+                planned.append((identifier, "exploratory" if kind == "belief" or metric == "mpi" else "primary",
+                                (items, scorer, metric, gates), {"seed": seed, "tie_policy": config["tie_policy"], **options}))
+    measured = parallel(attempt, [(measure, arguments, keywords) for _, _, arguments, keywords in planned], workers)
+    for (identifier, analysis, _, _), outcome in zip(planned, measured):
+        if "error" in outcome:
+            advisory_error(identifier, outcome["error"])
+        else:
+            results.append({"id": identifier, "analysis": analysis, **outcome["value"]})
     if split_power:
         arm_p = {r["id"].replace(":P:", ":N:"): r for r in results if r.get("metric") == "ccei" and ":P:" in r["id"]}
         arithmetic = [{"id": r["id"], "arm_N": r["modal"], "arm_P": arm_p[r["id"]]["modal"],
@@ -400,17 +426,17 @@ def profiles(root, config, gates):
         for (kind, dataset, role, arm, form), items in grouped.items():
             if kind in {"afriat", "seu"} and admission[kind]:
                 by_instrument[(kind, role, arm, form)].extend(items)
-        for instrument, items in sorted(by_instrument.items()):
+        instruments = sorted(by_instrument.items())
+        fitted = parallel(attempt, [(fit_budget_utilities, (items, policy["profile"]["budget_utility_fits"]),
+                                     {"seed": int(digest([config["seed"], instrument])[:16], 16),
+                                      "stated": instrument[-1] != "omitted"}) for instrument, items in instruments], workers)
+        for (instrument, _), outcome in zip(instruments, fitted):
             identifier = "budget-fit-" + digest(instrument)
-            try:
-                fits = fit_budget_utilities(items, policy["profile"]["budget_utility_fits"],
-                                            seed=int(digest([config["seed"], instrument])[:16], 16),
-                                            stated=instrument[-1] != "omitted")
-            except (RuntimeError, ValueError, ArithmeticError) as exc:
-                advisory_error(identifier, exc)
-                continue
-            results.append({"id": "exploratory-" + identifier,
-                            "analysis": "exploratory", "instrument": list(instrument), "fits": fits})
+            if "error" in outcome:
+                advisory_error(identifier, outcome["error"])
+            else:
+                results.append({"id": "exploratory-" + identifier, "analysis": "exploratory",
+                                "instrument": list(instrument), "fits": outcome["value"]})
     ce_reports = []
     if split_power:
         from econ_interp.stage0.profile.ce import compare as compare_ce, summary as ce_summary
@@ -461,7 +487,7 @@ def mixture(root, config, gates):
     from econ_interp.stage0.behavior.noise import probability
     from econ_interp.stage0.behavior.select import paired_advantage
     feature_mode = 'feature_spec' in config
-    fields = "stimuli scores split_manifest cluster_manifest evaluation_scores utility_fit output model seed "
+    fields = "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest evaluation_scores swapped_evaluation_scores utility_fit output model seed "
     exact(config, fields + ("feature_spec" if feature_mode else "max_iterations tolerance initial_score_sd optimizer_options"))
     if feature_mode:
         from econ_interp.stage0.behavior.feature_mixture import fit, predict, dominant_scope
@@ -470,7 +496,7 @@ def mixture(root, config, gates):
     pilot = [r for r in observations(root, config) if r["family"] == "gain"]
     if any(r["split"] != "pilot" for r in pilot):
         raise Blocked("Mixture item scores are fit on pilot data only")
-    eval_config = {**config, "scores": config["evaluation_scores"]}
+    eval_config = {**config, "scores": config["evaluation_scores"], "swapped_scores": config["swapped_evaluation_scores"]}
     validation = primary([r for r in observations(root, eval_config) if r["split"] == "validation"], gates)
     if any(r["split"] != "validation" for r in validation):
         raise Blocked("Held-out mixture comparison requires validation observations")
@@ -533,7 +559,37 @@ def mixture(root, config, gates):
     return result
 
 
+def repair_status(root, config, gate, evidence):
+    """Bind a signed prescribed repair to the failed measurement and its distinct retest."""
+    filename = config.get("repair_record")
+    if filename is None:
+        return False
+    from econ_interp.stage0.freeze import safe_path
+    record = yaml.safe_load(safe_path(root, filename).read_bytes())
+    allowed = {"C3": {"more_pilot", "redesign_pairs"}, "C7": {"more_independent_test_problems", "redesign_pairs"}}
+    if (record.get("gate_id") != gate or record.get("model") != config["model"] or
+            record.get("decision") != "RESUME" or not record.get("signed_by") or not record.get("signed_at") or
+            record.get("repair") not in allowed[gate]):
+        raise Blocked("Missing signed model-specific prescribed repair")
+    prior = safe_path(root, record["previous_gate_report"])
+    if file_hash(prior) != record["previous_gate_report_sha256"]:
+        raise Blocked("Prior failed gate report differs from the repair's binding")
+    previous = GateReport.model_validate(read_json(prior))
+    if ((previous.model, previous.gate_id, previous.decision) != (config["model"], gate, "FAIL") or
+            previous.inputs_sha256 == digest(evidence)):
+        raise Blocked("The repair must bind a distinct retest of a prior failure on this model")
+    evidence["repair_record_sha256"] = file_hash(safe_path(root, filename))
+    evidence["previous_gate_report_sha256"] = file_hash(prior)
+    return True
+
+
 def pairs(root, config, gates, action):
+    if action in {"inputs", "evaluation-inputs", "power-inputs", "certainty-design", "swap-design"}:
+        from econ_interp.stage0.stimuli import pair_inputs
+        operation = {"inputs": pair_inputs.build, "evaluation-inputs": pair_inputs.evaluate_inputs,
+                     "power-inputs": pair_inputs.build_power_inputs, "certainty-design": pair_inputs.certainty_design,
+                     "swap-design": pair_inputs.swap_design}[action]
+        return operation(root, config, gates)
     from econ_interp.stage0.stimuli.splits import make_manifest, components
     from econ_interp.stage0.stimuli.pairs import select, uncertainty_filter, certainty_pairs
     if action == "split":
@@ -561,55 +617,83 @@ def pairs(root, config, gates, action):
              result, gates["stimuli"]["confounds"], step=1)
         if result["decision"] != "PASS": stop(root, "C3.confounds", "Confound acceptance failed; redesign the declared pool")
         return result
-    exact(config, "recipients donors pilot_fit bootstrap_draws output model cells seed iso_tolerance" +
-          (" iso_metric" if 'iso_metric' in config else ""))
+    from econ_interp.stage0.stimuli.pairs import DAS_POOL, other_presentations
+    optional = {"repair_record", "iso_metric", "constructed_donors"}
+    exact({k: v for k, v in config.items() if k not in optional},
+          "recipients donors pilot_fit bootstrap_draws output model cells seed iso_tolerance")
     iso_metric = config.get('iso_metric', 'raw')
     if iso_metric == 'union_outcome_utility_range' and config['iso_tolerance'] != gates['cell2_filter']['iso_utility_range_tolerance']:
         raise Blocked('Normalized pair tolerance must match gates.yaml')
     if gates["cell2_filter"].get("pair_tail_limit") is None:
         raise Blocked("G10: resolve cell2_filter.pair_tail_limit in gates.yaml before constructing pairs")
+    constructed = read_json(root/config["constructed_donors"]) if "constructed_donors" in config else None
     fitted = read_json(root/config["pilot_fit"])
     recipients, donors = read_json(root/config["recipients"]), read_json(root/config["donors"])
     draws = list(read_parquet(root/config["bootstrap_draws"]))
-    result = []
+    condition = gates["primary_analysis"]
+    primary_key = (condition["template"], condition["frame"], 1 if condition["position"] == "first_listed" else -1)
+    result, repeated, supply = [], [], {}
     for request in config["cells"]:
         exact(request, "cell split count")
-        if request["split"] == "test" and request["count"] != gates["stimuli"]["pairs_per_cell_test"]:
+        cell, split = request["cell"], request["split"]
+        if split == "test" and request["count"] != gates["stimuli"]["pairs_per_cell_test"]:
             raise ValueError("Prescribed test cell count cannot be reduced silently")
-        selection = select([r for r in recipients if r["split"] == request["split"]],
-                           [r for r in donors if r["split"] == request["split"]], fitted, gates,
-                           cell=request["cell"], count=request["count"], seed=config["seed"], iso_tolerance=config["iso_tolerance"], iso_metric=iso_metric)
-        name = f"cell{request['cell']}-{request['split']}"
+        if cell == DAS_POOL and split != "train":
+            raise Blocked("The DAS training pool uses train problems only")
+        # Cells are selected in the primary condition, then repeated elsewhere. The DAS pool keeps DEF-13's pooled templates.
+        pool = [r for r in recipients if r["split"] == split and
+                (cell == DAS_POOL or (r["template"], r["frame"], r["a_first_sign"]) == primary_key)]
+        selection = select(pool, [r for r in donors if r["split"] == split], fitted, gates, cell=cell, count=request["count"],
+                           seed=config["seed"], iso_tolerance=config["iso_tolerance"], iso_metric=iso_metric,
+                           constructed=None if cell == DAS_POOL else constructed)
+        name = f"cell{cell}-{split}"
         write_json(root/config["output"]/(name+".construction.json"), selection)
-        if selection["status"] != "CONSTRUCTED":
-            raise Blocked(f"Insufficient declared donor pool for {name}; rejections saved")
+        supply[name] = {k: selection[k] for k in ("status", "available", "available_recipient_problems")}
         result.extend(selection["pairs"])
+        if cell != DAS_POOL:
+            repeated.extend(other_presentations(selection["pairs"], [r for r in donors if r["split"] == split], fitted, gates))
+    write_json(root/config["output"]/"supply.json", supply)
+    short = sorted(name for name, value in supply.items() if value["status"] != "CONSTRUCTED")
+    if short:
+        raise Blocked(f"Insufficient declared donor pool for {', '.join(short)}; counts saved in supply.json")
     cell2 = [p for p in result if p["cell"] == 2]
     if not cell2:
         raise Blocked("C3 requires constructed Cell 2 pairs")
     criterion = gates["cell2_filter"].get("pair_tail_limit")
     acceptance = uncertainty_filter(cell2, fitted, draws, gates, pair_tail_limit=criterion)
-    emit(root, "C3", config["model"], acceptance["decision"], "accept" if acceptance["decision"] == "PASS" else "more_pilot_or_redesign",
+    repaired = repair_status(root, config, "C3", acceptance)
+    branch = "accept" if acceptance["decision"] == "PASS" else "repairs_exhausted" if repaired else "more_pilot_or_redesign"
+    emit(root, "C3", config["model"], acceptance["decision"], branch,
          acceptance, gates["cell2_filter"], step=1, statistic=acceptance["p95_absolute_aggregate_shift"])
-    if acceptance["decision"] != "PASS": stop(root, "C3", "Cell 2 uncertainty/cancellation filter failed")
-    edges = [(p["recipient"]["problem_id"], p["donor_problem_id"]) for p in result]
+    if acceptance["decision"] != "PASS" and not repaired:
+        stop(root, "C3", "Cell 2 uncertainty/cancellation filter failed", model=config["model"])
+    # DAS training pairs never enter an interval, so they do not tie problems into one resampling cluster.
+    links = [(p["recipient"]["split"], p["recipient"]["problem_id"], p["donor_problem_id"]) for p in result if p["cell"] != DAS_POOL]
     all_problems = {r["problem_id"] for r in recipients} | {d["problem_id"] for d in donors}
-    cluster_map = components(sorted(all_problems), edges)
+    cluster_map = components(sorted(all_problems), [edge[1:] for edge in links])
     write_json(root/config["output"]/"clusters.json", cluster_map)
-    write_parquet(root/config["output"]/"pairs.parquet", result)
-    return {"status": "PAIRS_VALIDATED", "pairs": len(result), "C3": acceptance}
+    write_json(root/config["output"]/"dependency-links.json",
+               sorted({edge[1:] for edge in links if edge[0] != "test" and edge[1] != edge[2]}))
+    write_parquet(root/config["output"]/"pairs.parquet",
+                  [{**p, "cluster_id": cluster_map[p["recipient"]["problem_id"]]} for p in result+repeated])
+    return {"status": "PAIRS_VALIDATED" if acceptance["decision"] == "PASS" else "CAUSAL_INELIGIBLE",
+            "pairs": len(result), "secondary_pairs": len(repeated), "C3": acceptance}
 
 
 def power(root, config, gates):
     from econ_interp.stage0.power import simulate
-    exact(config, "pilot_pairs uncertainty_shifts cluster_layout simulation_method output model seed simulations bootstrap_repetitions")
+    exact({k: v for k, v in config.items() if k != "repair_record"},
+          "pilot_pairs uncertainty_shifts cluster_layout simulation_method output model seed simulations bootstrap_repetitions")
     result = simulate(read_json(root/config["pilot_pairs"]), read_json(root/config["uncertainty_shifts"]), gates,
                       seed=config["seed"], simulations=config["simulations"], bootstrap_repetitions=config["bootstrap_repetitions"],
                       cluster_layout=read_json(root/config["cluster_layout"]), method=config["simulation_method"])
+    repaired = repair_status(root, config, "C7", result)
     write_json(root/config["output"], result)
-    emit(root, "C7", config["model"], result["decision"], "freeze_candidate" if result["decision"] == "PASS" else "redesign_before_freeze",
+    branch = "freeze_candidate" if result["decision"] == "PASS" else "repairs_exhausted" if repaired else "redesign_before_freeze"
+    emit(root, "C7", config["model"], result["decision"], branch,
          result, gates["power"], step=3, statistic=result["results"][0]["power"])
-    if result["decision"] != "PASS": stop(root, "C7", "Power gate failed; do not widen equivalence bounds")
+    if result["decision"] != "PASS" and not repaired:
+        stop(root, "C7", "Power gate failed; do not widen equivalence bounds", model=config["model"])
     return result
 
 
@@ -617,8 +701,8 @@ def main(step):
     parser = argparse.ArgumentParser(description="Explicit Stage 0 analysis/assembly; no automatic next stage")
     parser.add_argument("--root", type=Path, default=package_root())
     actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture", "build-cluster-manifest"],
-               "profile": ["evaluate", "vendor", "synthetic"], "pairs": ["split", "build", "certainty-build", "confounds"],
-               "benchmark": ["run", "smoke", "budget"], "freeze": ["power", "prepare", "finalize"],
+               "profile": ["evaluate", "vendor", "synthetic"], "pairs": ["split", "inputs", "build", "certainty-build", "confounds", "evaluation-inputs", "power-inputs", "certainty-design", "swap-design"],
+               "benchmark": ["run", "smoke", "budget"], "freeze": ["power", "prepare", "finalize", "expansion-freeze"],
                "environment": ["lock"]}
     parser.add_argument("--action", choices=actions[step], required=True)
     parser.add_argument("--config", type=Path)
@@ -674,9 +758,22 @@ def main(step):
             else: result = profiles(root, config, gates)
         elif step == "freeze":
             from econ_interp.stage0.freeze import prepare, finalize
-            if args.action == "power": result = power(root, config, gates)
-            elif args.action == "prepare": result = prepare(root, config)
-            else: result = finalize(root)
+            if args.action == "power":
+                result = power(root, config, gates)
+            elif args.action == "expansion-freeze":
+                from econ_interp.stage0.expansion_freeze import freeze
+                result = freeze(root, config)
+            elif args.action == "prepare":
+                if config.get("schema_version") == 2:
+                    from econ_interp.stage0.cohort_freeze import prepare_cli
+                    result = prepare_cli(root, config)
+                else:
+                    result = prepare(root, config)
+            elif read_json(root/"prereg/frozen_candidate.json").get("schema_version") == 2:
+                from econ_interp.stage0.cohort_freeze import finalize as finalize_cohort
+                result = finalize_cohort(root, run_directory=destination, run_id=args.run_id)
+            else:
+                result = finalize(root)
         elif step == "environment":
             from econ_interp.shared.environment import lock
             result = lock(root,platform_name=args.platform,output=args.output,requirements_path=args.requirements)

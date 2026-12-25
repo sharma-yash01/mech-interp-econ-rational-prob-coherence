@@ -76,8 +76,8 @@ class ScientificSpecification(unittest.TestCase):
                 {k: bounds[side] for k, bounds in spec['bounds'].items()} for side in (0, 1)]
             a = Lottery.two('1/5', 250, -50 if spec['family']=='cpt' else 0).as_dict()
             b = Lottery.sure(40).as_dict()
-            row = {'a': a, 'b': b, 'a_first_sign': 1}
-            swapped = {'a': b, 'b': a, 'a_first_sign': -1}
+            row = {'a': a, 'b': b, 'a_first_sign': 1, 'a_label_sign': 1}
+            swapped = {'a': b, 'b': a, 'a_first_sign': -1, 'a_label_sign': -1}
             for params in starts:
                 p = probability(row, spec, params, self.gates)
                 q = probability(swapped, spec, params, self.gates)

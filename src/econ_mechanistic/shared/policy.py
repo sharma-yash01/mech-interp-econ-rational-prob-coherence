@@ -141,16 +141,13 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
             items = {r.gate_id: r for r in reports if r.model == m}
             if not REQUIRED['HUMAN-2'] <= items.keys():
                 raise Blocked('Every roster model requires a complete eligibility record')
-            if items['C2.valid_mass'].decision == 'PASS' and items['C2.coherence'].decision == 'PASS':
-                if 'C3.confounds' not in items or items['C3.confounds'].decision != 'PASS':
-                    raise Blocked('Missing passing per-model confound evidence')
         losses_path = record.get('validation_losses')
         if losses_path not in values:
             raise Blocked('Replication losses must be bound inputs')
         expected = cohort([r.model_dump() for r in reports if r.model is not None], policy, values[losses_path])
         for m, entry in expected['models'].items():
             if entry['status'] == 'ELIGIBLE' and not any(r.model == m and r.gate_id == 'C3.confounds' and r.decision == 'PASS' for r in reports):
-                raise Blocked('Every eligible model, including descriptive fallback, requires confound acceptance')
+                raise Blocked('Every eligible model requires confound acceptance')
         frozen_selections = (freeze_manifest or read_json(root/'prereg/frozen.json'))['selections']
         if frozen_selections.get('eligibility') != expected:
             raise Blocked('Cohort freeze differs from evaluated eligibility')

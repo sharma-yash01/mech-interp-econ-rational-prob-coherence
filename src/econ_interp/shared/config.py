@@ -179,8 +179,10 @@ class ModelConfig(Strict):
     hf_id: str
     revision: str = Field(pattern=r"^[a-f0-9]{40}$")
     tokenizer_revision: str = Field(pattern=r"^[a-f0-9]{40}$")
-    architecture: Literal["qwen2", "llama", "gemma2"]
+    architecture: Literal["qwen2", "qwen3", "llama", "gemma2", "olmo3"]
     chat_template: Literal["instruct", "base"]
+    # Only False is allowed: the study reads direct answers. Omitted for templates without the switch.
+    enable_thinking: Literal[False] | None = None
     leading_space: bool
     label_sets: dict[str, list[str]]
     verified_label_ids: dict[str, list[int]]
@@ -192,6 +194,20 @@ class ModelConfig(Strict):
     attn_module_path: str
     o_proj_path: str
     cache_layers: list[int]
+
+    @model_serializer(mode="wrap")
+    def preserve_identity(self, handler):
+        value = handler(self)
+        # Existing model identities predate this field; keep them byte-identical.
+        if value["enable_thinking"] is None:
+            value.pop("enable_thinking")
+        return value
+
+    @model_validator(mode="after")
+    def thinking_is_explicit(self):
+        if self.architecture == "qwen3" and self.chat_template == "instruct" and self.enable_thinking is not False:
+            raise ValueError("Qwen3 instruct configs must set enable_thinking: false")
+        return self
 
 
 from econ_interp.shared.storage import StoragePolicy

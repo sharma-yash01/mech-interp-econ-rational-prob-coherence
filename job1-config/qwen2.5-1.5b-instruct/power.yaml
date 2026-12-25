@@ -1,0 +1,9 @@
+pilot_pairs: artifacts/job1/qwen2.5-1.5b-instruct/power-inputs/pilot-pairs.json
+uncertainty_shifts: artifacts/job1/qwen2.5-1.5b-instruct/power-inputs/uncertainty-shifts.json
+cluster_layout: artifacts/job1/qwen2.5-1.5b-instruct/power-inputs/cluster-layout.json
+simulation_method: empirical_cluster_resampling_with_joint_parameter_deviations
+model: qwen2.5-1.5b-instruct
+seed: 2026120906
+simulations: 2000
+bootstrap_repetitions: 10000
+output: artifacts/job1/qwen2.5-1.5b-instruct/power/power.json

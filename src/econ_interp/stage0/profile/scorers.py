@@ -8,11 +8,13 @@ by goods/states, except Dutch-book incidence which is explicitly events by atoms
 """
 import itertools
 from fractions import Fraction
+from math import lcm
 import numpy as np
 from scipy.optimize import linprog
-from scipy.sparse import lil_matrix
+from scipy.sparse import csr_matrix, lil_matrix
+from scipy.sparse.csgraph import connected_components
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 # Numerical apparatus precision, not a scientific acceptance gate.
 SOLVER_TOL = 1e-9
 
@@ -46,19 +48,51 @@ def garp(bundles, prices, efficiency=1.0, *, choice_set=None, chosen_indices=Non
         raise ValueError("Efficiency must lie in [0,1]")
     # Preserve exact rational rounded budgets from the dataset adapter. Decimal
     # floats supplied by external callers are interpreted via their decimal text.
+    return _garp_cost(_exact_cost(bundles, prices), Fraction(str(efficiency)))
+
+
+def _exact_cost(bundles, prices):
+    """Integer cost of every bundle at every price vector.
+
+    Rescaling one price vector rescales its own budget too, so clearing
+    denominators row by row leaves every revealed-preference comparison unchanged.
+    """
     rational=lambda value: value if isinstance(value,Fraction) else Fraction(str(value))
+    def integers(row, scale=None):
+        row=[rational(v) for v in row]
+        scale=scale or lcm(*(v.denominator for v in row))
+        return [v.numerator*(scale//v.denominator) for v in row]
     xx=[[rational(v) for v in row] for row in bundles]
-    pp=[[rational(v) for v in row] for row in prices]
-    cost=np.array([[sum(a*b for a,b in zip(price,bundle)) for bundle in xx] for price in pp],dtype=object)
-    return _garp_cost(cost,Fraction(str(efficiency)))
+    common=lcm(*(v.denominator for row in xx for v in row))
+    xx=[integers(row,common) for row in xx]
+    pp=[integers(row) for row in prices]
+    # Efficiency comparisons multiply by at most one, so only the costs must fit.
+    largest=max(map(max,pp))*max(map(max,xx))*len(xx[0])
+    kind=np.int64 if largest < 2**62 else object
+    return np.array(pp,dtype=kind)@np.array(xx,dtype=kind).T
+
+
+def _relations(cost,efficiency):
+    own=np.diag(cost)
+    if isinstance(efficiency,Fraction):
+        if efficiency==1:
+            budget=own
+        else:
+            cost=cost.astype(object)*efficiency.denominator
+            budget=own.astype(object)*efficiency.numerator
+    else:
+        budget=efficiency*own
+    return (np.asarray(cost<=budget[:,None],dtype=bool), np.asarray(cost<budget[:,None],dtype=bool))
+
+
+def _acyclic(weak,strict):
+    """GARP: no strict comparison lies on a weak cycle, i.e. inside a strongly connected component."""
+    _,component=connected_components(csr_matrix(weak),directed=True,connection="strong")
+    return not np.any(strict & (component[:,None]==component[None,:]))
 
 
 def _garp_cost(cost,efficiency):
-    budget=efficiency*np.diag(cost)
-    reach=np.asarray(cost<=budget[:,None],dtype=bool)
-    for k in range(len(cost)):
-        reach |= reach[:,[k]] & reach[[k],:]
-    return bool(not np.any(reach & np.asarray(cost<budget[:,None],dtype=bool).T))
+    return _acyclic(*_relations(cost,efficiency))
 
 
 def ccei(bundles, prices):
@@ -68,9 +102,18 @@ def ccei(bundles, prices):
         return {"value": 1.0, "exact_garp": True, "lower": 1.0, "upper": 1.0}
     cost=p@x.T
     lo, hi = 0.0, 1.0
+    known = []
     for _ in range(48):
         mid = (lo+hi)/2
-        if _garp_cost(cost, mid): lo = mid
+        weak, strict = _relations(cost, mid)
+        # Both relations only grow with efficiency, so equal sizes mean equal
+        # relations and the earlier verdict still applies.
+        size = int(weak.sum()), int(strict.sum())
+        verdict = next((v for s, v in known if s == size), None)
+        if verdict is None:
+            verdict = _acyclic(weak, strict)
+            known.append((size, verdict))
+        if verdict: lo = mid
         else: hi = mid
     return {"value": hi, "exact_garp": False, "lower": lo, "upper": hi,
             "definition": "supremum efficiency; exact GARP reported separately"}

@@ -1,0 +1,4 @@
+model: qwen2.5-3b-instruct
+pairs: artifacts/job1/qwen2.5-3b-instruct/certainty-measurements/pairs.json
+seed: 2026120904
+output: artifacts/job1/qwen2.5-3b-instruct/certainty-measurements/summary.json

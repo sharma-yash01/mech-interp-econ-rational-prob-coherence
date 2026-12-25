@@ -18,7 +18,7 @@ import importlib
 import threading
 
 _ATTENTION_CAPTURE_LOCK = threading.Lock()
-from econ_interp.shared.models.registry import boundaries
+from econ_interp.shared.models.registry import ARCHITECTURES, boundaries
 from econ_interp.shared.cache.cache import Archive, verify_record
 from econ_interp.shared.cache.estimate import authorize
 from econ_interp.shared.io import canonical, digest, file_hash
@@ -37,7 +37,7 @@ class Site:
 
 
 def sites(config, requested, consolidated=False):
-    if config.architecture not in {'qwen2','llama','gemma2'}:
+    if config.architecture not in ARCHITECTURES:
         raise ValueError('Component adapter not registered')
     if not set(requested)<={'residual','qkv','attention','heads','mlp','normalization'}:
         raise ValueError('Requested component is unsupported by dense decoder adapter')
@@ -65,6 +65,8 @@ def sites(config, requested, consolidated=False):
         if 'normalization' in requested:
             names=['input_layernorm','post_attention_layernorm']
             if config.architecture=='gemma2': names+=['pre_feedforward_layernorm','post_feedforward_layernorm']
+            if config.architecture == 'olmo3':
+                names = ['post_attention_layernorm', 'post_feedforward_layernorm']
             for name in names:
                 result.append(Site(f'layer.{i}.norm.{name}',f'{base}.{name}','post','post_norm',component='normalization'))
     if 'normalization' in requested:

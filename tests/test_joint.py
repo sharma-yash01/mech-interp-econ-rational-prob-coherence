@@ -96,3 +96,25 @@ class Joint(unittest.TestCase):
                 from econ_interp.shared.io import read_parquet
                 captured=list(read_parquet(root/joint.output_path/'scores_exploratory.parquet'))
                 self.assertTrue(all(len(row['archive_records'])==3 for row in captured))
+
+
+class AfriatResets(unittest.TestCase):
+    def test_eight_budget_blocks_preserve_both_full_traversals(self):
+        from econ_interp.shared.joint import schedule_from_records
+
+        rows = [{"id": f"budget-{i}", "problem_id": f"problem-{i}", "item_index": i,
+                 "family": "afriat", "template": "canonical", "frame": "canonical",
+                 "order": "forward", "split": "profile",
+                 "formal": {"kind": "afriat", "dataset_id": "D15-fixture"}}
+                for i in range(100)]
+        schedule = schedule_from_records(rows, "fixture", group_by="profile_dataset",
+                                         sort_by=["item_index"], maximum_turns=100,
+                                         maximum_context_tokens=8192, analysis_grouping="fixture",
+                                         sequence_orders=["forward", "reverse"], profile_afriat_block_turns=8)
+        for direction in ("forward", "reverse"):
+            blocks = [s for s in schedule["sequences"] if f":{direction}:" in s["id"]]
+            self.assertEqual([len(s["prompt_ids"]) for s in blocks], [8]*12+[4])
+            expected = [row["id"] for row in rows]
+            if direction == "reverse":
+                expected.reverse()
+            self.assertEqual([p for s in blocks for p in s["prompt_ids"]], expected)

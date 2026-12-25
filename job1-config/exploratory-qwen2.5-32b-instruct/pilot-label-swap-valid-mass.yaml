@@ -1,0 +1,7 @@
+stimuli: artifacts/stimuli-label-swap
+scores:
+- artifacts/label-swap/exploratory-qwen2.5-32b-instruct/pilot-independent
+split_manifest: null
+output: artifacts/label-swap/exploratory-qwen2.5-32b-instruct/pilot-valid-mass/valid-mass.json
+model: exploratory-qwen2.5-32b-instruct
+aggregation: mean

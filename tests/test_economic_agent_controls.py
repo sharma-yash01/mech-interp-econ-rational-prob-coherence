@@ -56,9 +56,9 @@ def programmed_choices(items, score):
 
 
 def choice_probability(a, b, family, params, *, position=0., sign=1):
-    row = {"a": a.as_dict(), "b": b.as_dict(), "a_first_sign": sign}
+    row = {"a": a.as_dict(), "b": b.as_dict(), "a_first_sign": sign, "a_label_sign": 1}
     spec = {"family": family, "noise": {"kind": "contextual", "link": "logit"}}
-    controls = {"noise_scale": .15, "position": position, "lapse": 0.}
+    controls = {"noise_scale": .15, "position": position, "label": 0., "lapse": 0.}
     return probability(row, spec, {**controls, **params}, GATES)
 
 

@@ -5,13 +5,82 @@ For SEU, a search limit yields an unresolved verdict rather than a rejection.
 """
 from collections import deque
 from fractions import Fraction
+from functools import cached_property
 import operator
 
 import numpy as np
-from scipy.sparse import coo_matrix, vstack
+from scipy.sparse import coo_matrix, csr_matrix, vstack
+from scipy.sparse.csgraph import connected_components
 
 from econ_interp.stage0.profile.datasets import payload
 from econ_interp.stage0.profile.scorers import SOLVER_TOL, _solve
+
+
+class OfferedMenus(tuple):
+    """Exact payouts of every offered bundle. Payoff ranks are computed once per set of menus."""
+
+    def __new__(cls, menus):
+        if isinstance(menus, cls):
+            return menus
+        arrays = []
+        for menu in menus:
+            entries = np.asarray(menu, dtype=object)
+            if (entries.ndim != 2 or min(entries.shape) == 0
+                    or (arrays and entries.shape[1] != arrays[0].shape[1])):
+                raise ValueError("All nonempty menus must have the same states")
+            try:
+                exact = np.array([value if isinstance(value, Fraction) else Fraction(str(value))
+                                  for value in entries.flat], dtype=object).reshape(entries.shape)
+            except (ValueError, ZeroDivisionError, TypeError) as exc:
+                raise ValueError("Expect finite payouts and an integer menu choice") from exc
+            if np.any(exact < 0):
+                raise ValueError("Choice must be offered and payouts must be nonnegative")
+            exact.setflags(write=False)
+            arrays.append(exact)
+        return super().__new__(cls, arrays)
+
+    @cached_property
+    def payouts(self):
+        return tuple(tuple(tuple(row) for row in menu) for menu in self)
+
+    @cached_property
+    def _hash(self):
+        return hash(self.payouts)
+
+    def __hash__(self):
+        return self._hash
+
+    def __eq__(self, other):
+        return self is other or (isinstance(other, OfferedMenus) and self.payouts == other.payouts)
+
+    def __ne__(self, other):
+        return not self == other
+
+    @cached_property
+    def ranked(self):
+        knots = sorted({value for menu in self for value in menu.flat})
+        index_of = {amount: index for index, amount in enumerate(knots)}
+        return knots, [np.array([index_of[value] for value in menu.flat]).reshape(menu.shape) for menu in self]
+
+
+    @cached_property
+    def _revealed(self):
+        """Whether each menu offers something weakly, or strictly, above every option of every menu."""
+        _, ranks = self.ranked
+        options = np.concatenate(ranks)
+        weak, strict = (np.zeros((len(ranks), len(options)), dtype=bool) for _ in range(2))
+        for i, menu in enumerate(ranks):
+            at_least = (menu[:, None, :] >= options[None, :, :]).all(axis=2)
+            above = (menu[:, None, :] > options[None, :, :]).any(axis=2)
+            weak[i], strict[i] = at_least.any(axis=0), (at_least & above).any(axis=0)
+        return weak, strict, np.cumsum([0, *map(len, ranks[:-1])])
+
+    def revealed(self, chosen, selected=None):
+        """Direct revealed preference among the choices made from the selected menus."""
+        weak, strict, starts = self._revealed
+        rows = np.arange(len(self)) if selected is None else np.asarray(selected)
+        columns = starts[rows]+np.asarray(chosen)
+        return weak[np.ix_(rows, columns)], strict[np.ix_(rows, columns)]
 
 
 def budget_menus(rows):
@@ -23,56 +92,59 @@ def budget_menus(rows):
         raise ValueError("Use a homogeneous Afriat or SEU dataset")
     if any(not row["candidates"] for row in rows):
         raise ValueError("Every budget must have a recorded menu")
-    return [payload([row] * len(row["candidates"]), range(len(row["candidates"])))["bundles"]
-            for row in rows]
+    return OfferedMenus(payload([row] * len(row["candidates"]), range(len(row["candidates"])))["bundles"]
+                        for row in rows)
 
 
-def _indexed_menus(menus, chosen_indices):
-    """Use shared exact payoff ranks, including across budgets and states."""
+def _choices(menus, chosen_indices):
     if not len(menus) or len(menus) != len(chosen_indices):
         raise ValueError("Provide one observed choice per nonempty dataset menu")
-    arrays = []
     chosen = []
     for menu, choice in zip(menus, chosen_indices):
-        entries = np.asarray(menu, dtype=object)
-        if (entries.ndim != 2 or min(entries.shape) == 0
-                or (arrays and entries.shape[1] != arrays[0].shape[1])):
-            raise ValueError("All nonempty menus must have the same states")
         if isinstance(choice, (bool, np.bool_)):
             raise ValueError("Choice must be an integer index into its offered menu")
         try:
             index = operator.index(choice)
-            exact = np.array([Fraction(str(value)) for value in entries.flat],
-                             dtype=object).reshape(entries.shape)
-        except (ValueError, ZeroDivisionError, TypeError) as exc:
+        except TypeError as exc:
             raise ValueError("Expect finite payouts and an integer menu choice") from exc
-        if index < 0 or index >= len(exact) or np.any(exact < 0):
+        if index < 0 or index >= len(menu):
             raise ValueError("Choice must be offered and payouts must be nonnegative")
-        arrays.append(exact)
         chosen.append(index)
-    knots = sorted({value for menu in arrays for value in menu.flat})
-    index_of = {amount: index for index, amount in enumerate(knots)}
-    ranks = [np.array([index_of[value] for value in menu.flat]).reshape(menu.shape)
-             for menu in arrays]
-    return knots, ranks, chosen
+    return chosen
+
+
+def _indexed_menus(menus, chosen_indices, selected=None):
+    """Use shared exact payoff ranks, including across budgets and states."""
+    if not len(menus):
+        raise ValueError("Provide one observed choice per nonempty dataset menu")
+    menus = OfferedMenus(menus)
+    knots, ranks = menus.ranked
+    if selected is None:
+        return knots, ranks, _choices(menus, chosen_indices)
+    ranks = [ranks[i] for i in selected]
+    chosen = _choices(ranks, [chosen_indices[i] for i in selected])
+    # A subset keeps only its own payouts as utility knots.
+    kept = np.unique(np.concatenate([menu.ravel() for menu in ranks]))
+    return [knots[i] for i in kept], [np.searchsorted(kept, menu) for menu in ranks], chosen
 
 
 def _garp(ranks, indices):
     chosen = np.array([menu[index] for menu, index in zip(ranks, indices)])
     # An offered bundle can reveal a preference over another observed choice
     # if it equals or componentwise dominates that choice.
-    strict = np.zeros((len(ranks), len(ranks)), dtype=bool)
-    weak = np.zeros_like(strict)
+    weak, strict = (np.zeros((len(ranks), len(ranks)), dtype=bool) for _ in range(2))
     for i, menu in enumerate(ranks):
         at_least = (menu[:, None, :] >= chosen[None, :, :]).all(axis=2)
         above = (menu[:, None, :] > chosen[None, :, :]).any(axis=2)
-        weak[i] = at_least.any(axis=0)
-        strict[i] = (at_least & above).any(axis=0)
+        weak[i], strict[i] = at_least.any(axis=0), (at_least & above).any(axis=0)
+    return _cycle(weak, strict)
 
-    reach = weak.copy()
-    for k in range(len(ranks)):
-        reach |= reach[:, [k]] & reach[[k], :]
-    conflicts = np.argwhere(strict & reach.T)
+
+def _cycle(weak, strict):
+    # A strict comparison closes a cycle exactly when both choices share a
+    # strongly connected component of the weak relation.
+    _, component = connected_components(csr_matrix(weak), directed=True, connection="strong")
+    conflicts = np.argwhere(strict & (component[:, None] == component[None, :]))
     if not len(conflicts):
         return {"feasible": True, "cycle": None}
 
@@ -98,8 +170,10 @@ def garp(menus, chosen_indices):
     This tests increasing utility, with ties allowed. It does not impose
     concavity. Cycle entries are zero-based observation indices.
     """
-    _, ranks, indices = _indexed_menus(menus, chosen_indices)
-    return _garp(ranks, indices)
+    if not len(menus):
+        raise ValueError("Provide one observed choice per nonempty dataset menu")
+    menus = OfferedMenus(menus)
+    return _cycle(*menus.revealed(_choices(menus, chosen_indices)))
 
 
 class _UtilityFit:

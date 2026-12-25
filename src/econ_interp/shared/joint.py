@@ -52,7 +52,7 @@ def validate_schedule(value,records):
 
 def schedule_from_baseline(baseline_path, baseline_relative_path, *, group_by,
                            sort_by, maximum_turns, maximum_context_tokens, analysis_grouping,
-                           sequence_orders=('forward',)):
+                           sequence_orders=('forward',), profile_afriat_block_turns=None):
     """Bind a declared history policy to verified completed same-condition prompts."""
     from collections import defaultdict
     from econ_interp.shared.io import read_parquet
@@ -72,11 +72,12 @@ def schedule_from_baseline(baseline_path, baseline_relative_path, *, group_by,
         raise ValueError('Empty or duplicate baseline prompts')
     return schedule_from_records(rows, baseline_relative_path,group_by=group_by,sort_by=sort_by,
         maximum_turns=maximum_turns,maximum_context_tokens=maximum_context_tokens,
-        analysis_grouping=analysis_grouping,sequence_orders=sequence_orders)
+        analysis_grouping=analysis_grouping,sequence_orders=sequence_orders,
+        profile_afriat_block_turns=profile_afriat_block_turns)
 
 
 def schedule_from_records(rows,baseline_relative_path,*,group_by,sort_by,maximum_turns,
-                          maximum_context_tokens,analysis_grouping,sequence_orders=('forward',)):
+                          maximum_context_tokens,analysis_grouping,sequence_orders=('forward',), profile_afriat_block_turns=None):
     """Construction-only policy expansion; collection separately verifies its baseline."""
     from collections import defaultdict
     if not sequence_orders or len(set(sequence_orders))!=len(sequence_orders) or not set(sequence_orders)<={'forward','reverse'}:
@@ -102,12 +103,25 @@ def schedule_from_records(rows,baseline_relative_path,*,group_by,sort_by,maximum
     def key(row):
         return tuple(int(row.get(k, -1)) if k in {'item_index', 'wording_id'}
                      else str(row.get(k, '')) for k in sort_by)+(row['id'],)
+    sequences = []
+    for group_id, items in sorted(groups.items()):
+        for order in sequence_orders:
+            ordered = sorted(items, key=key, reverse=order == "reverse")
+            sequence_id = group_id if list(sequence_orders) == ["forward"] else group_id+":"+order
+            is_afriat = group_by == "profile_dataset" and all(
+                row.get("formal", {}).get("kind") == "afriat" for row in ordered)
+            block_turns = profile_afriat_block_turns if is_afriat else None
+            if block_turns is None:
+                sequences.append({"id": sequence_id, "prompt_ids": [row["id"] for row in ordered]})
+            else:
+                if type(block_turns) is not int or not 0 < block_turns <= maximum_turns:
+                    raise ValueError("Afriat reset block must fit the declared turn cap")
+                for i in range(0, len(ordered), block_turns):
+                    sequences.append({"id": f"{sequence_id}:block-{i//block_turns:02d}",
+                                      "prompt_ids": [row["id"] for row in ordered[i:i+block_turns]]})
     value = {'schema_version': 1, 'independent_baseline': baseline_relative_path,
              'maximum_turns': maximum_turns, 'maximum_context_tokens': maximum_context_tokens,
-             'analysis_grouping': analysis_grouping,
-             'sequences': [{'id': group_id if list(sequence_orders)==['forward'] else group_id+':'+order,
-                           'prompt_ids': [r['id'] for r in sorted(items,key=key,reverse=order=='reverse')]}
-                 for group_id, items in sorted(groups.items()) for order in sequence_orders]}
+             'analysis_grouping': analysis_grouping, 'sequences': sequences}
     validate_schedule(value, rows)
     return value
 
@@ -215,6 +229,35 @@ def collect_sequences_batched(records,schedule,tokenizer,config,run,store,evalua
     return sorted(rows,key=lambda r:order[r['id']])
 
 
+def validate_afriat_histories(records, schedule, tokenizer, config, baseline):
+    """Check rendered modal and constant-label histories before the first D15 forward."""
+    by_id = {record["id"]: record for record in records}
+    peak = count = 0
+    for sequence in schedule.sequences:
+        rows = [by_id[prompt] for prompt in sequence.prompt_ids]
+        if not all(row.get("formal", {}).get("kind") == "afriat" for row in rows):
+            continue
+        if ":block-" not in sequence.id or len(rows) > 8:
+            raise Blocked("D15 requires the approved eight-budget reset schedule")
+        for repeated in [None, *rows[0]["labels"]]:
+            history = []
+            for row in rows:
+                encoding, menus = prepare(tokenizer, row, config, history=history)
+                peak = max(peak, maximum_length(encoding, menus))
+                count += 1
+                if peak > schedule.maximum_context_tokens:
+                    raise Blocked("D15 tokenizer validation exceeds the approved context bound")
+                selected = baseline[row["id"]]["selected_response"]
+                answer = repeated if repeated is not None else selected.get("history_answer", selected["answer"])
+                if answer not in row["labels"]:
+                    raise Blocked("D15 history does not contain a valid scored menu letter")
+                prefix = ("Answer:" if empty_prefill(row) else "") + (" " if config.leading_space else "")
+                history = append_history(history, row, prefix+answer)
+    return {"checked_prefixes": count, "maximum_tokens": peak,
+            "maximum_context_tokens": schedule.maximum_context_tokens,
+            "tokenizer_revision": config.tokenizer_revision}
+
+
 def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model_session=None):
     from econ_interp.shared import collection as c
     require_step(f'collect.{run.phase}')
@@ -253,6 +296,9 @@ def execute_joint(root,run,preflight=False,dry_run=False,*,provenance=None,model
     else: write_json(report_path,{'status':'RUNNING','identity':run_id})
     try:
         tokenizer=c.load_tokenizer(config); c.validate_labels(tokenizer,config)
+        if any(r.get("formal", {}).get("kind") == "afriat" for r in records):
+            d15 = validate_afriat_histories(records, schedule, tokenizer, config, baseline_rows)
+            print("D15 joint history tokenizer check:", d15, flush=True)
         # Validate every fresh prompt before loading weights; actual history prefixes are checked per turn.
         for r in records:
             e, menus = prepare(tokenizer, r, config)

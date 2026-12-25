@@ -40,7 +40,7 @@ def resolve_checkpoint(root, source, output, revision, leading_space):
     # Exercise the actual chat/prefill convention for every declared label set,
     # not just labels encoded in isolation. Actual selected prompts are checked
     # again by collection before model weights are loaded.
-    text,_=wrap(tok,{"body":"Validate answer labels.\nAnswer:"},resolved.chat_template)
+    text,_=wrap(tok,{"body":"Validate answer labels.\nAnswer:"},resolved.chat_template,enable_thinking=resolved.enable_thinking)
     validate_labels(tok,resolved,text)
     atomic_bytes(output,yaml.safe_dump(resolved.model_dump(),sort_keys=False).encode())
     report={"status":"METADATA_RESOLVED_NOT_MODEL_ACCEPTANCE","hf_id":value["hf_id"],

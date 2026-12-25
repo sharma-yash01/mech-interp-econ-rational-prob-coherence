@@ -1,0 +1,21 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-24'
+source: >-
+  Explicit instruction in chat to keep the existing data and partially re-run Job 1 to collect the additional data.
+checkpoint_approval: false
+instructions:
+  existing_collections: keep_do_not_rerun
+  partial_rerun: score_only_label_swapped_two_option_choice_prompts
+  pilot_prompts_added_per_model: 7200
+  supplement: artifacts/stimuli-label-swap
+  supplement_design_sha256: e545b9d7a924dab33f13b38c817873d7bb911e4d68c7bb590852c1810b28ddb5
+  source_design_sha256: aaff5a0e56d0262b240dd627647db728b89df9eebc0757376906f310ce1bc713
+  design: every_two_option_item_in_all_four_order_by_label_versions
+  fits: additive_label_term_beside_position_in_every_family_and_mixture
+  pairs: donor_and_recipient_share_label_assignment_half_of_each_cell_per_assignment
+  close_calls: recount_after_swapped_pilot_add_targeted_problems_from_pilot_fits_if_low_never_widen_cutoff
+preserved:
+  - Original stimuli, prompt IDs, scores, pilot label-mass reports and CCEI data
+  - config/gates.yaml; the test split stays unscored until Step 8
+  - No scientific PASS, signature or launch authorization is granted by this record

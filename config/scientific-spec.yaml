@@ -33,12 +33,11 @@ coverage:
   variable_level_causal: all_eligible_models_steps_4_through_10
   main_primary_candidate: qwen2.5-7b-instruct
   cross_family_replication_candidates: [gemma-2-9b-it, llama-3.1-8b-instruct]
-  primary_candidate_ineligible: stop_headline_branch_unless_prescribed_no_coherent_model_descriptive_fallback_applies
-  no_coherent_screened_model: highest_prespecified_coherence_score_among_valid_mass_passing_models_descriptive_fit_only
-  exact_coherence_tie: roster_order
+  primary_candidate_ineligible: Y1_fails_keep_fixed_primary
+  primary_failure_authority: decisions/USER-2026-12-24-primary-model-failure.yaml
   replication_ranking: lowest_primary_condition_validation_log_loss_among_passing_candidates
   replication_exact_tie_order: [gemma-2-9b-it, llama-3.1-8b-instruct]
-  eligibility: per_model_valid_mass_coherence_or_descriptive_qualification_utility_or_EV_branch_C3_C7_and_instrument_power
+  eligibility: per_model_valid_mass_coherence_utility_or_EV_branch_C3_C7_and_instrument_power
   require_power_for_each_causal_model: true
   cohort_freeze_before_mechanistic_execution: true
   conditional_circuit_and_sae: primary_model_only_after_C6_and_HUMAN_5_policy_transition
@@ -89,9 +88,17 @@ behavior:
     quadrature_disagreement_action: stop_for_numerical_repair_no_outcome_based_choice
     tie_probability: 0.5
     position: additive_log_odds_after_integrating_rankings
+    label: additive_log_odds_with_position
     position_clip_epsilon: 1.0e-8
     not_applicable: {ev: no_free_preference_parameter, fixed_cues: no_free_preference_parameter, priority: specified_probabilistic_priority_mapping}
-  fit_starts: {count: 16, construction: explicit_in_fit_specs_first_anchor_then_seeded_latin_hypercube, positive_parameter_sampling: log_uniform, position_and_lapse_sampling: uniform}
+  # December 24, 2026 label amendment: decisions/USER-2026-12-24-label-counterbalancing.yaml.
+  presentation:
+    position: additive_position_times_plus_one_if_a_listed_first_else_minus_one
+    label: additive_label_times_plus_one_if_a_carries_A_or_1_else_minus_one
+    design: every_binary_item_in_all_four_order_by_label_versions
+    label_bounds: [-4.0, 4.0]
+    label_starts: zero_at_anchor_then_seeded_stratified_uniform_other_coordinates_unchanged
+  fit_starts: {count: 16, construction: explicit_in_fit_specs_first_anchor_then_seeded_latin_hypercube, positive_parameter_sampling: log_uniform, position_label_and_lapse_sampling: uniform}
   optimizers:
     smooth: {method: L-BFGS-B, options: {maxiter: 2000, ftol: 1.0e-10, gtol: 1.0e-6, maxls: 50}}
     random_parameter: {method: Powell, options: {maxiter: 2000, maxfev: 100000, xtol: 1.0e-6, ftol: 1.0e-9}}
@@ -122,16 +129,17 @@ mixture:
     duplicate_outcomes: combine_probabilities_before_feature_extraction
     standardization: training_fold_unique_lotteries_only_constant_features_zero
     score: dot_product_beta_k_standardized_features_no_intercept
-    prediction: sum_k_weight_k_sigmoid_score_k_A_minus_score_k_B_plus_position_times_A_first_sign
+    prediction: sum_k_weight_k_sigmoid_score_k_A_minus_score_k_B_plus_position_times_A_first_sign_plus_label_times_A_label_sign
     lapse: shared_symmetric_lapse_mixture_with_one_half
     numerical_log_evaluation: logsumexp
-    parameter_bounds: {beta: [-10.0, 10.0], position: [-4.0, 4.0], lapse: [1.0e-6, 0.2], weight_logits: [-10.0, 10.0]}
+    parameter_bounds: {beta: [-10.0, 10.0], position: [-4.0, 4.0], label: [-4.0, 4.0], lapse: [1.0e-6, 0.2], weight_logits: [-10.0, 10.0]}
     weights: softmax_with_last_logit_fixed_zero
     penalty: none_bounded_MLE
   restarts: 20
   initial_beta_sd: 0.1
   initial_weights: uniform
   initial_position: 0.0
+  initial_label: 0.0
   initial_lapse: 0.02
   optimizer: {method: L-BFGS-B, options: {maxiter: 5000, ftol: 1.0e-10, gtol: 1.0e-6, maxls: 50}}
   dominant_component: unique_maximum_global_training_weight
@@ -213,6 +221,21 @@ pairs:
   split_counts_ref: stimuli.splits
   split_seed: 2026120905
   donor_pool: same_model_same_split_generated_from_frozen_formal_design_and_pilot_fit
+  # PLAN Section 4 (construct contrasts after the pilot fit), DEF-14 and DEF-21. Each recipient gets
+  # its own option A, so its problem stays an independent resampling cluster.
+  donor_construction:
+    cells: [1, 2, 3, 4]
+    per_recipient: 2
+    directions: alternate_utility_sign_in_cells_1_and_3_and_maximum_payoff_sign_in_cells_2_and_4
+    probabilities: levels_of_the_formal_gain_design
+    payoffs: integer_dollars
+    maximum_payoff: {'1': 100, '2': 100, '3': 100, '4': 250}
+    order: seeded_random_within_direction_first_option_within_the_token_length_gate
+    # C3 is applied while donors are built; the frozen C3 gate then rechecks the selected pairs.
+    uncertainty_screen: {cells: [2], limit_ref: cell2_filter.pair_tail_limit, preview_draws: 200, shortlist_per_direction: 16}
+    seed: 2026120905
+  presentations: select_in_the_primary_condition_then_repeat_the_same_pairs_in_other_templates_and_orders
+  pilot_swap_measurement: same_cell_2_construction_on_near_indifferent_pilot_recipients_scored_as_a_separate_pilot_batch
   no_test_outcomes: true
   recipient_filter_ref: behavior.near_indifference_abs_gap_max
   matching: [outcome_count, probability_format, template, token_length_gate]
@@ -221,7 +244,7 @@ pairs:
     metric: absolute_utility_difference_divided_by_union_outcome_utility_range
     tolerance_ref: cell2_filter.iso_utility_range_tolerance
     zero_range: equal_values_only
-    implementation_status: normalization_adapter_required_existing_pairs_uses_raw_tolerance
+    implementation_status: implemented_through_iso_metric_union_outcome_utility_range
   pair_tail: {statistic: p95_absolute_predicted_logit_shift_per_pair_over_joint_draws, limit_ref: cell2_filter.pair_tail_limit}
   aggregate_C3_ref: cell2_filter.p95_abs_pred_shift_max
   counts:
@@ -229,7 +252,17 @@ pairs:
     validation_per_cell: 200
     training_per_cell: 200
     das_training_total_ref: stimuli.das_train_pairs
+    das_training_composition: uniform_same_format_train_donors_from_the_design_balanced_by_label
     cells: [1, 2, 3, 4]
+  # PLAN Step 1b tasks 9-10: regenerate from pilot predictions only. Every item where fitted utility
+  # and EV prefer different options is kept. The first setting that passes the confound gate is used.
+  dissociation:
+    candidates: utility_differs_from_EV_or_at_least_one_heuristic_cue
+    kept: every_utility_EV_disagreement
+    removal: smallest_total_limit_violation_then_largest_utility_EV_product
+    disagreement_shares: [0.25, 0.20]
+    margins: [0.05, 0.03, 0.01]
+    outcomes_used: none
   confounds:
     folds: 5
     fold_group: connected_problem_components
@@ -258,8 +291,9 @@ joint:
     order: item_index_then_prompt_id
     traversals: [forward, reverse]
     maximum_turns: 100
-    reset: each_complete_dataset_and_traversal_and_presentation
-    implementation_status: dataset_grouping_adapter_required_current_JointPolicy_supports_only_problem_or_matched_set
+    reset: each_dataset_traversal_and_presentation_with_contiguous_8_budget_D15_blocks
+    history_design_authority: decisions/USER-2026-12-24-v2.6-implementation.yaml
+    implementation_status: D15_schedule_partitioned_tokenizer_acceptance_pending
   analysis:
     estimand: paired_history_exposure_effect_on_choice_logit_gap_and_declared_profile_index
     grouping: model_dataset_traversal_presentation

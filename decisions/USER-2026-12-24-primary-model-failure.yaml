@@ -1,0 +1,18 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-24'
+source: >-
+  Explicit instruction that a Qwen2.5-7B failure fails Y1 even if other models
+  succeed. The operator explicitly confirmed the failure definition during
+  v2.6 implementation planning.
+checkpoint_approval: false
+instructions:
+  primary_failure: Y1_fails_and_no_other_model_replaces_it
+  other_model_failure: blocks_only_that_model_from_Jobs_2_and_3_and_causal_claims_keeps_behavioral_results
+  failure_reading: ineligible_on_label_mass_or_coherence_or_still_failing_C3_or_C7_after_the_prescribed_repair
+  not_failures: [EV_branch, H4_or_H5_accounts, H0, behavioral_only]
+  runtime_status: cohort_branch_implemented_scientific_outcomes_pending
+preserved:
+  - Results from other models are reported as secondary evidence
+  - Scientific thresholds and required controls
+  - No scientific PASS, signature or launch authorization is granted by this record

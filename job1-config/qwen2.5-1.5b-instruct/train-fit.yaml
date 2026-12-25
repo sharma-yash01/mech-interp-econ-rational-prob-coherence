@@ -1,0 +1,13 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/full-sweep-grid-v2-parallel-68eec3dc1cf6b04215d52ddc129dda03a3fa040a330841cac272709696d3e77f/qwen2.5-1.5b-instruct/pilot-inference/independent
+- artifacts/job1-train-validation/qwen2.5-1.5b-instruct/independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/qwen2.5-1.5b-instruct/pilot-independent
+- artifacts/label-swap/qwen2.5-1.5b-instruct/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/qwen2.5-1.5b-instruct/pairs/splits.json
+cluster_manifest: artifacts/job1/qwen2.5-1.5b-instruct/analysis-clusters/clusters.json
+model: qwen2.5-1.5b-instruct
+pilot_output: artifacts/job1/qwen2.5-1.5b-instruct/pilot-fit
+output: artifacts/job1/qwen2.5-1.5b-instruct/train-fit

@@ -1,0 +1,4 @@
+model: llama-3.1-8b-instruct
+pairs: artifacts/job1/llama-3.1-8b-instruct/certainty-measurements/pairs.json
+seed: 2026120904
+output: artifacts/job1/llama-3.1-8b-instruct/certainty-measurements/summary.json

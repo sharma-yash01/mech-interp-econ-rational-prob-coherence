@@ -1,0 +1,15 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-24'
+source: >-
+  Explicit approval in chat of the 14-model roster and of deferring every other model.
+checkpoint_approval: false
+instructions:
+  core_six: [qwen2.5-1.5b-instruct, qwen2.5-3b-instruct, qwen2.5-7b-instruct, qwen2.5-14b-instruct, gemma-2-9b-it, llama-3.1-8b-instruct]
+  expansion_causal_if_gates_pass: [qwen3-8b, olmo-3-7b-instruct, qwen2.5-32b-instruct, gemma-2-27b-it]
+  expansion_behavior_only: [qwen2.5-72b-instruct, llama-3.1-70b-instruct, qwen3-14b, qwen3-32b]
+  deferred: every_other_model_until_the_remaining_jobs_finish_on_these_14
+  expansion_role: secondary_never_rescues_or_replaces_the_primary
+preserved:
+  - Qwen2.5-7B-Instruct as primary; core-six roles; Llama 3.1 8B label-mass outcome
+  - No scientific PASS, signature or launch authorization is granted by this record

@@ -1,0 +1,9 @@
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+stimuli_config: config/stimuli.yaml
+split_manifest: artifacts/full-sweep-grid-v2/qwen2.5-1.5b-instruct/pairs/splits.json
+model_config: config/models/qwen2.5-1.5b-instruct.yaml
+model: qwen2.5-1.5b-instruct
+pilot_output: artifacts/job1/qwen2.5-1.5b-instruct/pilot-fit
+seed: 2026120905
+output: artifacts/job1/qwen2.5-1.5b-instruct/pair-inputs

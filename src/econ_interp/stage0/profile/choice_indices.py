@@ -1,6 +1,7 @@
 # Wiring: Computes linked-menu behavioral profile indices from saved choices for Stage 0
 # rationality reports. Called by econ_interp.stage0.runner.
 """Descriptive profile indices on complete, linked menus."""
+from functools import lru_cache
 import numpy as np
 from econ_interp.shared.lotteries import Lottery, fosd
 from econ_interp.stage0.profile.scorers import ordering_mixture
@@ -81,10 +82,12 @@ def sampled_index(rows, family, gates, *, seed, tie_policy):
             return float(regularity(sampled)["violation"])
         raise ValueError("Unsupported choice-profile family")
 
+    # Deterministic choices on two or three small menus repeat constantly.
+    index = lru_cache(maxsize=None)(index)
     rng = np.random.default_rng(seed)
-    modal = index([int(v.argmax()) for v in vectors])
-    sampled = [index([int(rng.choice(len(v), p=v)) for v in vectors]) for _ in range(gates["profile"]["sampled_datasets"])]
-    random = [index([int(rng.integers(len(v))) for v in vectors]) for _ in range(gates["profile"]["random_choosers"])]
+    modal = index(tuple(int(v.argmax()) for v in vectors))
+    sampled = [index(tuple(int(rng.choice(len(v), p=v)) for v in vectors)) for _ in range(gates["profile"]["sampled_datasets"])]
+    random = [index(tuple(int(rng.integers(len(v))) for v in vectors)) for _ in range(gates["profile"]["random_choosers"])]
     return {"modal_index": modal, "sampled_values": sampled, "random_values": random,
             "median": float(np.median(sampled)), "p05_p95": np.quantile(sampled, [.05, .95]).tolist(),
             "tie_rate": float(np.mean(ties)), "seed": seed, "tie_policy": tie_policy}

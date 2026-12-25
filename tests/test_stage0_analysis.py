@@ -3,13 +3,17 @@
 # target acceptance.
 """CPU-only numerical tests; run explicitly in the user's isolated environment."""
 from copy import deepcopy
+import json
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import unittest
 import numpy as np
 import yaml
 from econ_interp.shared.analysis.bootstrap import interval, resample_indices
 from econ_interp.stage0.behavior.choice_models import value, tk
-from econ_interp.stage0.behavior.fit import fit, folds, loss_vector
+from econ_interp.stage0.behavior.fit import fit, folds, joint_bootstrap, loss_vector
+from econ_interp.stage0.behavior.likelihood import GroupedLikelihood
+from econ_interp.shared.io import RecordStore
 from econ_interp.stage0.behavior.noise import probability
 from econ_interp.stage0.behavior.select import hit_rate
 from econ_interp.stage0.behavior.mixture import predict
@@ -23,7 +27,7 @@ def gates():
 
 def spec():
     return {"id": "fixture-ev", "family": "ev", "noise": {"kind": "contextual", "link": "logit"},
-            "bounds": {"noise_scale": [.1, 2.]}, "fixed": {"position": 0., "lapse": .02},
+            "bounds": {"noise_scale": [.1, 2.]}, "fixed": {"position": 0., "label": 0., "lapse": .02},
             "initial_points": [{"noise_scale": .4}], "optimizer": {"method": "L-BFGS-B", "options": {"maxiter": 100}},
             "target": "conditional_probability_cross_entropy", "domains": ["gain"],
             "excluded_prompt_ids": [], "exclusion_reason": ""}
@@ -35,8 +39,8 @@ def rows():
         a = L.two("1/2", 40+i*5, 0).as_dict()
         b = L.sure(30).as_dict()
         row = {"id": str(i), "cluster_id": str(i), "problem_id": str(i), "split": "pilot",
-               "family": "gain", "a": a, "b": b, "a_first_sign": 1 if i % 2 else -1, "b_type": "sure"}
-        row["observed_probability"] = probability(row, spec(), {"noise_scale": .4, "lapse": .02, "position": 0}, gates())
+               "family": "gain", "a": a, "b": b, "a_first_sign": 1 if i % 2 else -1, "a_label_sign": 1 if i % 4 < 2 else -1, "b_type": "sure"}
+        row["observed_probability"] = probability(row, spec(), {"noise_scale": .4, "lapse": .02, "position": 0, "label": 0}, gates())
         result.append(row)
     return result
 
@@ -89,3 +93,53 @@ class BehavioralMath(unittest.TestCase):
         self.assertEqual(first, second)
         with self.assertRaises(ValueError):
             resample_indices([{"cluster_id": "a", "b_type": "sure"}, {"cluster_id": "a", "b_type": "risky"}, {"cluster_id": "b", "b_type": "sure"}], np.random.default_rng(3), True)
+
+
+    def test_grouped_predictions_and_weighted_loss_match_reference(self):
+        settings = gates()
+        path = Path(__file__).parents[1]/"config/analysis/behavior-fit-specs.json"
+        for candidate in json.loads(path.read_text()):
+            for start in candidate["initial_points"]:
+                params = {**candidate["fixed"], **start}
+                selected = rows()
+                if candidate["family"] == "cpt":
+                    selected = [{**r, "family": "mixed_loss", "a": L.two("3/7", 50+i, -20-i).as_dict(),
+                                 "b": L.two("6/7", 40+i, -7-i).as_dict()} for i, r in enumerate(selected)]
+                selected += [{**selected[0], "observed_probability": .23}, selected[1]]
+                grouped = GroupedLikelihood(selected, candidate, settings)
+                expected = [probability(r, candidate, params, settings) for r in selected]
+                with self.subTest(candidate=candidate["id"], params=params):
+                    np.testing.assert_allclose(grouped.predictions(params)[grouped.indices], expected,
+                                               rtol=0, atol=1e-12)
+                    desired = loss_vector([r["observed_probability"] for r in selected], expected).mean()
+                    self.assertAlmostEqual(grouped.loss(params, grouped.counts()), desired, delta=1e-12)
+
+    def test_bootstrap_draws_match_workers_and_resume(self):
+        settings = gates()
+        settings["bootstrap"]["gate_B"] = 6
+        serial = joint_bootstrap(rows(), spec(), settings, seed=42)
+        with TemporaryDirectory() as temporary:
+            store = RecordStore(Path(temporary), {"fixture": "optimizer"})
+            store.put(serial[0]["id"], serial[0])
+            parallel = joint_bootstrap(rows(), spec(), settings, seed=42, workers=2, store=store)
+            self.assertEqual(parallel, serial)
+            resumed = joint_bootstrap(rows(), spec(), settings, seed=42, store=store)
+            self.assertEqual(resumed, serial)
+
+
+    def test_certainty_candidate_preserves_value_and_payoff_support(self):
+        from fractions import Fraction
+        from econ_interp.stage0.stimuli.pair_inputs import certainty_lottery
+        from econ_interp.stage0.stimuli.pairs import normalized_difference
+        settings = gates()
+        cutoff = settings["cell2_filter"]["iso_utility_range_tolerance"]
+        fitted = {"spec": {"family": "crra"}, "params": {"alpha": .65}}
+        sure = L.sure(40)
+        risky = certainty_lottery(sure.as_dict(), fitted, probability=Fraction(19, 20),
+                                  maximum=100, iso_tolerance=cutoff)
+        candidate = L.from_dict(risky)
+        self.assertEqual(candidate.outcomes[0][0], Fraction(19, 20))
+        self.assertLessEqual(max(x for _, x in candidate.outcomes), 100)
+        self.assertLessEqual(normalized_difference(sure, candidate, "crra", fitted["params"]), cutoff)
+        self.assertIsNone(certainty_lottery(L.sure(0).as_dict(), fitted, probability=Fraction(19, 20),
+                                           maximum=100, iso_tolerance=cutoff))

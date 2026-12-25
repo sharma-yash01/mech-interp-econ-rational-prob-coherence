@@ -5,7 +5,7 @@ import tempfile
 import time
 import unittest
 from unittest.mock import patch
-from econ_interp.shared.fleet import Ledger
+from econ_interp.shared.fleet import Ledger, LeaseLost, lease_call
 
 
 class Fleet(unittest.TestCase):
@@ -94,3 +94,42 @@ class Fleet(unittest.TestCase):
             ledger.add('a','m','collect',{'input':'old'},[],1)
             with self.assertRaises(ValueError): Ledger(path,{'source':'new'},4)
             with self.assertRaises(ValueError): ledger.add('a','m','collect',{'input':'new'},[],1)
+
+
+    def test_sixty_second_stall_keeps_a_finished_task_and_fences_stale_attempt(self):
+        class SimulatedCoordinator:
+            def __init__(self, ledger):
+                self.ledger = ledger
+                self.start = 1000.
+                self.now = self.start
+
+            def is_set(self):
+                return False
+
+            def wait(self, duration):
+                self.now += duration
+
+            def call(self, action, **kwargs):
+                if self.now - self.start < 60:
+                    self.now += min(45., 60 - (self.now - self.start))
+                    raise TimeoutError("fixture coordinator stalled")
+                return getattr(self.ledger, action)(**kwargs)
+
+        with tempfile.TemporaryDirectory() as directory:
+            ledger = Ledger(Path(directory)/"fleet.sqlite", {}, 1)
+            ledger.add("task", "m", "collect", {}, [], 1)
+            client = SimulatedCoordinator(ledger)
+            with patch("econ_interp.shared.fleet.time.time", side_effect=lambda: client.now), \
+                    patch("econ_interp.shared.fleet.time.monotonic", side_effect=lambda: client.now):
+                task = ledger.claim("worker")
+                lease = [client.now + 300]
+                lease_call(client, "heartbeat", task, "worker", lease, client)
+                lease_call(client, "produced", task, "worker", lease, client)
+                lease_call(client, "finish", task, "worker", lease, client, result={"rows": 1})
+                self.assertGreaterEqual(client.now - client.start, 60)
+                self.assertEqual(ledger.result("task"), {"rows": 1})
+                ledger.finish("task", "worker", task["attempt"], {"rows": 1})
+                with self.assertRaises(LeaseLost):
+                    ledger.finish("task", "worker", task["attempt"]-1, {"rows": 1})
+                with self.assertRaises(LeaseLost):
+                    lease_call(client, "heartbeat", task, "worker", lease, client)

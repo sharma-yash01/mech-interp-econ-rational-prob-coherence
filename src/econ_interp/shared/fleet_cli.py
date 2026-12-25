@@ -2,6 +2,7 @@
 from pathlib import Path
 import os
 import secrets
+import signal
 import subprocess
 import sys
 import threading
@@ -61,20 +62,40 @@ def initialize(root,resolved):
 
 
 def coordinate(root,resolved,host,port,auth):
-    os.environ['Y1_ROOT']=str(root)
-    os.environ[settings()['endpoint_environment']]=f'http://{host}:{port}'
-    ledger=initialize(root,resolved)
-    # Exactly one coordinator owns this local database; workers never open it remotely.
+    endpoint = f'http://{host}:{port}'
+    os.environ['Y1_ROOT'] = str(root)
+    os.environ[settings()['endpoint_environment']] = endpoint
+    ledger = initialize(root, resolved)
+    processes = []
+
+    def supervise():
+        if any(process.poll() not in (None, 0) for process in processes):
+            raise RuntimeError("Fleet reducer process failed")
+
+    def terminate(*_):
+        raise SystemExit(0)
+
+    # Exactly one coordinator owns SQLite. Reducers communicate through its API.
     with single_writer(ledger.path.with_suffix('.lock')):
-        def cpu(index):
-            client=Client(f'http://{host}:{port}',auth)
-            while True:
-                try: client.call('status'); break
-                except OSError: time.sleep(settings()['poll_seconds'])
-            worker(root,client,'coordinator-cpu-'+str(index),'cpu',kind='cpu')
-        for index in range(settings()['coordinator_workers']):
-            threading.Thread(target=cpu,args=(index,),daemon=True).start()
-        serve(ledger,host,port,auth)
+        previous = signal.signal(signal.SIGTERM, terminate)
+        try:
+            for index in range(settings()['coordinator_workers']):
+                command = [sys.executable, str(Path(root)/'scripts/run_sweep.py'), 'fleet-worker',
+                           '--root', str(root), '--endpoint', endpoint, '--owner', f'coordinator-cpu-{index}',
+                           '--device', 'cpu', '--cpu-worker']
+                processes.append(subprocess.Popen(command, cwd=root))
+            serve(ledger, host, port, auth, supervise=supervise)
+        finally:
+            signal.signal(signal.SIGTERM, previous)
+            for process in processes:
+                if process.poll() is None:
+                    process.terminate()
+            for process in processes:
+                try:
+                    process.wait(timeout=settings()['request_timeout_seconds'])
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
 
 
 def host_agent(root,endpoint,auth,devices):
@@ -269,7 +290,17 @@ def dispatch(args,sweep):
             if not args.cpu_worker:
                 import torch
                 torch.set_num_threads(settings()['cpu_threads_per_worker'])
-            import signal
+            if args.cpu_worker:
+                client = Client(args.endpoint, auth)
+                deadline = time.monotonic() + settings()['request_timeout_seconds']
+                while True:
+                    try:
+                        client.call('status', detail=False)
+                        break
+                    except OSError:
+                        if time.monotonic() >= deadline:
+                            raise
+                        time.sleep(settings()['poll_seconds'])
             draining = threading.Event()
             previous = signal.signal(signal.SIGUSR1, lambda *_: draining.set())
             try:
