@@ -1,0 +1,7 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/full-sweep-grid-v2-parallel-68eec3dc1cf6b04215d52ddc129dda03a3fa040a330841cac272709696d3e77f/qwen2.5-7b-instruct/pilot-inference/independent
+split_manifest: null
+output: artifacts/job1/qwen2.5-7b-instruct/pilot-valid-mass/valid-mass.json
+model: qwen2.5-7b-instruct
+aggregation: mean

@@ -1,0 +1,119 @@
+# Wiring: Exploratory capture-off scale expansion, outside the six-model study roster.
+# Pins meta-llama/Llama-3.1-70B-Instruct. Label IDs are copied from llama-3.1-8b-instruct and re-verified by the collector before weights load.
+name: exploratory-llama-3.1-70b-instruct
+hf_id: meta-llama/Llama-3.1-70B-Instruct
+revision: 1605565b47bb9346c5515c34102e054115b4f98b
+tokenizer_revision: 1605565b47bb9346c5515c34102e054115b4f98b
+architecture: llama
+chat_template: instruct
+leading_space: false
+label_sets:
+  binary:
+  - A
+  - B
+  numeric:
+  - '1'
+  - '2'
+  ternary:
+  - A
+  - B
+  - C
+verified_label_ids:
+  binary:
+  - 32
+  - 33
+  numeric:
+  - 16
+  - 17
+  ternary:
+  - 32
+  - 33
+  - 34
+n_layers: 80
+d_model: 8192
+n_heads: 64
+head_dim: 128
+layer_module_path: model.layers
+attn_module_path: self_attn
+o_proj_path: self_attn.o_proj
+cache_layers:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+- 6
+- 7
+- 8
+- 9
+- 10
+- 11
+- 12
+- 13
+- 14
+- 15
+- 16
+- 17
+- 18
+- 19
+- 20
+- 21
+- 22
+- 23
+- 24
+- 25
+- 26
+- 27
+- 28
+- 29
+- 30
+- 31
+- 32
+- 33
+- 34
+- 35
+- 36
+- 37
+- 38
+- 39
+- 40
+- 41
+- 42
+- 43
+- 44
+- 45
+- 46
+- 47
+- 48
+- 49
+- 50
+- 51
+- 52
+- 53
+- 54
+- 55
+- 56
+- 57
+- 58
+- 59
+- 60
+- 61
+- 62
+- 63
+- 64
+- 65
+- 66
+- 67
+- 68
+- 69
+- 70
+- 71
+- 72
+- 73
+- 74
+- 75
+- 76
+- 77
+- 78
+- 79

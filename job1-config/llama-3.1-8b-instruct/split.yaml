@@ -1,0 +1,3 @@
+problems: job1-config/shared/confirmatory-problems.json
+output: artifacts/full-sweep-grid-v2/llama-3.1-8b-instruct/pairs/splits.json
+seed: 2026120905
