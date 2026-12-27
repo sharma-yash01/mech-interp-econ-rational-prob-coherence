@@ -77,6 +77,87 @@ class ChoiceSetMeasurements(unittest.TestCase):
                     self.assertTrue(any(row["reason"] == "advisory fit failed" for row in advisory))
                     self.assertTrue(all(row["advisory"] for row in advisory))
 
+    def test_deferred_budget_fits_preserve_profile_and_resume_separately(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        from econ_interp.shared.io import read_parquet, write_json
+        from econ_interp.shared.response_protocol import GRID_PROTOCOL
+        from econ_interp.stage0.runner import profiles
+
+        rows = [{"id": arm, "family": "afriat", "split": "profile", "model_revision": "fixture",
+                 "response_protocol": GRID_PROTOCOL, "formal": {"kind": "afriat"}} for arm in ("N", "P")]
+        groups = {("afriat", "budget", "primary", row["id"], "combined"): [row] for row in rows}
+        config = {"stimuli": "stimuli", "scores": ["scores"], "bindings": "bindings.json",
+                  "output": "inline", "model": "fixture", "seed": 1, "equality_tolerance": 0.,
+                  "tie_policy": "first_in_frozen_grid", "coherence_dataset": "afriat:budget:N:combined:ccei",
+                  "seu_forms": {"0": "stated", "1": "omitted"}}
+        gates = {"profile": {"coherence_precondition": {"ccei_min": .95}}}
+
+        def measure(items, scorer, metric, gates, **kwargs):
+            return {"metric": metric, "modal": .97, "random_p95": .3}
+
+        def fit(items, settings, *, seed, stated):
+            return {"arm": items[0]["id"], "seed": seed, "stated": stated}
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_json(root/"stimuli/design_manifest.json", {})
+            write_json(root/"scores/complete.json", {"model": {"name": "fixture"}})
+            write_json(root/"bindings.json", {})
+            write_json(root/"config/scientific-spec.yaml",
+                       {"profile": {"seu_forms": config["seu_forms"], "budget_utility_fits": {}}})
+            with patch("econ_interp.stage0.behavior.data.join", return_value=rows), \
+                 patch("econ_interp.stage0.profile.adapter.Scorer"), \
+                 patch("econ_interp.stage0.profile.synthetic.option_a_evidence", return_value={}), \
+                 patch("econ_interp.stage0.profile.power.check", return_value={"afriat": {"decision": "PASS"}}), \
+                 patch("econ_interp.stage0.profile.vendor.verify", return_value={"sha256": "fixture"}), \
+                 patch("econ_interp.stage0.profile.datasets.profile_groups", return_value=groups), \
+                 patch("econ_interp.stage0.profile.datasets.option_a_distribution", side_effect=measure), \
+                 patch("econ_interp.stage0.profile.budget_fits.fit_budget_utilities", side_effect=fit) as fitter, \
+                 patch("econ_interp.stage0.runner.emit") as emit:
+                profiles(root, config, gates)
+                inline_gate = emit.call_args
+                self.assertEqual(fitter.call_count, 2)
+
+                fitter.side_effect = AssertionError("deferred evaluation executed the fitter")
+                deferred = {**config, "output": "deferred", "budget_fits": "defer"}
+                self.assertEqual(profiles(root, deferred, gates)["budget_fits"], "DEFERRED")
+                self.assertEqual(emit.call_args, inline_gate)
+                self.assertEqual(fitter.call_count, 2)
+                self.assertEqual(list(read_parquet(root/"inline/profile.parquet")),
+                                 list(read_parquet(root/"deferred/profile.parquet")))
+                exploratory = list(read_parquet(root/"inline/profile_exploratory.parquet"))
+                budget_rows = [item for item in exploratory if "fits" in item]
+                self.assertEqual([item for item in exploratory if "fits" not in item],
+                                 list(read_parquet(root/"deferred/profile_exploratory.parquet")))
+                self.assertEqual(len(budget_rows), 2)
+                before = {path: path.read_bytes() for path in (root/"deferred").iterdir()}
+
+                only = {**deferred, "budget_fits": "only"}
+                fitter.side_effect = [budget_rows[0]["fits"], KeyboardInterrupt()]
+                with self.assertRaises(KeyboardInterrupt):
+                    profiles(root, only, gates)
+                records = root/"deferred/exploratory-budget-fits/records"
+                self.assertEqual(len(list(records.glob("exploratory-*.json"))), 1)
+
+                fitter.reset_mock(side_effect=True)
+                fitter.side_effect = RuntimeError("advisory solver failed")
+                self.assertEqual(profiles(root, only, gates)["incomplete"], 1)
+                self.assertEqual(len(list(records.glob("exploratory-*.json"))), 1)
+                fitter.reset_mock(side_effect=True)
+                fitter.side_effect = fit
+                self.assertEqual(profiles(root, only, gates)["incomplete"], 0)
+                self.assertEqual(fitter.call_count, 1)
+                self.assertEqual(fitter.call_args.args[0][0]["id"], "P")
+                table = root/"deferred/exploratory-budget-fits/profile_budget_fits_exploratory.parquet"
+                self.assertEqual(list(read_parquet(table)), budget_rows)
+                self.assertEqual(emit.call_count, 2)
+                self.assertTrue(all(path.read_bytes() == content for path, content in before.items()))
+                with self.assertRaisesRegex(ValueError, "Resume identity mismatch"):
+                    profiles(root, {**only, "seed": 2}, gates)
+
     def test_dominance_belief_resolutions_and_higher_mean(self):
         from econ_interp.stage0.profile.menu_statistics import objective_dominance, seu_dominance
 

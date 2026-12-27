@@ -1,0 +1,4 @@
+stimuli: artifacts/stimuli
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-gemma-2-27b-it/pairs/splits.json
+dependency_links: job1-config/shared/no-links.json
+output: artifacts/job1/exploratory-gemma-2-27b-it/pilot-clusters/clusters.json

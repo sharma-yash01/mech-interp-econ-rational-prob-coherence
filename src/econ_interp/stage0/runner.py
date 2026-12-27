@@ -302,8 +302,11 @@ def profiles(root, config, gates):
     from econ_interp.stage0.profile.synthetic import generate, option_a_evidence, parallel, reuse_evidence
     from econ_interp.stage0.profile.datasets import attempt
 
-    exact({k: v for k, v in config.items() if k not in {"power_results", "workers", "control_cache"}},
+    exact({k: v for k, v in config.items() if k not in {"power_results", "workers", "control_cache", "budget_fits"}},
           "stimuli scores bindings equality_tolerance output model seed tie_policy seu_forms coherence_dataset")
+    budget_fits = config.get("budget_fits", "inline")
+    if budget_fits not in ("inline", "defer", "only"):
+        raise ValueError("budget_fits must be inline, defer, or only")
     if any(read_json(root/path/"complete.json")["model"]["name"] != config["model"] for path in config["scores"]):
         raise Blocked("Profile scores do not belong to the configured model")
     rows = [r for directory in config["scores"] for r in join(root/config["stimuli"], root/directory)]
@@ -316,6 +319,8 @@ def profiles(root, config, gates):
     if len(protocol) != 1:
         raise Blocked("Do not mix response protocols in a profile")
     split_power = protocol == {GRID_PROTOCOL}
+    if budget_fits == "only" and not split_power:
+        raise Blocked("Standalone budget fits require the grid profile protocol")
     workers = config.get("workers", 1)
     if split_power and config["seu_forms"] != policy["profile"]["seu_forms"]:
         raise Blocked("SEU forms changed from the configured synthetic policy")
@@ -330,7 +335,9 @@ def profiles(root, config, gates):
     else:
         power_input = generate(instruments, policy, gates, scorer, **binding)
     power = check(power_input, gates, equality_tolerance=config["equality_tolerance"])
-    write_json(root/config["output"]/"profile_power.json", power)
+    output = root/config["output"]
+    if budget_fits != "only":
+        write_json(output/"profile_power.json", power)
     if split_power:
         admission = family_admission(power)
     else:
@@ -344,6 +351,26 @@ def profiles(root, config, gates):
         raise Blocked("Do not combine profile results from different models")
     if set(config["seu_forms"].values()) != {"stated", "omitted"}:
         raise Blocked("SEU requires both explicitly mapped probability forms")
+    if budget_fits == "only":
+        from econ_interp.shared.io import RecordStore, source_hash
+        from econ_interp.stage0.profile.budget_fits import fit_budget_instruments
+
+        directory = output/"exploratory-budget-fits"
+        store = RecordStore(directory/"records", {
+            "config": config, "rows_sha256": digest(instruments), "acceptance_sha256": digest(power_input),
+            "scorer_and_design": binding, "gates": gates, "policy": policy, "source_sha256": source_hash(),
+        })
+        results = fit_budget_instruments(grouped, admission, policy["profile"]["budget_utility_fits"],
+                                         seed=config["seed"], workers=workers, store=store)
+        incomplete = sum(row.get("status") == "INCOMPLETE" for row in results)
+        if results:
+            write_parquet(directory/"profile_budget_fits_exploratory.parquet", results)
+            status = "EXPLORATORY_BUDGET_FITS_INCOMPLETE" if incomplete else "EXPLORATORY_BUDGET_FITS_WRITTEN"
+        else:
+            status = "EXPLORATORY_BUDGET_FITS_NO_ACCEPTED_INSTRUMENTS"
+        report = {"status": status, "analysis": "exploratory", "instruments": len(results), "incomplete": incomplete}
+        write_json(directory/"budget_fits_exploratory.json", report)
+        return report
     groups = defaultdict(list)
     choices = defaultdict(list)
     for row in rows:
@@ -378,7 +405,6 @@ def profiles(root, config, gates):
     decision = "PASS" if passed else "FAIL" if admission["afriat"] else "UNRESOLVED"
     branch = "coherent" if passed else "descriptive_fit" if admission["afriat"] else "instrument_unresolved"
     coherent.update(coherence_decision=decision, afriat_instrument_accepted=admission["afriat"], advisory=False)
-    output = root/config["output"]
     write_parquet(output/"profile.parquet", [coherent])
     emit(root, "C2.coherence", config["model"], decision, branch, coherent, threshold,
          step=2, statistic=float(coherent["modal"]))
@@ -421,22 +447,11 @@ def profiles(root, config, gates):
                       for r in results if r["id"] in arm_p]
         if arithmetic:
             results.append({"id": "afriat_payout_display", "analysis": "primary", "comparisons": arithmetic})
-        from econ_interp.stage0.profile.budget_fits import fit_budget_utilities
-        by_instrument = defaultdict(list)
-        for (kind, dataset, role, arm, form), items in grouped.items():
-            if kind in {"afriat", "seu"} and admission[kind]:
-                by_instrument[(kind, role, arm, form)].extend(items)
-        instruments = sorted(by_instrument.items())
-        fitted = parallel(attempt, [(fit_budget_utilities, (items, policy["profile"]["budget_utility_fits"]),
-                                     {"seed": int(digest([config["seed"], instrument])[:16], 16),
-                                      "stated": instrument[-1] != "omitted"}) for instrument, items in instruments], workers)
-        for (instrument, _), outcome in zip(instruments, fitted):
-            identifier = "budget-fit-" + digest(instrument)
-            if "error" in outcome:
-                advisory_error(identifier, outcome["error"])
-            else:
-                results.append({"id": "exploratory-" + identifier, "analysis": "exploratory",
-                                "instrument": list(instrument), "fits": outcome["value"]})
+        if budget_fits == "inline":
+            from econ_interp.stage0.profile.budget_fits import fit_budget_instruments
+
+            results.extend(fit_budget_instruments(grouped, admission, policy["profile"]["budget_utility_fits"],
+                                                  seed=config["seed"], workers=workers))
     ce_reports = []
     if split_power:
         from econ_interp.stage0.profile.ce import compare as compare_ce, summary as ce_summary
@@ -478,7 +493,10 @@ def profiles(root, config, gates):
     for analysis, name in [("primary", "profile.parquet"), ("exploratory", "profile_exploratory.parquet")]:
         subset = [r for r in results if r["analysis"] == analysis]
         if subset: write_parquet(root/config["output"]/name, subset)
-    return {"status": "PROFILE_WRITTEN", "coherent": passed, "coherence_decision": decision, "accepted_instruments": admission, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
+    report = {"status": "PROFILE_WRITTEN", "coherent": passed, "coherence_decision": decision, "accepted_instruments": admission, "transitivity_mixture_comparison": "per_triple_convex_hull", "unseen_lottery_mixture": "separate_DEF-17_resolution_required"}
+    if split_power and budget_fits == "defer":
+        report["budget_fits"] = "DEFERRED"
+    return report
 
 
 def mixture(root, config, gates):
@@ -700,9 +718,9 @@ def power(root, config, gates):
 def main(step):
     parser = argparse.ArgumentParser(description="Explicit Stage 0 analysis/assembly; no automatic next stage")
     parser.add_argument("--root", type=Path, default=package_root())
-    actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture", "build-cluster-manifest"],
+    actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture", "build-cluster-manifest", "recovery"],
                "profile": ["evaluate", "vendor", "synthetic"], "pairs": ["split", "inputs", "build", "certainty-build", "confounds", "evaluation-inputs", "power-inputs", "certainty-design", "swap-design"],
-               "benchmark": ["run", "smoke", "budget"], "freeze": ["power", "prepare", "finalize", "expansion-freeze"],
+               "benchmark": ["prepare", "run", "smoke", "budget", "certify"], "freeze": ["power", "selections", "prepare", "finalize", "expansion-freeze"],
                "environment": ["lock"]}
     parser.add_argument("--action", choices=actions[step], required=True)
     parser.add_argument("--config", type=Path)
@@ -751,6 +769,9 @@ def main(step):
         from econ_interp.stage0.components import OPERATIONS, dispatch
         if f"{step}.{args.action}" in OPERATIONS:
             result = dispatch(f"{step}.{args.action}", root, config, gates)
+        elif step == "behavior" and args.action == "recovery":
+            from econ_interp.stage0.behavior.recovery import run
+            result = run(root, config, gates)
         elif step == "profile":
             if args.action == "vendor":
                 from econ_interp.stage0.profile.vendor import install
@@ -760,6 +781,9 @@ def main(step):
             from econ_interp.stage0.freeze import prepare, finalize
             if args.action == "power":
                 result = power(root, config, gates)
+            elif args.action == "selections":
+                from econ_interp.stage0.cohort_freeze import build_selections
+                result = build_selections(root, config)
             elif args.action == "expansion-freeze":
                 from econ_interp.stage0.expansion_freeze import freeze
                 result = freeze(root, config)
@@ -779,7 +803,14 @@ def main(step):
             result = lock(root,platform_name=args.platform,output=args.output,requirements_path=args.requirements)
         else:
             from econ_interp.stage0.benchmark import run, technical_projection
-            if args.action == "run": result = run(root, config, gates)
+            if args.action == "prepare":
+                from econ_interp.stage0.benchmark import prepare_pairs
+                result = prepare_pairs(root, config, gates)
+            elif args.action == "certify":
+                from econ_interp.stage0.benchmark import certify
+                result = certify(root, config, gates, run_directory=destination,
+                                 run_id=args.run_id or 'technical-benchmark-'+digest(config)[:16])
+            elif args.action == "run": result = run(root, config, gates)
             elif args.action == "smoke":
                 from econ_interp.stage0.benchmark import fixture_smoke
                 result = fixture_smoke(root, config)
@@ -787,8 +818,12 @@ def main(step):
                 exact(config, "measurements workload output")
                 result = technical_projection(read_json(root/config["measurements"]), read_json(root/config["workload"]))
                 write_json(root/config["output"], result)
-        print({"step": step, "action": args.action, "status": result.get("status", result.get("decision", "WRITTEN"))})
-        return 2 if result.get("decision") in {"FAIL", "UNRESOLVED"} else 0
+        summary = {"step": step, "action": args.action, "status": result.get("status", result.get("decision", "WRITTEN"))}
+        if step == "profile" and "budget_fits" in result:
+            summary["budget_fits"] = result["budget_fits"]
+        print(summary)
+        return 2 if (result.get("decision") in {"FAIL", "UNRESOLVED"}
+                     or result.get("status") == "EXPLORATORY_BUDGET_FITS_INCOMPLETE") else 0
     except (Blocked, ValueError, FileNotFoundError, KeyError) as exc:
         from econ_interp.shared.reports.review import current_run, copy_stop_reviews, blocked_review
         if current_run():

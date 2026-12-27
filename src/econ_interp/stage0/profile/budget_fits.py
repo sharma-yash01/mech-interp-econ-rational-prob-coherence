@@ -4,8 +4,9 @@ from fractions import Fraction
 import numpy as np
 from scipy.optimize import brentq, minimize, minimize_scalar
 from scipy.special import wrightomega
+from econ_interp.shared.io import digest
 from econ_interp.stage0.behavior.choice_models import tk
-from econ_interp.stage0.profile.datasets import distribution, payload
+from econ_interp.stage0.profile.datasets import attempt, distribution, payload
 from econ_interp.stage0.profile.menu_feasibility import budget_menus
 
 
@@ -229,3 +230,35 @@ def fit_budget_utilities(rows, settings, *, seed, stated):
         results[family] = {"folds": folds, "predictions": predictions, "unresolved_count": len(predictions)-len(complete),
                            "held_out_shortfall_mean": float(np.mean(complete)) if complete else None}
     return results
+
+
+def _fit_instrument(instrument, rows, settings, seed, store):
+    identifier = "exploratory-budget-fit-" + digest(instrument)
+    if store is not None:
+        saved = store.get(identifier)
+        if saved is not None:
+            return saved
+    result = attempt(fit_budget_utilities, (rows, settings), {
+        "seed": int(digest([seed, instrument])[:16], 16),
+        "stated": instrument[-1] != "omitted",
+    })
+    row = {"id": identifier, "analysis": "exploratory", "advisory": True}
+    if "error" in result:
+        return {**row, "status": "INCOMPLETE", "reason": result["error"]}
+    row.update(instrument=list(instrument), fits=result["value"])
+    # Save in the worker so an earlier slow task cannot hold this result in memory.
+    if store is not None:
+        store.put(identifier, row)
+    return row
+
+
+def fit_budget_instruments(grouped, admission, settings, *, seed, workers, store=None):
+    from collections import defaultdict
+    from econ_interp.stage0.profile.synthetic import parallel
+
+    instruments = defaultdict(list)
+    for (kind, dataset, role, arm, form), items in grouped.items():
+        if kind in {"afriat", "seu"} and admission[kind]:
+            instruments[(kind, role, arm, form)].extend(items)
+    tasks = [(instrument, items, settings, seed, store) for instrument, items in sorted(instruments.items())]
+    return parallel(_fit_instrument, tasks, workers)

@@ -1,0 +1,4 @@
+stimuli: artifacts/stimuli
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-llama-3.1-70b-instruct/pairs/splits.json
+dependency_links: job1-config/shared/no-links.json
+output: artifacts/job1/exploratory-llama-3.1-70b-instruct/pilot-clusters/clusters.json

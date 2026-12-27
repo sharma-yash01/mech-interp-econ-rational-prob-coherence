@@ -1,0 +1,15 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/exploratory-expansion/exploratory-gemma-2-27b-it/pilot-independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-gemma-2-27b-it/pilot-independent
+split_manifest: null
+cluster_manifest: artifacts/job1/exploratory-gemma-2-27b-it/pilot-clusters/clusters.json
+specs: config/analysis/behavior-fit-specs.json
+output: artifacts/job1/exploratory-gemma-2-27b-it/pilot-fit
+model: exploratory-gemma-2-27b-it
+fold_seed: 2026120901
+bootstrap_seed: 2026120903
+comparison_seed: 2026120904
+bootstrap_workers: 40

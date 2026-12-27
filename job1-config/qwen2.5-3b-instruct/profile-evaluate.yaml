@@ -15,4 +15,5 @@ seu_forms:
 coherence_dataset: afriat:afriat-p0-dataset-000:N:combined:ccei
 power_results: artifacts/job1-profile/shared-acceptance/synthetic.json
 workers: 40
+budget_fits: defer
 control_cache: artifacts/job1-profile/shared-controls

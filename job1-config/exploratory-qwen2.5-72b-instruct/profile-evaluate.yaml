@@ -1,0 +1,19 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/job1-profile/exploratory-qwen2.5-72b-instruct/independent
+bindings: config/analysis/profile-bindings.json
+equality_tolerance: 1.0e-08
+output: artifacts/job1-profile/exploratory-qwen2.5-72b-instruct/evaluation
+model: exploratory-qwen2.5-72b-instruct
+seed: 2026120904
+tie_policy: first_in_frozen_grid
+seu_forms:
+  '0': stated
+  '1': stated
+  '2': omitted
+  '3': omitted
+coherence_dataset: afriat:afriat-p0-dataset-000:N:combined:ccei
+power_results: artifacts/job1-profile/shared-acceptance/synthetic.json
+workers: 40
+budget_fits: defer
+control_cache: artifacts/job1-profile/shared-controls

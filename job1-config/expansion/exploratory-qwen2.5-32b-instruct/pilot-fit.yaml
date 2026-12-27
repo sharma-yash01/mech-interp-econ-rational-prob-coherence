@@ -1,0 +1,15 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/exploratory-expansion/exploratory-qwen2.5-32b-instruct/pilot-independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-qwen2.5-32b-instruct/pilot-independent
+split_manifest: null
+cluster_manifest: artifacts/job1/exploratory-qwen2.5-32b-instruct/pilot-clusters/clusters.json
+specs: config/analysis/behavior-fit-specs.json
+output: artifacts/job1/exploratory-qwen2.5-32b-instruct/pilot-fit
+model: exploratory-qwen2.5-32b-instruct
+fold_seed: 2026120901
+bootstrap_seed: 2026120903
+comparison_seed: 2026120904
+bootstrap_workers: 40
