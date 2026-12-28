@@ -53,11 +53,11 @@ def validate(tasks):
 
 
 def build(policy):
-    """Expand all six models; eligibility is evaluated later, never guessed here."""
+    """Expand the configured cohort before evaluating eligibility."""
     coverage = policy['coverage']
     models = coverage['models']
-    if len(models) != 6 or len(set(models)) != 6:
-        raise ValueError('Combined study requires the six distinct roster models')
+    if not models or len(set(models)) != len(models):
+        raise ValueError('Combined study requires a nonempty roster of distinct models')
     primary = coverage['main_primary_candidate']
     if primary not in models:
         raise ValueError('Primary missing from roster')
@@ -84,13 +84,13 @@ def build(policy):
         profile_eval = node('profile-evaluate', 'evaluate_profile', 'cpu', [profile, synthetic], splits=['profile'])
         split = node('split', 'construct_split', 'cpu', [fit])
         pairs = node('pairs', 'construct_pairs', 'cpu', [fit, split])
-        confounds = node('confounds', 'evaluate_confounds', 'cpu', [pairs])
-        behavior = node('train-validation', 'collect_train_validation', 'gpu', [pairs, confounds], splits=['train', 'validation'])
+        behavior = node('train-validation', 'collect_train_validation', 'gpu', [pairs], splits=['train', 'validation'])
         refit = node('train-fit', 'fit_train', 'cpu', [fit, behavior], splits=['pilot', 'train'])
         certainty = node('certainty', 'evaluate_certainty', 'cpu', [behavior], splits=['train', 'validation'])
         mass = node('valid-mass', 'valid_mass', 'cpu', [behavior], splits=['train', 'validation'])
         mixture = node('mixture', 'evaluate_mixture', 'cpu', [refit, behavior], splits=['pilot', 'validation'])
         evaluation = node('evaluate', 'evaluate_behavior', 'cpu', [refit, certainty, mass], splits=['validation'])
+        confounds = node('confounds', 'evaluate_confounds', 'cpu', [pairs, evaluation])
         joint = node('joint', 'collect_joint', 'gpu', [pilot, profile, behavior], splits=['pilot', 'profile', 'train', 'validation'], advisory=True)
         node('joint-analysis', 'analyze_joint', 'cpu', [joint], splits=['pilot', 'profile', 'train', 'validation'], advisory=True)
         power = node('power', 'power', 'cpu', [evaluation, pairs], splits=['pilot', 'train', 'validation'])

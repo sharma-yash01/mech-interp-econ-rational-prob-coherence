@@ -1,0 +1,51 @@
+recipients: artifacts/job1/exploratory-qwen2.5-72b-instruct/pair-inputs/recipients.json
+donors: artifacts/job1/exploratory-qwen2.5-72b-instruct/pair-inputs/donors.json
+constructed_donors: artifacts/job1/exploratory-qwen2.5-72b-instruct/pair-inputs/constructed-donors.json
+pilot_fit: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit/selected.fit.json
+bootstrap_draws: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit/bootstrap_draws.parquet
+model: exploratory-qwen2.5-72b-instruct
+seed: 2026120905
+iso_metric: union_outcome_utility_range
+iso_tolerance: 0.001
+cells:
+- cell: 1
+  split: test
+  count: 200
+- cell: 2
+  split: test
+  count: 200
+- cell: 3
+  split: test
+  count: 200
+- cell: 4
+  split: test
+  count: 200
+- cell: 1
+  split: validation
+  count: 200
+- cell: 2
+  split: validation
+  count: 200
+- cell: 3
+  split: validation
+  count: 200
+- cell: 4
+  split: validation
+  count: 200
+- cell: 1
+  split: train
+  count: 200
+- cell: 2
+  split: train
+  count: 200
+- cell: 3
+  split: train
+  count: 200
+- cell: 4
+  split: train
+  count: 200
+- cell: das
+  split: train
+  count: 5000
+output: artifacts/job1/exploratory-qwen2.5-72b-instruct/pairs
+pair_input_manifest: artifacts/job1/exploratory-qwen2.5-72b-instruct/pair-inputs/inputs.json

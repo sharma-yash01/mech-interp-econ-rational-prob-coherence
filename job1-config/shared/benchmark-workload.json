@@ -1,0 +1,4 @@
+[
+  {"measurement_id":"exploratory-qwen2.5-72b-instruct","model_revision":"495f39366efef23836d0cfae4fbe635880d2be31","operation":"das_fit","units":74},
+  {"measurement_id":"gemma-2-9b-it","model_revision":"11c9b309abf73637e4b6f9a3fa1e92e615547819","operation":"das_fit","units":74}
+]

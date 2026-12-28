@@ -1,0 +1,10 @@
+model_config: config/models/exploratory-qwen2.5-72b-instruct.yaml
+pairs: artifacts/job1-benchmark/pilot-pairs.json
+device: cuda:0
+seed: 2026120918
+epochs: 10
+batch_size: 32
+learning_rate: 0.001
+layer: 40
+sample_batches: 10
+output: artifacts/job1-benchmark/qwen2.5-72b-estimate.json

@@ -74,7 +74,7 @@ class WorkflowTests(unittest.TestCase):
         tasks = build(cfg)
         index = {t.id: t for t in tasks}
         freeze = index['cohort/HUMAN-2']
-        self.assertEqual(len(freeze.dependencies), 6)
+        self.assertEqual(len(freeze.dependencies), len(cfg['coverage']['models']))
         first = cfg['coverage']['models'][0]
         self.assertEqual(index[first+'/pilot'].dependencies, ())
         self.assertNotIn('cohort/synthetic', index[first+'/profile'].dependencies)

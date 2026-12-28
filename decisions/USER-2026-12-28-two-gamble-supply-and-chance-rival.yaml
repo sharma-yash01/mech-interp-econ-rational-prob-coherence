@@ -1,0 +1,32 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-28'
+source: >-
+  Chat, December 28, 2026. The assistant proposed two changes to the build and asked for approval to record both. The user
+  answered: "i like both fixes. lets record them".
+checkpoint_approval: false
+instructions:
+  D68_two_gamble_supply: >-
+    Run C2.certainty before the close-call repair. If it fires for a Job 2 model, add a two-gamble version of that model's 60
+    sure-amount test problems before the freeze, and keep the originals for a secondary report.
+  D69_chance_of_winning: >-
+    Before the freeze, build exploratory swap pairs in which EV changes while the chance of winning and the maximum payoff
+    stay fixed. In Job 3, test the chance of winning as an exploratory rival target for all three Job 2 models.
+amends: >-
+  Proposal section 5 makes option B a sure amount in half the problems. D68 departs from that for the test problems of a model
+  whose certainty effect fires. It also makes an exception to D54, which kept option B's type.
+assistant_interpretation:
+  D68: >-
+    The effect fires in either direction, as C2.certainty is written. The primary analysis of such a model then has up to 120
+    two-gamble test problems, and the supply check counts only problems the primary analysis keeps.
+  D69: >-
+    The pairs change only option A's lower payoff. They and the rival target are exploratory: they never choose a site, decide a
+    gate or change the headline. No recorded rival target or control is dropped.
+disclosure: >-
+  Made after pilot, train and validation answers had been seen. No test-split answer was read. Exploratory estimate of usable
+  test problems of 120 under D68, against about 85 wanted: Qwen2.5 72B 88 [74, 102], Qwen3 32B 114 [106, 120], Gemma 2 9B
+  74 [58, 88]. Gemma 2 9B may still fall short.
+preserved:
+  - Thresholds in config/gates.yaml, the 120 test problem IDs, the sealed test answers and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented.

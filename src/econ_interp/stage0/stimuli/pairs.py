@@ -64,6 +64,12 @@ def predicted_gap(row, fitted, gates):
     return float(logit(p))
 
 
+def recipient_gap(row, fitted, gates, *, das=False):
+    if not das and row.get("corrected_gap") is not None:
+        return row["corrected_gap"]
+    return predicted_gap(row, fitted, gates)
+
+
 def constructed_options(recipient_a, cell, fitted, *, levels, maximum, iso_tolerance, rng):
     """Integer-dollar option A replacements on the design's probability levels, by contrast direction.
 
@@ -150,7 +156,7 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
     for recipient in recipients:
         if any(k.startswith("observed") for k in recipient):
             raise ValueError("Pair construction must not receive model outcomes")
-        if abs(predicted_gap(recipient, fitted, gates)) > gates["behavior"]["near_indifference_abs_gap_max"]:
+        if abs(recipient_gap(recipient, fitted, gates, das=cell == DAS_POOL)) > gates["behavior"]["near_indifference_abs_gap_max"]:
             rejected["near_indifference"] += 1
             continue
         if recipient["split"] == "train" and (recipient["frame"] != "canonical" or recipient["a_first_sign"] != 1):

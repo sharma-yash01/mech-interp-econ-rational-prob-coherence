@@ -18,6 +18,39 @@ def periodic_active():
     return getattr(_local, 'active', False)
 
 
+def serve_uploads(root):
+    """Own the host ledger until the operator stops the shared uploader."""
+    import signal
+    from econ_interp.shared.storage_async import UploadLedger, UploadService, options
+
+    ledger = UploadLedger(Path(root)/options()['ledger_path'])
+    stop = threading.Event()
+    def end(_signum, _frame):
+        stop.set()
+
+    with single_writer(ledger.path.with_suffix('.service.lock')):
+        old = {sig: signal.signal(sig, end) for sig in (signal.SIGINT, signal.SIGTERM)}
+        try:
+            print('Step 6 uploader active', flush=True)
+            UploadService(ledger).run(stop)
+        finally:
+            for sig, handler in old.items():
+                signal.signal(sig, handler)
+
+
+def require_upload_service(root):
+    from econ_interp.shared.guards import Blocked
+    from econ_interp.shared.storage_async import UploadLedger, options
+
+    ledger = UploadLedger(Path(root)/options()['ledger_path'])
+    try:
+        with single_writer(ledger.path.with_suffix('.service.lock')):
+            pass
+    except ValueError:
+        return ledger
+    raise Blocked('Start the shared Step 6 uploader before capturing activations')
+
+
 @contextmanager
 def transfers(root, run):
     from econ_interp.shared.storage_async import UploadLedger, UploadService, options, transport

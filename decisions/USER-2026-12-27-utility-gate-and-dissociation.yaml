@@ -1,0 +1,26 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Chat, December 27, 2026. O2: the user directed "lets go with this option and this null hypothesis disproving of
+  no evidence utility estimation beats EV estimation". O4: "i like the suggested option. lets go with that", asking
+  which limits to impose.
+checkpoint_approval: false
+instructions:
+  D55_O2_utility_gate: >-
+    C2.utility_gate decides between the utility and EV branches, with its thresholds unchanged. The null hypothesis is
+    that the utility model does not beat EV. A failure is reported as no evidence that utility beats EV, and the report
+    names the condition that failed. It is not reported as evidence that the model uses EV.
+  D56_O4_dissociation_set: >-
+    Accept the rebuilt dissociation-set rule for utility-branch models. EV-branch models use an EV-against-cues version.
+proposed_not_yet_accepted:
+  D56_EV_version_limits: >-
+    Existing cue, joint-nuisance and maximum-payoff limits with EV as the target; EV and maximum payoff disagree on at
+    least 20% of items; probability of the best and of the worst outcome reported without a limit.
+disclosure: >-
+  Made after the pilot fits and the train and validation answers had been seen. The EV version was designed after that
+  data. No test-split answer was read.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented. The EV version is not built.

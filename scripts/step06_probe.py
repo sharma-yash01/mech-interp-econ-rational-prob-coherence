@@ -1,4 +1,4 @@
-"""Fixture-only Step 6 driver."""
+"""Step 6 archive and probe driver, with a shared upload service mode."""
 from pathlib import Path
 import sys
 

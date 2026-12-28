@@ -1,0 +1,46 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Explicit instructions in chat on December 27, 2026, answering open items O17, O9, O12, O14 and O15
+  after the D27 bypass and the D28 roster.
+checkpoint_approval: false
+completes:
+  record: decisions/USER-2026-12-27-primary-model-amendment.yaml
+  field: instructions.replacement_primary
+instructions:
+  O17_primary: >-
+    qwen2.5-72b-instruct (exploratory-qwen2.5-72b-instruct) is the primary model. Qwen3 32B and
+    Gemma 2 9B IT continue through Job 1 and Job 2 under D28 as the secondary model and the
+    cross-family replication. Each model still passes its own gates.
+  O9_label_swap_site_check: report_across_label_assignments_do_not_gate
+  O12_step8_orientation: >-
+    orient each pair by the winning target's predicted change; orient Cell 2 by the change in maximum
+    payoff; no plain unsigned average
+  O14_recovery_tolerances: >-
+    delegated to the assistant; set from synthetic-agent fixture recovery and recorded in
+    behavior.recovery_numerical_tolerances before any study fit-recovery run
+  O15_step6_archive: >-
+    full residual archive for all three D28 models, streamed to S3; no four-boundary reduction
+justification:
+  O17: >-
+    Qwen2.5 72B is the only coherence pass whose budget answers vary (gate CCEI 1.00; sampled CCEI 0.77
+    [0.51, 0.84]; 11 of 15 datasets pass, 1 constant). Label mass 1.000. Pilot RDU fit beats EV. Exploratory
+    except the two gates.
+  O15: the site of a utility code is unknown before Step 5, so every layer is kept
+known_risks:
+  - '72B: position effect about +2.7 logits; observed close calls about 34 of 120 against 85 (O1 open)'
+  - '72B: budget split barely follows price (Spearman 0.04); leans to the sure option at equal EV (+1.9, exploratory)'
+  - '72B full archive is about 6.3 TB (scaled, not measured); Hydra has about 1.25 to 1.6 TB free, so the archive must stream to S3'
+disclosure: >-
+  Chosen after seeing both pilot halves, all 14 coherence results, the pilot fits and train/validation
+  behavior for 13 models. The paper must say so and report every model screened.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+still_open: [O1, O2, O3, O4, O5, O6, O7, O8, O10, O11, O13, O16, O18, O19, O20, O21, O22, O24, core_cohort_closure]
+runtime_status: >-
+  Not implemented. config/scientific-spec.yaml still names qwen2.5-7b-instruct in
+  coverage.main_primary_candidate with scope.primary_candidate_ineligible Y1_fails_keep_fixed_primary;
+  cohort_freeze.py still enforces the December 24 rule; label_swap_site_check is still pending;
+  recovery_numerical_tolerances is null; Step 6 writes the whole archive locally and has no streaming S3 path.

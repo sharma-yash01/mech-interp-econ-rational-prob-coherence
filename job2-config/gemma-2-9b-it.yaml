@@ -1,0 +1,23 @@
+purpose: study
+model: gemma-2-9b-it
+model_config: config/models/gemma-2-9b-it.yaml
+device: cuda:0
+seed: 1720269742416959420
+target_receipt: reports/validation/job2-target-gemma2.json
+pairs: artifacts/job1/gemma-2-9b-it/pairs/pairs.parquet
+clusters: artifacts/job1/gemma-2-9b-it/pairs/clusters.json
+split_manifest: artifacts/full-sweep-grid-v2/gemma-2-9b-it/pairs/splits.json
+stimuli: artifacts/job1/gemma-2-9b-it/close-call-repair/stimuli
+swapped_stimuli: artifacts/job1/gemma-2-9b-it/close-call-repair/stimuli-label-swap
+score_directories:
+- artifacts/job1-train-validation/gemma-2-9b-it/independent
+- artifacts/label-swap/gemma-2-9b-it/train-validation-independent
+expansion_freeze: null
+probe:
+  design: artifacts/job1/gemma-2-9b-it/probe-inputs/probe-design.json
+  archive:
+    shard_bytes: 67108864
+    metadata_bytes: 67108864
+    temporary_bytes: 268435456
+    io_bytes_per_second: 104857600.0
+    dtype: bfloat16

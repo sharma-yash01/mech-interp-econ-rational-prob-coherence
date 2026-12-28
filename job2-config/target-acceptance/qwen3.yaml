@@ -1,0 +1,6 @@
+model_config: config/models/exploratory-qwen3-8b.yaml
+device: cuda:0
+gap_atol: 0.01
+gradient_rtol: 0.01
+seed: 2026120907
+output: reports/validation/job2-target-qwen3.json

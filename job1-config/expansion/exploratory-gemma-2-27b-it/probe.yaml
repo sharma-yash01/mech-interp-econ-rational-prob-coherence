@@ -1,0 +1,11 @@
+model_config: config/models/exploratory-gemma-2-27b-it.yaml
+collections:
+- artifacts/job1-train-validation/exploratory-gemma-2-27b-it/independent
+- artifacts/label-swap/exploratory-gemma-2-27b-it/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-gemma-2-27b-it/pairs/splits.json
+analysis_clusters: artifacts/job1/exploratory-gemma-2-27b-it/analysis-clusters/clusters.json
+pair_inputs: artifacts/job1/exploratory-gemma-2-27b-it/pair-inputs
+pilot_fit: artifacts/job1/exploratory-gemma-2-27b-it/pilot-fit
+train_fit: artifacts/job1/exploratory-gemma-2-27b-it/train-fit
+selections_output: artifacts/job1/exploratory-gemma-2-27b-it/probe-selections
+output: artifacts/job1/exploratory-gemma-2-27b-it/probe-inputs

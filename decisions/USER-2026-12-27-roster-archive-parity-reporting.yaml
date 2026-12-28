@@ -1,0 +1,42 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Explicit instructions in chat on December 27, 2026, after the assistant answered questions on constant splits,
+  close calls, Qwen2.5 7B, the Step 6 archive and parity tiers. Follows USER-2026-12-27-job2-scope-and-rules.yaml.
+checkpoint_approval: false
+instructions:
+  D48_qwen7b_not_in_job2: >-
+    Qwen2.5 7B Instruct does not enter Job 2, including any exploratory Step 9a reproduction. It keeps its full
+    Job 1 behavioral results.
+  D49_streaming_archive_with_deletion: >-
+    The Step 6 archive writer streams asynchronously: bounded pinned host buffers, a bounded write queue, shards
+    staged on local disk under a fixed disk budget, and a separate uploader that writes each shard to the private
+    S3 bucket, verifies it (size and SHA-256 checksum), records it in a ledger, and then deletes the local copy.
+    When the budget is full, writing blocks and capture waits (backpressure); nothing is deleted before
+    verification. Span-site data keeps its own directory and prefix (D40). Extends D35.
+  D50_parity_tier_reporting: >-
+    Every parity and acceptance report states which tier (D44) each model, architecture and quantity passes,
+    with the observed maximum error. Admission still uses tier 1 only.
+  D51_gemma3_timing: >-
+    Gemma 3 27B may arrive after the D28 models start Job 2. It is analysed beside Gemma 2 9B and the other models
+    when it does (D38, D39 unchanged).
+confirmed:
+  D36_constant_split: >-
+    Reaffirmed. A constant split passes GARP by construction, so it does not count as coherence evidence. Report
+    the probability-tracking check beside it (D46).
+justification:
+  D48: >-
+    Its choices follow letter and listing position, not value: letter -3.85 and position +4.35 logits, 0 of 150
+    pilot problems answered the same way in all four presentations, CCEI 0.47. Its near-indifferent recipients come
+    from the two biases cancelling. In the swapped-letter half they add (mean gap +8.4 logits, smallest 6.0), so that
+    half has no close calls. A patching effect there would measure the letter and position pathways, not valuation.
+  D49: >-
+    The full archive (about 6.3 TB for 72B) exceeds free host disk; streaming with verified deletion bounds both
+    memory and disk without stopping the GPUs.
+disclosure: Made after seeing all Job 1 results so far; before any Job 2 or test-split data.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+still_open: [O1, O2, O4, O10, O19, O25, job2_batching]
+runtime_status: Not implemented. No streaming writer, tier reporting or close-call repair exists in code.

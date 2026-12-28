@@ -1,0 +1,263 @@
+"""Admission and Stage 1 execution for sealed, model-specific Job 1 handoffs."""
+from pathlib import Path
+
+from econ_interp.shared.config import ModelConfig, StimuliConfig, load
+from econ_interp.shared.config_data import parse_data
+from econ_interp.shared.guards import Blocked, decision, execution_scope, frozen, no_go
+from econ_interp.shared.io import digest, file_hash, git_revision, read_json, read_parquet, source_hash, write_json
+from econ_interp.shared.models.adapters import load_model, load_tokenizer
+from econ_interp.stage0.freeze import safe_path
+from econ_interp.stage0.stimuli.label_swap import verify_supplement
+from econ_mechanistic.shared.encoding import encode_pair
+from econ_mechanistic.shared.interventions import LiveInterventions
+from econ_mechanistic.stage1 import screen
+
+
+def expansion_handoff(root, name, model):
+    if name != f'prereg/expansion/{model}.json' or not model.startswith('exploratory-'):
+        raise Blocked('Use the model-specific expansion freeze')
+    value = read_json(safe_path(root, name))
+    if (value.get('status'), value.get('analysis'), value.get('model')) != ('EXPANSION_FROZEN', 'exploratory', model):
+        raise Blocked('Wrong expansion freeze scope')
+    required = {'config/gates.yaml', 'config/scientific-spec.yaml', 'decisions/USER-2026-12-24-model-roster.yaml'}
+    if not required <= set(value['files']):
+        raise Blocked('Incomplete expansion policy bindings')
+    for path, expect in value['files'].items():
+        if file_hash(safe_path(root, path)) != expect:
+            raise Blocked(f'Changed expansion freeze input: {path}')
+    return value
+
+
+def admission(root, config):
+    required = {'purpose', 'model_config', 'model', 'device', 'target_receipt', 'pairs', 'clusters', 'split_manifest',
+                'stimuli', 'swapped_stimuli', 'score_directories', 'seed', 'expansion_freeze'}
+    if not required <= set(config) <= required | {'probe'} or config['purpose'] != 'study':
+        raise ValueError('Declare the exact study run inputs, runtime, and freeze scope')
+    root = Path(root).resolve()
+    decision(root, 'HUMAN-2')
+    if not frozen(root):
+        raise Blocked('Job 2 needs the frozen core cohort')
+    core = read_json(root/'prereg/frozen.json')
+    eligibility = core['selections']['eligibility']
+    if eligibility['decision'] != 'CONTINUE':
+        raise Blocked('The frozen cohort has no eligible continuation')
+    model = config['model']
+    if config['expansion_freeze']:
+        closure = expansion_handoff(root, config['expansion_freeze'], model)
+        entry = closure['eligibility']
+    else:
+        closure = core
+        entry = eligibility['models'].get(model, {})
+    if entry.get('status') != 'ELIGIBLE':
+        raise Blocked(f'Model is ineligible for Job 2: {model}')
+    files = closure['files']
+    expected = [config[k] for k in ('model_config', 'pairs', 'clusters', 'split_manifest')]
+    if len(config['score_directories']) != 2:
+        raise Blocked('Provide both label-assignment collection receipts')
+    expected.extend(f'{d}/complete.json' for d in config['score_directories'])
+    expected.extend(f'{config[k]}/design_manifest.json' for k in ('stimuli', 'swapped_stimuli'))
+    if not set(expected) <= files.keys():
+        raise Blocked('Job 2 inputs lack matching freeze hashes')
+    policy = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
+    methods = policy['analysis']['job2']
+    pending = set(methods['pending_study_rules'])-{'probe_profiles_and_number_geometry'}
+    if pending:
+        raise Blocked('Job 2 screen rules still open: '+', '.join(sorted(pending)))
+    if (methods.get('threshold_comparison') not in {'point_estimate_with_cluster_ci', 'cluster_ci'}
+            or methods.get('label_swap_site_check') not in {'paired_check_preserved_for_das', 'paired_descriptive_report'}
+            or type(methods.get('max_span_drop_fraction')) not in {float, int}
+            or not 0 <= methods['max_span_drop_fraction'] <= 1):
+        raise Blocked('Job 2 requires implemented, frozen screen rules')
+    spec = load(safe_path(root, config['model_config']), ModelConfig)
+    if spec.name != model:
+        raise Blocked('Model configuration mismatch')
+    receipt = read_json(safe_path(root, config['target_receipt']))
+    check_receipt(root, receipt, spec)
+    return entry, spec, methods, receipt
+
+
+def check_receipt(root, receipt, spec):
+    """A passing B300 receipt for this architecture, commit, source and recorded tolerances."""
+    from econ_mechanistic.shared.target_acceptance import parity_tiers, tolerances
+
+    target = receipt.get('target', {})
+    if receipt.get('tolerances') != tolerances(root) or receipt.get('informative') is not True:
+        raise Blocked('B300 acceptance used other tolerances or an uninformative reference check')
+    if (receipt.get('decision') != 'PASS' or receipt.get('fixture_prompts') is not True or not receipt.get('git_commit')
+            or receipt.get('architecture') != spec.architecture or receipt.get('source_sha256') != source_hash()
+            or receipt.get('git_commit') != git_revision(root) or target.get('capability') != [10, 3]
+            or target.get('dtype') != 'bfloat16' or target.get('attention') != 'eager'):
+        raise Blocked('Missing or stale B300 architecture and backend acceptance')
+    tiers = parity_tiers(root, receipt)
+    if receipt.get('reporting_tiers') != tiers or not all(q['passes'][0] for q in tiers['quantities'].values()):
+        raise Blocked('B300 acceptance requires each parity quantity to pass tier 1')
+    return receipt
+
+
+def _selected_collected(root, directories, ids, spec):
+    result = {}
+    for directory in directories:
+        completion = read_json(safe_path(root, f'{directory}/complete.json'))
+        if (completion.get('status') != 'PASS' or completion.get('model', {}).get('name') != spec.name
+                or completion['model'].get('revision') != spec.revision
+                or completion['model'].get('tokenizer_revision') != spec.tokenizer_revision):
+            raise Blocked('Collection receipt is incomplete or uses a different model/tokenizer')
+        for name, expected in completion['results_sha256'].items():
+            path = safe_path(root, f'{directory}/{name}')
+            if file_hash(path) != expected:
+                raise Blocked('Collection score hash differs from its completion receipt')
+            for row in read_parquet(path):
+                if row['split'] not in {'train', 'validation'}:
+                    raise Blocked('Job 2 collection input contains a disallowed split')
+                if ids is None or row['id'] in ids:
+                    if row['id'] in result:
+                        raise Blocked('Duplicate Job 1 encoding across label assignments')
+                    result[row['id']] = row
+    if ids is not None and set(result) != ids:
+        raise Blocked('Job 1 collection is missing encoded recipients')
+    return result
+
+
+def _pairs(root, config, spec, entry, methods, *, include_fixed_chance=False):
+    if entry['target_branch'] == 'ev' and methods.get('ev_branch') != 'cell_1_orient_by_ev_change':
+        raise Blocked('EV branch needs its own frozen pair and sign rule')
+    certainty = read_json(safe_path(root, f"reports/{spec.name}./C2.certainty.evidence.json"))
+    certainty_gate = read_json(safe_path(root, f'reports/gates/{spec.name}.C2.certainty.json'))
+    if certainty_gate['inputs_sha256'] != digest(certainty) or certainty_gate['decision'] != 'PASS':
+        raise Blocked('Unbound certainty branch')
+    cells = set(methods['screen_cells'])
+    pairs = [p for p in read_parquet(safe_path(root, config['pairs'])) if p['recipient']['split'] == 'train'
+             and p['cell'] in cells]
+    if not pairs:
+        raise Blocked('No eligible optimization-free train pairs')
+    if include_fixed_chance and not config['expansion_freeze'] and 'exploratory_fixed_chance' in methods:
+        from econ_interp.stage0.stimuli.fixed_chance import manifest_path, read_pairs
+
+        name = manifest_path(f'artifacts/job1/{spec.name}/pair-inputs/inputs.json')
+        pairs.extend(read_pairs(root, spec.name, name, step=4, split='train'))
+    if certainty['risky_only'] and any(p['recipient']['b_type'] != 'risky' for p in pairs):
+        raise Blocked('The constructed train cells must already follow the frozen certainty scope')
+    ranking_cells = methods['site_selection_cells'][entry['target_branch']]
+    verify_supplement(root/config['stimuli'], root/config['swapped_stimuli'])
+    prompts = {}
+    for directory in (config['stimuli'], config['swapped_stimuli']):
+        manifest = read_json(safe_path(root, f'{directory}/design_manifest.json'))
+        for name in manifest['prompt_files']:
+            prompts.update({p['id']: p for p in read_json(safe_path(root, f'{directory}/{name}'))})
+    templates = {t.id: t for t in load(root/'config/stimuli.yaml', StimuliConfig).templates}
+    assignments = read_json(safe_path(root, config['split_manifest']))['assignments']
+    clusters = read_json(safe_path(root, config['clusters']))
+    saved = _selected_collected(root, config['score_directories'], {p['recipient']['id'] for p in pairs}, spec)
+    tokenizer = load_tokenizer(spec)
+    result = []
+    for pair in pairs:
+        row = encode_pair(pair, prompts, templates, tokenizer, spec, revision=spec.revision,
+                          assignments=assignments, clusters=clusters, allowed_splits={'train'},
+                          exploratory_sites=pair['cell'] in ranking_cells)
+        original = saved[row['recipient']['id']]
+        roles = original['prompt']['label_roles']
+        previous = original['encoding']
+        if (original['split'] != 'train' or previous['input_ids'] != row['recipient']['input_ids']
+                or previous['answer_position'] != row['recipient']['answer_position']
+                or previous['sites'] != row['recipient']['sites']
+                or [previous['label_ids'][roles.index(role)] for role in ('a', 'b')] != row['recipient']['label_ids']):
+            raise Blocked('Job 2 readout differs from the collected encoding')
+        if entry['target_branch'] == 'ev' and pair['cell'] in ranking_cells:
+            from econ_interp.shared.lotteries import Lottery
+            from econ_interp.stage0.behavior.choice_models import value
+            row['predicted_change'] = value(Lottery.from_dict(pair['donor_a']), 'ev', {})-value(
+                Lottery.from_dict(pair['recipient']['a']), 'ev', {})
+        result.append(row)
+    return result, tokenizer
+
+
+def _publish(path, value):
+    if path.exists() and read_json(path) != value:
+        raise Blocked(f'Sealed Job 2 output changed: {path.name}')
+    if not path.exists():
+        write_json(path, value)
+
+
+def run(root, config, output, *, step):
+    from importlib.metadata import version
+    import torch
+
+    from econ_mechanistic.shared.study_job2_reports import publish
+
+    root, output = Path(root).resolve(), Path(output).resolve()
+    if not output.is_relative_to(root/'artifacts/job2'/config['model']):
+        raise Blocked('Study outputs require an isolated model directory under artifacts/job2')
+    with execution_scope(f'job2.step{step:02d}', config['model']):
+        no_go(root)
+        entry, spec, methods, receipt = admission(root, config)
+        if (not config['device'].startswith('cuda:') or not torch.cuda.is_available()
+                or torch.cuda.get_device_capability(config['device']) != (10, 3)
+                or torch.__version__ != receipt['target']['torch'] or torch.version.cuda != receipt['target']['cuda']
+                or version('transformers') != receipt['target']['transformers']
+                or version('pyvene') != receipt['backend']['version']):
+            raise Blocked('Job 2 runtime does not match its B300 acceptance')
+        identity = {'config': config, 'source_sha256': source_hash(), 'target_sha256': digest(receipt),
+                    'core_freeze_sha256': file_hash(root/'prereg/frozen.json'),
+                    'expansion_freeze_sha256': file_hash(root/config['expansion_freeze']) if config['expansion_freeze'] else None}
+        _publish(output/'run-config.json', identity)
+        gates = parse_data(safe_path(root, 'config/gates.yaml').read_bytes())
+        if step == 6:
+            from econ_mechanistic.stage1.study_probe import run as probe
+            settings = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())['analysis']['probes']
+            result = probe(root, output, config, spec, methods, gates, settings)
+            _publish(output/'step06.json', result)
+            return result
+        localized = read_json(safe_path(root, str((output/'step04.json').relative_to(root)))) if step == 5 else None
+        if localized and (localized.get('model') != spec.name or localized.get('identity_sha256') != digest(identity)):
+            raise Blocked('Localization run identity changed')
+        context = {'layers': [f'{spec.layer_module_path}.{i}' for i in range(spec.n_layers)],
+                   'repetitions': gates['bootstrap']['gate_B'], 'seed': config['seed'],
+                   'npe_min': gates['localization']['npe_min'], 'basis': methods['threshold_comparison']}
+        if step == 5 and localized['result']['decision'] != 'PASS':
+            result = {'decision': 'UNRESOLVED', 'sites': [], 'knockouts': []}
+        else:
+            pairs, tokenizer = _pairs(root, config, spec, entry, methods, include_fixed_chance=step == 4)
+            model, _ = load_model(spec, config['device'], tokenizer=tokenizer)
+
+            def train_only(row):
+                if row['split'] != 'train':
+                    raise Blocked('Job 2 site selection is train-only')
+
+            kernel = LiveInterventions(model, spec.revision, authorize=train_only)
+            if step == 4:
+                last = len(context['layers'])-1
+                layer_ids = {'first': 0, 'middle': last//2, 'last': last}
+                result = screen.localize(
+                    kernel, pairs, primary=gates['primary_analysis'], ranking_cells=methods['site_selection_cells'][entry['target_branch']],
+                    screen_cells=methods['screen_cells'], exploratory_roles=methods['exploratory_sites'],
+                    zero_layers={layer_ids[key] for key in methods['zero_control_layers']},
+                    zero_atol=receipt['tolerances']['gap_atol'], **context)
+                exploratory = result.pop('exploratory_sites')
+                _publish(output/'step04-exploratory-sites.json', {'analysis': 'exploratory', 'model': spec.name,
+                                                                 **exploratory})
+                result['exploratory_sites_sha256'] = file_hash(output/'step04-exploratory-sites.json')
+                from econ_interp.stage0.stimuli.fixed_chance import NAME
+
+                fixed_chance = [pair for pair in pairs if pair['cell'] == NAME]
+                if fixed_chance:
+                    contrast = screen.fixed_chance_effects(
+                        kernel, fixed_chance, result, layers=context['layers'],
+                        repetitions=gates['bootstrap']['descriptive_B'], seed=config['seed'])
+                    _publish(output/'step04-exploratory-fixed-chance.json', {'model': spec.name, **contrast})
+                for cell, dropped in result['span_drops_by_cell'].items():
+                    assigned = sum(p['cell'] == int(cell) and p['frame'] == gates['primary_analysis']['frame']
+                                   and p['template'] == gates['primary_analysis']['template'] for p in pairs)
+                    if assigned and dropped/assigned > methods['max_span_drop_fraction']:
+                        result.update(decision='UNRESOLVED', branch_taken='span_drop_limit_exceeded', candidates=[])
+            else:
+                result = screen.route(kernel, pairs, localized['result'], attention_path=spec.attn_module_path,
+                                      cost_max=gates['routing']['knockout_cost_max'], count=gates['das']['n_sites'],
+                                      report_cells=methods['screen_cells'], **context)
+                if methods['label_swap_site_check'] == 'paired_descriptive_report':
+                    result['cross_label_diagnostic'] = screen.cross_label_diagnostic(
+                        kernel, pairs, localized['result'], result['sites'], repetitions=context['repetitions'], seed=config['seed'])
+        value = {'step': step, 'model': spec.name, 'identity_sha256': digest(identity), 'result': result}
+        if step == 5:
+            value['localization_sha256'] = file_hash(output/'step04.json')
+        _publish(output/f'step{step:02d}.json', value)
+        return publish(root, output, config, value, gates)

@@ -23,24 +23,31 @@ provenance:
     topk_sae: https://arxiv.org/abs/2406.04093
   amendment_notes:
     DEF-17: Feature-scored Bradley-Terry mixture is a study extension, not a reproduction of the cited free-item model.
-    expanded_coverage: Full Steps 4-10 for every eligible roster model; conditional circuit/SAE work remains primary-only.
+    expanded_coverage: Full Steps 4-10 for every eligible roster model. D36 adds secondary circuit analyses.
     no_new_gate_pass: Configuration selection does not establish recovery, power, CUDA fidelity or scientific acceptance.
 
 coverage:
-  roster_source: config/experiment/full-sweep.yaml
-  models: [qwen2.5-1.5b-instruct, qwen2.5-3b-instruct, qwen2.5-7b-instruct, qwen2.5-14b-instruct, gemma-2-9b-it, llama-3.1-8b-instruct]
-  behavior: all_six_independent_primary_and_joint_secondary
+  roster_source: config/experiment/job2-roster.yaml
+  models: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+  behavior: original_six_finish_job1_and_all_screened_models_reported_independent_primary_joint_secondary
+  original_behavior_roster_source: config/experiment/full-sweep.yaml
+  roster_authority: decisions/USER-2026-12-27-roster-and-screening.yaml
   variable_level_causal: all_eligible_models_steps_4_through_10
-  main_primary_candidate: qwen2.5-7b-instruct
-  cross_family_replication_candidates: [gemma-2-9b-it, llama-3.1-8b-instruct]
-  primary_candidate_ineligible: Y1_fails_keep_fixed_primary
-  primary_failure_authority: decisions/USER-2026-12-24-primary-model-failure.yaml
-  replication_ranking: lowest_primary_condition_validation_log_loss_among_passing_candidates
-  replication_exact_tie_order: [gemma-2-9b-it, llama-3.1-8b-instruct]
+  main_primary_candidate: exploratory-qwen2.5-72b-instruct
+  cross_family_replication_candidates: [gemma-2-9b-it]
+  two_option_only_models: [exploratory-qwen3-32b, gemma-2-9b-it]
+  primary_candidate_ineligible: continue_eligible_models_as_secondary_keep_fixed_primary
+  primary_failure_authority: decisions/USER-2026-12-27-primary-model-amendment.yaml
+  primary_continuation_authority: decisions/USER-2026-12-27-step4-cells-and-ev-branch.yaml
+  replication_ranking: D38_designated_Gemma_2_9B_with_separate_Gemma_3_27B_qualification
+  replication_exact_tie_order: [gemma-2-9b-it]
   eligibility: per_model_valid_mass_coherence_utility_or_EV_branch_C3_C7_and_instrument_power
   require_power_for_each_causal_model: true
   cohort_freeze_before_mechanistic_execution: true
-  conditional_circuit_and_sae: primary_model_only_after_C6_and_HUMAN_5_policy_transition
+  conditional_circuit_and_sae:
+    circuit: after_own_C6_and_HUMAN_5_policy_transition
+    secondary_circuit_models: [exploratory-qwen3-32b, gemma-2-9b-it]
+    sae: primary_model_only_after_C6_and_HUMAN_5_policy_transition
   transfer: per_eligible_model_after_own_frozen_causal_procedure_and_CE_choice_agreement
   supplemental_models: secondary_separate_model_results_never_rescue_primary
   pooled_cross_model_p_value: none
@@ -104,11 +111,40 @@ behavior:
     random_parameter: {method: Powell, options: {maxiter: 2000, maxfev: 100000, xtol: 1.0e-6, ftol: 1.0e-9}}
   fit_failure: block_affected_comparison_keep_all_attempts_never_drop_rival
   boundary_estimate: report_boundary_and_require_synthetic_identifiability_review_before_freeze_no_automatic_bound_expansion
+  recovery_numerical_tolerances:
+    parameter_fraction: 0.06
+    fit_probability_abs: 0.02
+    quadrature_probability_abs: 0.05
+    near_optimal_mean_loss: 1.0e-7
+    near_optimal_parameter_fraction: 0.06
+  recovery_fixture_basis:
+    authority: decisions/USER-2026-12-27-primary-and-job2-rules.yaml
+    design: synthetic_integer_dollar_menus_crossed_by_order_and_letter_no_study_outcomes
+    seed: 2026121027
+    menus_per_domain: 80
+    rationale: >-
+      At 64 nodes the CRRA and RDU random-parameter controls recovered their parameters within
+      0.027 and 0.053 of the bounds, with probability error below 0.002. Round parameter error
+      and near-optimal spread to 0.06, which also admits the CRRA near-optimal spread of 0.027.
+      The refit probability limit of 0.02 separates these controls from errors above 0.06 at
+      32 nodes. The same-parameter quadrature limit of 0.05 flags the observed 0.0656 discrepancy.
+      The 1e-7 mean loss band is the fixture's numerical tie window, above the optimizer
+      relative-loss tolerances. Weakly identified estimates and failed quadrature remain failures.
   contextual_payoff_cue_scale_dollars: 100.0
   contextual_probability_cue_scale: 1.0
   priority_applicability: two_outcome_nonnegative_gain_lotteries_and_sure_options
   applicability_exclusions: derive_from_formal_domain_before_outcomes_persist_ids_and_reason
   evaluation_intersection: compare_every_rival_on_same_prespecified_applicable_rows_report_all_exclusions
+  corrected_utility_evaluation:
+    authority: decisions/USER-2026-12-28-utility-gate-fixes.yaml
+    risky_B_fit_splits: [pilot, train]
+    risky_B_parameter_intervals: joint_clustered_risky_B_pilot_bootstrap
+    disagreement: strict_opposite_option_value_rankings
+    reported_rivals: [chance_of_winning, ev_plus_sure_b]
+    sure_B_logit_bounds: [-4.0, 4.0]
+  cue_agreement:
+    authority: decisions/USER-2026-12-28-cue-table.yaml
+    presentation_consistency_flag_below: 0.10
   hit_tie_policy: half_credit
   valid_mass_aggregation: mean
   valid_mass_diagnostics: [minimum, p01, p05, median, share_below_gate]
@@ -271,6 +307,12 @@ pairs:
     preprocessing: training_fold_only_standard_scaling_and_one_hot_categories
     logistic_parameters: {C: 1.0, solver: lbfgs, max_iter: 2000, tol: 1.0e-8, class_weight: null}
     report_out_of_fold_predictions: true
+    reporting_tiers:
+      # D62. Tier 1 is read from gates.yaml. These bands describe margins.
+      single_cue_auroc: [0.70, 0.75]
+      joint_auroc: [0.65, 0.70]
+      correlation: [0.8, 0.9]
+      disagreement_share: [0.15, 0.10]
 
 joint:
   primary_condition: independent
@@ -293,7 +335,8 @@ joint:
     maximum_turns: 100
     reset: each_dataset_traversal_and_presentation_with_contiguous_8_budget_D15_blocks
     history_design_authority: decisions/USER-2026-12-24-v2.6-implementation.yaml
-    implementation_status: D15_schedule_partitioned_tokenizer_acceptance_pending
+    implementation_status: D15_schedule_partitioned_all_six_pinned_tokenizers_within_context_cap
+    tokenizer_validation: reports/validation/2026-12-25-d15-joint-context.json
   analysis:
     estimand: paired_history_exposure_effect_on_choice_logit_gap_and_declared_profile_index
     grouping: model_dataset_traversal_presentation
@@ -318,14 +361,90 @@ analysis:
   bootstrap: {cluster_ref: bootstrap.cluster, gate_repetitions_ref: bootstrap.gate_B, descriptive_repetitions_ref: bootstrap.descriptive_B, primary_strata: option_B_type}
   localization:
     sites: [option_A_final_token, option_A_span, answer_position]
-    layers: all_residual_boundaries
+    layers: decoder_layer_outputs
     eligible_split: train
-    metric: normalized_input_swap_effect
+    metric: ratio_of_mean_patch_to_mean_input_swap_effects_oriented_by_pilot_predicted_change
+    interval: cluster_bootstrap_entire_ratio
+    unequal_span_policy: omit_from_span_only_and_report_drops_by_model_and_cell
     fallback_order: [prespecified_larger_contrasts, answer_position]
     fallback_contrasts: top_quartile_absolute_pilot_predicted_value_differences_among_eligible_train_pairs
-    site_rank: descending_NPE_after_routing
-    exact_site_tie: ascending_layer_then_option_A_final_token_then_option_A_span_then_answer_position
+    site_rank: descending_NPE_after_routing_span_eligible_only_on_widening
+    exact_site_tie: ascending_layer_then_option_A_final_token_then_option_A_span_then_answer_position_fallback
     count_ref: das.n_sites
+  routing:
+    metric: sum_baseline_signed_gap_loss_over_sum_absolute_baseline_gap
+    population: recipient_and_donor_prompt_occurrences_in_train_pairs
+    interval: cluster_bootstrap_entire_ratio
+  job2:
+    authority: decisions/USER-2026-12-25-job2-measurement.yaml
+    archive_step: 6
+    steps_4_and_5_capture: live_only
+    target_batching_tolerance: {cpu_float32: 1.0e-5, bfloat16_logits: 0.01}
+    threshold_comparison: point_estimate_with_cluster_ci
+    label_swap_site_check: paired_descriptive_report
+    max_span_drop_fraction: 0.25
+    ev_branch: cell_1_orient_by_ev_change
+    screen_cells: [1, 2, 3, 4]
+    site_selection_cells: {utility: [1, 3], ev: [1]}
+    exploratory_fixed_chance:
+      authority: decisions/USER-2026-12-28-two-gamble-supply-and-chance-rival.yaml
+      counts: {train: 200, validation: 200, test: 200}
+      seed: 2026120928
+      candidates_per_direction: 4
+      allocation: equal_by_label_and_balance_directions_where_available
+      grid: integer_dollars_prefer_same_digit_count_with_registered_token_limit
+      job3_rival: {target: chance_of_winning, rank: 1, reuse: probability_of_minimum, offset_from_signed_target: 1}
+    exploratory_sites: [b_final, a_last_number, answer_instruction_end]
+    zero_control_layers: [first, middle, last]
+    # B300 pyvene parity (scripts/accept_job2_target.py). Apparatus agreement, not a scientific gate.
+    # Chosen December 26, 2026 under the delegated authority, before any B300 parity run. On CPU, all five
+    # registered architectures agreed exactly (error 0.0) in float32 and bf16 on tiny random models.
+    # gap_atol is a fifth of the smallest logit quantity in gates.yaml (power.true_shifts 0.05) and a tenth
+    # of cell2_filter.p95_abs_pred_shift_max (0.10). gradient_rtol is relative to the largest reference gradient: bf16 has a relative unit
+    # roundoff of 2^-8 (about 0.004), so 0.01 allows two to three roundings. Receipts record these values,
+    # and Job 2 admission refuses a receipt with any other value. Do not relax them after a B300 result.
+    target_acceptance:
+      status: delegated_pre_run_choice_2026_12_26
+      gap_atol: 0.01
+      gradient_rtol: 0.01
+      reporting_tiers: [0.01, 0.02, 0.05]
+      seed_source: seeds.das.0
+      reference_models: {qwen2: qwen2.5-1.5b-instruct, gemma2: gemma-2-9b-it, qwen3: exploratory-qwen3-8b, olmo3: exploratory-olmo-3-7b-instruct}
+    close_call_repair_rule:
+      authority: decisions/USER-2026-12-27-step9a-and-repair.yaml
+      minimum_primary_problems: 85
+      fit_scope: train_primary_both_label_assignments
+      acceptance_scope: validation_primary_both_label_assignments
+      precision_gain_over_base_rate_min: 0.10
+      require_lower_rmse: true
+      fallback: R3
+      amount_grid: integer_dollars_within_pairs_donor_construction_maximum_payoff
+      tie_rule: retain_original_amount_when_optimal
+      residuals: paired_validation_residuals_in_the_primary_B_scope
+      recipient_gap: corrected_in_primary_condition_except_pilot_swap_and_das_pool
+      two_gamble_supply:
+        authority: decisions/USER-2026-12-28-two-gamble-supply-and-chance-rival.yaml
+        probability_high: [0.2, 0.5, 0.8]
+        seed: 2026120905
+    pending_study_rules: []
+    # O16 (D43): Step 6 selection rule accepted December 27, 2026.
+    # It specifies the held-out dissociation and long-shot items, payoff tokens,
+    # and uncertainty from fitted alpha's bootstrap interval.
+    # The long-shot bound is the Cell 4 donor probability (proposal 3.4). The dissociation mask inherits O4.
+    probe_design: frozen_development_targets_v1
+    probe_inputs:
+      status: accepted_D43
+      rows: eligible_gain_binary_train_validation_rows_from_both_label_assignment_collections
+      masks_split: validation
+      outcomes_used: none
+      dissociation: validation_rows_of_the_bound_job1_pair_input_dissociation_set
+      longshot: {option: a, outcome_count: 2, max_outcome_probability_max: 0.2}
+      geometry: {condition: gates.primary_analysis, label_assignments: both, payoff_pattern: dollar_integer_amounts_in_option_A_line}
+      behavioral_intervals:
+        source: selected_pilot_fit_joint_bootstrap
+        level_ref: behavior.utility_gate.logloss_paired_ci_level
+        parameters: {curvature: alpha, weighting: gamma}
+      geometry_draws: {source: selected_pilot_fit_joint_bootstrap, parameter: alpha, count_ref: bootstrap.descriptive_B, order: first_draws_by_bootstrap_index}
   probes:
     estimator: ridge
     alpha_grid: [0.0001, 0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0, 10000.0]

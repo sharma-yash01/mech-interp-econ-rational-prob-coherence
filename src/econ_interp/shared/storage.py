@@ -546,7 +546,7 @@ def verify_object(root, ref):
 
 
 @contextmanager
-def materialized_object(root, ref):
+def materialized_object(root, ref, *, on_download=None):
     """A bounded, verified one-object cache; never changes the logical index."""
     path = contained(root, ref['file'])
     with object_lock(path):
@@ -568,6 +568,8 @@ def materialized_object(root, ref):
                 from econ_interp.shared.storage_async import transport
                 transport(policy).get(ref['object'],path)
             else:destination(policy).get(ref['object'], path)
+            if on_download is not None:
+                on_download(ref['size_bytes'])
             yield path
         finally:
             path.unlink(missing_ok=True)

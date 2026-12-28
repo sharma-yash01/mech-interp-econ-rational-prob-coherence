@@ -53,7 +53,9 @@ def value(lottery, family, params):
     if family == "max_payoff": return max(x for x, p in outcomes)
     if family == "min_payoff": return min(x for x, p in outcomes)
     if family == "max_probability": return max(p for x, p in outcomes)
-    if family == "probability_of_minimum": return outcomes[0][1]
+    if family == "probability_of_minimum": return -outcomes[0][1]
+    if family == "probability_of_minimum_legacy": return outcomes[0][1]
+    if family == "chance_of_winning": return outcomes[-1][1]
     raise ValueError(f"Unknown scalar family {family}")
 
 

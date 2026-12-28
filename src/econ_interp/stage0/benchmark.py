@@ -2,19 +2,23 @@
 # timing/memory evidence. Called by econ_interp.stage0.runner.
 """DEF-18 disposable timing only: random targets, frozen LM, no saved instrument."""
 from pathlib import Path
+from itertools import islice
+import math
 import time
 from econ_interp.shared.config import ModelConfig, load, require_step
 from econ_interp.shared.guards import Blocked
-from econ_interp.shared.io import digest, read_json, write_json
+from econ_interp.shared.io import digest, file_hash, git_revision, read_json, source_hash, write_json
 from econ_interp.shared.models.adapters import load_model, tokenize, validate_labels
 
 
-def run(root, config, gates):
-    require_step("benchmark.run")
+def run(root, config, gates, *, estimate=False):
+    require_step("benchmark.estimate" if estimate else "benchmark.run")
     import torch
     from pyvene import LowRankRotatedSpaceIntervention
     root = Path(root)
     required = {"model_config", "pairs", "device", "seed", "epochs", "batch_size", "learning_rate", "layer", "output"}
+    if estimate:
+        required.add("sample_batches")
     if set(config) != required or config["epochs"] <= 0 or config["batch_size"] <= 0 or config["learning_rate"] <= 0:
         raise ValueError("Explicit positive timing-harness settings required")
     pairs = read_json(root/config["pairs"])
@@ -23,6 +27,10 @@ def run(root, config, gates):
     for pair in pairs:
         if pair["recipient"]["split"] != "pilot" or pair["donor"]["split"] != "pilot":
             raise Blocked("Timing cannot access confirmatory or test prompts")
+    full_steps = math.ceil(len(pairs)/config["batch_size"])*config["epochs"]
+    run_steps = config["sample_batches"] if estimate else full_steps
+    if type(run_steps) is not int or run_steps < 1 or (estimate and run_steps >= full_steps):
+        raise ValueError("A timing sample needs positive batches below the complete workload")
     device = config["device"]
     if not device.startswith("cuda") or not torch.cuda.is_available():
         raise Blocked("Timing requires the provisioned CUDA GPU")
@@ -32,7 +40,8 @@ def run(root, config, gates):
     model, tokenizer = load_model(spec, device)
     validate_labels(tokenizer, spec)
     model.requires_grad_(False).eval()
-    encoded = [(tokenize(tokenizer, p["recipient"], spec), tokenize(tokenizer, p["donor"], spec)) for p in pairs]
+    encoded = [(tokenize(tokenizer, p["recipient"], spec, assistant_prefill=None),
+                tokenize(tokenizer, p["donor"], spec, assistant_prefill=None)) for p in pairs]
     if any(len(e["input_ids"]) > model.config.max_position_embeddings for pair in encoded for e in pair):
         raise Blocked("Benchmark prompts exceed model context; truncation forbidden")
     pad = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else tokenizer.eos_token_id
@@ -67,63 +76,82 @@ def run(root, config, gates):
     started = time.monotonic()
     steps = 0
     try:
-        for epoch in range(config["epochs"]):
-            for offset in range(0, len(encoded), config["batch_size"]):
-                selected = encoded[offset:offset+config["batch_size"]]
-                recipients, donors = map(list, zip(*selected))
-                source = []
-                def collect(module, args, output):
-                    h = output[0] if isinstance(output, tuple) else output
-                    source.append(torch.stack([h[i, e["sites"]["a"]["final"]].detach().clone() for i, e in enumerate(donors)]))
-                hook = layer.register_forward_hook(collect)
-                try:
-                    with torch.no_grad():
-                        model(**batch(donors))
-                finally:
-                    hook.remove()
-                if len(source) != 1:
-                    raise ValueError("Unexpected decoder hook execution count")
-                def intervene(module, args, output):
-                    h = output[0] if isinstance(output, tuple) else output
-                    base = torch.stack([h[i, e["sites"]["a"]["final"]] for i, e in enumerate(recipients)])
-                    replacement = instrument(base.float(), source[0].float()).to(h.dtype)
-                    patched = h.clone()
-                    for i, e in enumerate(recipients):
-                        patched[i, e["sites"]["a"]["final"]] = replacement[i]
-                    return (patched, *output[1:]) if isinstance(output, tuple) else patched
-                hook = layer.register_forward_hook(intervene)
-                try:
-                    optimizer.zero_grad(set_to_none=True)
-                    logits = model(**batch(recipients)).logits
-                    selected_logits = torch.stack([logits[i, e["answer_position"], e["label_ids"]] for i, e in enumerate(recipients)]).float()
-                    if selected_logits.shape[1] != 2:
-                        raise ValueError("Timing requires binary labels")
-                    targets = torch.rand(len(recipients), generator=generator).to(device)
-                    loss = -(torch.stack([targets, 1-targets], dim=1)*selected_logits.log_softmax(-1)).sum(-1).mean()
-                    if not torch.isfinite(loss):
-                        raise RuntimeError("Nonfinite disposable timing loss")
-                    loss.backward()
-                    if any(p.grad is not None for p in model.parameters()):
-                        raise RuntimeError("Language-model gradients appeared during instrument timing")
-                    optimizer.step()
-                    steps += 1
-                finally:
-                    hook.remove()
-                source.clear()
+        offsets = (offset for _ in range(config["epochs"]) for offset in range(0, len(encoded), config["batch_size"]))
+        processed = 0
+        for offset in islice(offsets, run_steps):
+            selected = encoded[offset:offset+config["batch_size"]]
+            recipients, donors = map(list, zip(*selected))
+            source = []
+            def collect(module, args, output):
+                h = output[0] if isinstance(output, tuple) else output
+                source.append(torch.stack([h[i, e["sites"]["a"]["final"]].detach().clone() for i, e in enumerate(donors)]))
+            hook = layer.register_forward_hook(collect)
+            try:
+                with torch.no_grad():
+                    model(**batch(donors))
+            finally:
+                hook.remove()
+            if len(source) != 1:
+                raise ValueError("Unexpected decoder hook execution count")
+            def intervene(module, args, output):
+                h = output[0] if isinstance(output, tuple) else output
+                base = torch.stack([h[i, e["sites"]["a"]["final"]] for i, e in enumerate(recipients)])
+                replacement = instrument(base.float(), source[0].float()).to(h.dtype)
+                patched = h.clone()
+                for i, e in enumerate(recipients):
+                    patched[i, e["sites"]["a"]["final"]] = replacement[i]
+                return (patched, *output[1:]) if isinstance(output, tuple) else patched
+            hook = layer.register_forward_hook(intervene)
+            try:
+                optimizer.zero_grad(set_to_none=True)
+                logits = model(**batch(recipients)).logits
+                selected_logits = torch.stack([logits[i, e["answer_position"], e["label_ids"]] for i, e in enumerate(recipients)]).float()
+                if selected_logits.shape[1] != 2:
+                    raise ValueError("Timing requires binary labels")
+                targets = torch.rand(len(recipients), generator=generator).to(device)
+                loss = -(torch.stack([targets, 1-targets], dim=1)*selected_logits.log_softmax(-1)).sum(-1).mean()
+                if not torch.isfinite(loss):
+                    raise RuntimeError("Nonfinite disposable timing loss")
+                loss.backward()
+                if any(p.grad is not None for p in model.parameters()):
+                    raise RuntimeError("Language-model gradients appeared during instrument timing")
+                optimizer.step()
+                steps += 1
+                processed += len(selected)
+            finally:
+                hook.remove()
+            source.clear()
         torch.cuda.synchronize(device)
         seconds = time.monotonic()-started
-        report = {"status": "TIMED", "model": spec.name, "revision": spec.revision,
-                  "gpu": torch.cuda.get_device_name(device), "seconds_per_fit": seconds,
+        report = {"status": "TIMING_SAMPLE" if estimate else "TIMED", "model": spec.name, "revision": spec.revision,
+                  "gpu": torch.cuda.get_device_name(device),
                   "peak_memory_bytes": torch.cuda.max_memory_allocated(device), "steps": steps,
-                  "pairs_per_second": len(pairs)*config["epochs"]/seconds,
+                  "capacity_bytes": torch.cuda.get_device_properties(device).total_memory,
+                  "apparatus": {"device": device, "capability": list(torch.cuda.get_device_capability(device)),
+                                "torch": torch.__version__, "cuda": torch.version.cuda, "dtype": "bfloat16",
+                                "attention": model.config._attn_implementation},
+                  "source_sha256": source_hash(), "git_commit": git_revision(root),
+                  "pairs_per_second": processed/seconds,
                   "config_sha256": digest(config), "pairs_sha256": digest(pairs),
                   "retained_artifacts": ["timing", "memory", "provenance"],
-                  "a100_hours_per_fit": seconds/3600 if "A100" in torch.cuda.get_device_name(device) else None}
+                  "a100_hours_per_fit": seconds/3600 if not estimate and "A100" in torch.cuda.get_device_name(device) else None}
+        report.update(timing_summary(seconds, steps, full_steps, estimate=estimate))
         write_json(root/config["output"], report)
         return report
     finally:
         # No serialization of targets, residual vectors, rotations or optimizer state.
         del optimizer, instrument, model
+
+
+def timing_summary(seconds, steps, full_steps, *, estimate):
+    if not math.isfinite(seconds) or seconds <= 0 or not 0 < steps <= full_steps:
+        raise ValueError("Timing requires finite positive observations")
+    if estimate:
+        return {"sample_seconds": seconds, "planned_steps": full_steps,
+                "projected_seconds_per_fit": seconds*full_steps/steps}
+    if steps != full_steps:
+        raise Blocked("HUMAN-1 requires the complete prescribed timing workload")
+    return {"seconds_per_fit": seconds}
 
 
 
@@ -241,3 +269,116 @@ def technical_projection(measurements, workload):
             'serial_seconds': sum(item['seconds'] for item in estimates),
             'inputs_sha256': digest({'measurements': measurements, 'workload': workload}),
             'scientific_pass': False, 'scope_reduced': False}
+
+
+def prepare_pairs(root, config, gates):
+    """Select the disposable DEF-18 pairs from original eligible pilot prompts."""
+    from collections import defaultdict
+    from itertools import permutations
+    from random import Random
+
+    from econ_interp.stage0.freeze import safe_path
+
+    if set(config) != {'prompts', 'seed', 'output'}:
+        raise ValueError('Benchmark preparation requires pilot stimulus path, seed and output')
+    rows = read_json(safe_path(root, config['prompts']))
+    groups = defaultdict(list)
+    for row in rows:
+        if row['split'] != 'pilot' or row['formal']['kind'] != 'choice' or len(row['labels']) != 2:
+            continue
+        groups[row['template'], row['frame'], row['order'], row.get('label_assignment', 'original')].append(row)
+    count = gates['stimuli']['das_train_pairs']
+    rng = Random(config['seed'])
+    # Reservoir sampling avoids materializing the quadratic pool in memory.
+    pairs, seen = [], 0
+    for key in sorted(groups):
+        for recipient, donor in permutations(sorted(groups[key], key=lambda row: row['id']), 2):
+            if recipient['problem_id'] == donor['problem_id']:
+                continue
+            seen += 1
+            if len(pairs) < count:
+                pairs.append({'recipient': recipient, 'donor': donor})
+            elif (index := rng.randrange(seen)) < count:
+                pairs[index] = {'recipient': recipient, 'donor': donor}
+    if len(pairs) != count:
+        raise Blocked('Insufficient distinct pilot pairs for the DEF-18 benchmark')
+    output = (Path(root)/config['output']).resolve()
+    if not output.is_relative_to(Path(root).resolve()/'artifacts'):
+        raise Blocked('Benchmark pairs belong under artifacts')
+    if output.exists() and read_json(output) != pairs:
+        raise Blocked('Benchmark pair inventory changed; choose a new output path')
+    write_json(output, pairs)
+    return {'status': 'PILOT_TIMING_PAIRS_WRITTEN', 'pairs': len(pairs), 'pairs_sha256': digest(pairs)}
+
+
+def certify(root, config, gates, *, run_directory, run_id):
+    """Bind the actual primary and replication benchmark observations to HUMAN-1."""
+    from datetime import datetime, timezone
+    from econ_interp.shared.config_data import parse_data
+
+    from econ_interp.shared.reports.gate_report import GateReport
+    from econ_interp.stage0.freeze import safe_path
+    from econ_mechanistic.shared.policy import produce_transition
+
+    if set(config) != {'runs', 'workload', 'output'}:
+        raise ValueError('Technical certification requires timing runs, workload and output')
+    root = Path(root).resolve()
+    output = (root/config['output']).resolve()
+    if not output.is_relative_to(root/'reports') or output.is_relative_to(root/'reports/fixtures'):
+        raise Blocked('Technical evidence requires a non-fixture report path')
+    policy_path = 'config/scientific-spec.yaml'
+    coverage = parse_data(safe_path(root, policy_path).read_bytes())['coverage']
+    inputs = [config['workload'], policy_path]
+    observations, resources = {}, {}
+    expected = {coverage['main_primary_candidate'], *coverage['cross_family_replication_candidates']}
+    if set(config['runs']) != expected:
+        raise Blocked('Time the fixed primary and the core replication candidate')
+    for model, item in sorted(config['runs'].items()):
+        measurement_path, settings_path = item['measurement'], item['config']
+        settings = parse_data(safe_path(root, settings_path).read_bytes())
+        spec = load(safe_path(root, settings['model_config']), ModelConfig)
+        timed = read_json(safe_path(root, measurement_path))
+        pairs = read_json(safe_path(root, settings['pairs']))
+        steps = math.ceil(len(pairs)/settings['batch_size'])*settings['epochs']
+        if (timed.get('status') != 'TIMED' or timed.get('apparatus', {}).get('dtype') != 'bfloat16'
+                or timed['apparatus'].get('attention') != 'eager' or not timed['apparatus'].get('cuda')
+                or spec.name != model or timed['model'] != model or timed['revision'] != spec.revision
+                or timed['config_sha256'] != digest(settings) or timed['pairs_sha256'] != digest(pairs)
+                or timed.get('source_sha256') != source_hash() or timed.get('git_commit') != git_revision(root)
+                or len(pairs) != gates['stimuli']['das_train_pairs'] or timed['steps'] != steps or 'sample_batches' in settings
+                or any(p[side]['split'] != 'pilot' for p in pairs for side in ('recipient', 'donor'))):
+            raise Blocked(f'Missing or stale DEF-18 timing for {model}')
+        peak, capacity = timed['peak_memory_bytes'], timed['capacity_bytes']
+        if not 0 < peak <= capacity:
+            raise Blocked(f'Technical memory feasibility unresolved for {model}')
+        observations[model] = {'seconds_per_unit': timed['seconds_per_fit'], 'operation': 'das_fit',
+                               'model_revision': spec.revision, 'peak_memory_bytes': peak,
+                               'apparatus': {**timed['apparatus'], 'gpu': timed['gpu']}}
+        resources[model] = {'measured': peak, 'capacity': capacity, 'unit': 'bytes'}
+        inputs.extend([measurement_path, settings_path, settings['model_config'], settings['pairs']])
+    workload = read_json(safe_path(root, config['workload']))
+    if {row['measurement_id'] for row in workload} != expected or any(row['units'] <= 0 for row in workload):
+        raise Blocked('Technical projection requires positive workload for both timed models')
+    projection = technical_projection(observations, workload)
+    evidence = {**projection, 'resources': resources, 'measurements': observations,
+                'inputs': {name: file_hash(safe_path(root, name)) for name in sorted(set(inputs))}}
+    relative_evidence = output.relative_to(root).as_posix()
+    if output.exists() and read_json(output) != evidence:
+        raise Blocked('Technical certification inputs changed after publication')
+    if not output.exists():
+        write_json(output, evidence)
+    gate = 'reports/gates/technical_benchmark.json'
+    payload = GateReport(gate_id='technical_benchmark', step=0, model=None, analysis='primary',
+                         inputs_sha256=digest(evidence), statistic=projection['serial_seconds'], ci95=None,
+                         threshold={}, permuted_p95=None, decision='PASS', branch_taken='technical_feasibility',
+                         timestamp=datetime.now(timezone.utc).isoformat(), git_commit=git_revision(root)).model_dump()
+    if (root/gate).exists():
+        prior = read_json(root/gate)
+        if {**prior, 'timestamp': payload['timestamp']} != payload:
+            raise Blocked('Published technical benchmark differs')
+    else:
+        write_json(root/gate, payload)
+    return produce_transition(root, gate='HUMAN-1', model=None, inputs=[relative_evidence, *sorted(set(inputs))],
+                              outputs=[relative_evidence], gate_reports=[gate],
+                              evaluation={'decision': 'CONTINUE', 'branch': 'technical_feasibility'},
+                              run_directory=run_directory, run_id=run_id)

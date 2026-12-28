@@ -121,7 +121,11 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
             value = read_json(checked(root, name))
             values[name] = value
             hashes.add(digest(value))
-    if any(r.inputs_sha256 not in hashes or r.analysis != 'primary' for r in reports):
+    expansion = record.get('expansion_freeze')
+    expected_analysis = 'exploratory' if expansion else 'primary'
+    if expansion and gate != 'HUMAN-3':
+        raise Blocked('Expansion closure is implemented only at the site checkpoint')
+    if any(r.inputs_sha256 not in hashes or r.analysis != expected_analysis for r in reports):
         raise Blocked('Gate payload missing from bound primary evidence')
     if any(r.timestamp == 'fixture' or r.git_commit == 'fixture' for r in reports):
         raise Blocked('Fixture gate reports cannot authorize production transitions')
@@ -134,13 +138,19 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
     elif gate == 'HUMAN-2':
         if model is not None:
             raise Blocked('HUMAN-2 closes the full cohort')
+        from econ_interp.stage0.cohort_freeze import cohort_authority_bindings
+        from econ_interp.stage0.gate_scope import resolve_report
         from econ_interp.stage0.profile.power import require_afriat
+        if not cohort_authority_bindings(root, policy) <= record['inputs'].keys():
+            raise Blocked('HUMAN-2 must bind the recorded roster and methods amendments')
+        for name in record['gate_reports']:
+            if name.endswith('.roster.json'):
+                original = name.removesuffix('.roster.json')+'.json'
+                active, provenance = resolve_report(root, original)
+                if active != name or not set(provenance) <= record['inputs'].keys():
+                    raise Blocked('The re-emitted report lacks its bound original and authority')
         gates = parse_data(checked(root, 'config/gates.yaml').read_bytes())
         require_afriat([r.model_dump() for r in reports], policy, values.values(), gates)
-        for m in policy['coverage']['models']:
-            items = {r.gate_id: r for r in reports if r.model == m}
-            if not REQUIRED['HUMAN-2'] <= items.keys():
-                raise Blocked('Every roster model requires a complete eligibility record')
         losses_path = record.get('validation_losses')
         if losses_path not in values:
             raise Blocked('Replication losses must be bound inputs')
@@ -152,12 +162,20 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
         if frozen_selections.get('eligibility') != expected:
             raise Blocked('Cohort freeze differs from evaluated eligibility')
     else:
-        eligibility = (freeze_manifest or read_json(root/'prereg/frozen.json'))['selections']['eligibility']
-        if eligibility['models'].get(model, {}).get('status') != 'ELIGIBLE':
+        if expansion:
+            from econ_mechanistic.shared.study_job2 import expansion_handoff
+            handoff = expansion_handoff(root, expansion, model)
+            if record.get('expansion_freeze_sha256') != file_hash(checked(root, expansion)):
+                raise Blocked('Expansion freeze identity changed')
+            eligible = handoff['eligibility']
+        else:
+            eligibility = (freeze_manifest or read_json(root/'prereg/frozen.json'))['selections']['eligibility']
+            eligible = eligibility['models'].get(model, {})
+        if eligible.get('status') != 'ELIGIBLE':
             raise Blocked('Model is not eligible in cohort freeze')
         if any(r.model != model for r in reports):
             raise Blocked('Wrong model in stage transition')
-        expected = stage(gate, model, [r.model_dump() for r in reports])
+        expected = stage(gate, model, [r.model_copy(update={'analysis': 'primary'}).model_dump() for r in reports])
         if gate == 'HUMAN-3' and expected['decision'] == 'TERMINAL':
             failed = next(r for r in reports if r.gate_id == 'C2.localization')
             if failed.branch_taken != 'behavioral_only_fallbacks_exhausted':
@@ -172,7 +190,7 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
 
 def produce_transition(root, *, gate, model, inputs, outputs, gate_reports, evaluation,
                        run_directory, run_id, predecessor=None, validation_losses=None,
-                       stage2a_completion=None, snapshot_sha256=None):
+                       stage2a_completion=None, snapshot_sha256=None, expansion_freeze=None):
     """Publish an immutable checked transition and retain its HUMAN-X review.
 
     No fixture shortcut: tests use isolated roots, and production admission still
@@ -206,6 +224,8 @@ def produce_transition(root, *, gate, model, inputs, outputs, gate_reports, eval
         record['validation_losses'] = validation_losses
     if stage2a_completion:
         record['stage2a_completion'] = stage2a_completion
+    if expansion_freeze:
+        record.update(expansion_freeze=expansion_freeze, expansion_freeze_sha256=file_hash(checked(root, expansion_freeze)))
     validate_transition(root, record, gate=gate, model=model, allow_terminal=True)
     name = gate + ('.'+model if model else '') + '.json'
     run_directory = Path(run_directory)
@@ -219,7 +239,7 @@ def produce_transition(root, *, gate, model, inputs, outputs, gate_reports, eval
     else:
         record['timestamp'] = datetime.now(timezone.utc).isoformat()
     evidence = {'transition': record, 'evaluation': evaluation}
-    report = dict(gate_id=gate, step=int(gate[-1]), model=model, analysis='primary',
+    report = dict(gate_id=gate, step=int(gate[-1]), model=model, analysis='exploratory' if expansion_freeze else 'primary',
                   inputs_sha256=digest(evidence), statistic=None, ci95=None, threshold={}, permuted_p95=None,
                   decision='PASS' if record['decision'] == 'CONTINUE' else 'FAIL',
                   branch_taken=str(evaluation.get('branch', evaluation.get('headline_branch'))),

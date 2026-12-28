@@ -48,3 +48,4 @@ cells:
   split: train
   count: 5000
 output: artifacts/job1/gemma-2-9b-it/pairs
+pair_input_manifest: artifacts/job1/gemma-2-9b-it/pair-inputs/inputs.json

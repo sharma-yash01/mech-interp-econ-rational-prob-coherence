@@ -22,20 +22,24 @@ def exact(config, names):
 
 
 def emit(root, gate_id, model, decision_value, branch, evidence, threshold, *, step, statistic=None, ci=None):
+    from econ_interp.stage0.gate_scope import LEGACY_ROSTER_GATES, analysis_scope
     from econ_interp.shared.reports.review import current_run, write_review
     context = current_run()
     fixture = bool(context and context['fixture'])
     reports_dir = (context['directory'] if fixture else root)/"reports"
     evidence_path = reports_dir/(f"{model}." if model else "")/(gate_id+".evidence.json")
+    analysis = analysis_scope(root, model)
+    filename = (f"{model}." if model else "")+gate_id+".json"
+    gate_path = reports_dir/"gates"/filename
+    if (gate_id in LEGACY_ROSTER_GATES and analysis == "primary" and gate_path.is_file()
+            and read_json(gate_path)["analysis"] == "exploratory"):
+        raise Blocked("Re-emit the saved screening report through the roster amendment")
     write_json(evidence_path, evidence)
-    analysis = "exploratory" if model and model.startswith("exploratory-") else "primary"
     report = GateReport(gate_id=gate_id, step=step, model=model, analysis=analysis,
                         inputs_sha256=digest(evidence), statistic=statistic, ci95=ci,
                         threshold=threshold, permuted_p95=None, decision=decision_value,
                         branch_taken=branch, timestamp="fixture" if fixture else datetime.now(timezone.utc).isoformat(),
                         git_commit="fixture" if fixture else git_revision(root))
-    filename = (f"{model}." if model else "")+gate_id+".json"
-    gate_path = reports_dir/"gates"/filename
     write_json(gate_path, report.model_dump())
     run = current_run() or {'directory': root/'reports'/'analytical-runs'/digest(evidence),
                             'run_id': 'legacy-analysis-'+digest(evidence), 'fixture': False}
@@ -68,11 +72,12 @@ def stop(root, gate, reason, *, model=None):
     raise Blocked(reason)
 
 
-def observations(root, config):
+def observations(root, config, *, allowed_splits=None):
     from econ_interp.stage0.behavior.data import join, binary, require_crossed
     from econ_interp.stage0.stimuli.label_swap import verify_supplement
     split = read_json(root/config["split_manifest"]) if config["split_manifest"] else None
-    clusters = read_json(root/config["cluster_manifest"])
+    clusters = (read_json(root/config["cluster_manifest"]) if config["cluster_manifest"]
+                else {key: key for key in (split or {}).get("assignments", {})})
     verify_supplement(root/config["stimuli"], root/config["swapped_stimuli"])
     halves = [(config["stimuli"], d) for d in config["scores"]] + [(config["swapped_stimuli"], d) for d in config["swapped_scores"]]
     configurations = [read_json(root/directory/"complete.json")["model"] for _, directory in halves]
@@ -80,7 +85,8 @@ def observations(root, config):
         raise Blocked("Configured analysis model does not match collection provenance")
     if len({(model.get("revision"), model.get("tokenizer_revision")) for model in configurations}) != 1:
         raise Blocked("Crossed behavior requires matching model and tokenizer revisions")
-    joined = [r for stimuli, directory in halves for r in join(root/stimuli, root/directory, split)]
+    joined = [r for stimuli, directory in halves for r in
+              join(root/stimuli, root/directory, split, allowed_splits=allowed_splits)]
     if len({r["id"] for r in joined}) != len(joined):
         raise ValueError("Score directories overlap")
     if len({r["model_revision"] for r in joined}) != 1:
@@ -205,13 +211,20 @@ def pilot_fit(root, config, gates):
 
 def train_fit(root, config, gates):
     from econ_interp.stage0.behavior.fit import fit
-    exact(config, "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest pilot_output output model")
-    rows = [r for r in observations(root, config) if r["split"] in {"pilot", "train"}]
+    from econ_interp.stage0.behavior.gate_eval import fit_development
+
+    optional = {"certainty_report", "certainty_evidence", "bootstrap_workers", "bootstrap_seed"}
+    exact({k: v for k, v in config.items() if k not in optional},
+          "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest pilot_output output model")
+    observed = observations(root, config, allowed_splits={"pilot", "train", "validation"})
+    rows = [r for r in observed if r["split"] in {"pilot", "train"}]
     if {r["split"] for r in rows} != {"pilot", "train"}:
         raise ValueError("Training fits require pilot plus train behavior, never validation/test")
     pilot = root/config["pilot_output"]
     selection = read_json(pilot/"selection.json")
     fits = {r["id"]: r for r in read_parquet(pilot/"fits.parquet")}
+    if (root/"config/scientific-spec.yaml").is_file():
+        return fit_development(root, config, rows, selection, {name: fitted["spec"] for name, fitted in fits.items()}, gates)
     selected_ids = set(selection["best_by_family"].values())
     refits = [fit(rows, fits[name]["spec"], gates, allowed_splits={"pilot", "train"}) for name in sorted(selected_ids)]
     write_parquet(root/config["output"]/"fits.parquet", refits)
@@ -221,53 +234,12 @@ def train_fit(root, config, gates):
 
 
 def evaluate(root, config, gates):
-    import numpy as np
-    from econ_interp.stage0.behavior.noise import probability
-    from econ_interp.stage0.behavior.select import utility_gate, calibration, hit_rate
-    from econ_interp.stage0.behavior.fit import loss_vector
-    exact({k: v for k, v in config.items() if k != "certainty_report"},
+    from econ_interp.stage0.behavior.gate_eval import evaluate as corrected_evaluation
+
+    optional = {"certainty_report", "certainty_evidence", "study_pairs"}
+    exact({k: v for k, v in config.items() if k not in optional},
           "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest trained_output output model dissociation_rows certainty_pairs certainty_seed seed calibration_bins hit_tie_policy")
-    rows = [r for r in observations(root, config) if r["split"] == "validation"]
-    if not rows:
-        raise ValueError("Held-out utility evaluation requires validation outcomes")
-    certainty_result = measure_certainty(read_json(root/config["certainty_pairs"]), gates, seed=config["certainty_seed"])
-    rows = primary(rows, gates, risky_only=certainty_result["risky_only"])
-    directory = root/config["trained_output"]
-    fits = {r["id"]: r for r in read_parquet(directory/"fits.parquet")}
-    selection = read_json(directory/"selection.json")
-    if any(set(r["fit_splits"]) != {"pilot", "train"} for r in fits.values()):
-        raise Blocked("Utility gate must use pilot+train fits")
-    predicted = {}
-    for name, fitted in fits.items():
-        if any(r["id"] in fitted["spec"]["excluded_prompt_ids"] for r in rows):
-            raise Blocked("Resolve primary evaluation scope for prespecified heuristic exclusions")
-        predicted[name] = [probability(r, fitted["spec"], fitted["params"], gates) for r in rows]
-    selected = selection["selected_id"]
-    best = selection["best_by_family"]
-    heuristic_names = [best[k] for k in ("priority", "max_payoff", "min_payoff", "max_probability", "probability_of_minimum")]
-    best_hit = max(hit_rate(rows, predicted[name], config["hit_tie_policy"]) for name in heuristic_names)
-    dissociation = read_json(root/config["dissociation_rows"])
-    if any(r["split"] not in {"pilot", "train", "validation"} for r in dissociation):
-        raise Blocked("Utility gate cannot use test dissociation outcomes or predictions")
-    dp = [(probability(r, fits[selected]["spec"], fits[selected]["params"], gates),
-           probability(r, fits[best["ev"]]["spec"], fits[best["ev"]]["params"], gates)) for r in dissociation]
-    result = utility_gate(rows, predicted[selected], predicted[best["ev"]], predicted[best["priority"]],
-                          selection["parameter_intervals"], dp, best_hit,
-                          fits[selected]["spec"]["family"], gates, config["seed"], tie_policy=config["hit_tie_policy"])
-    write_json(root/config["output"]/"utility_gate.json", result)
-    metrics = []
-    for name, p in predicted.items():
-        metrics.append({"id": name, "log_loss": float(loss_vector([r["observed_probability"] for r in rows], p).mean()),
-                        "hit_rate": hit_rate(rows, p, config["hit_tie_policy"]),
-                        "calibration": calibration(rows, p, config["calibration_bins"])})
-    write_parquet(root/config["output"]/"behavior_metrics.parquet", metrics)
-    from econ_interp.shared.io import atomic_bytes
-    lines = ["# Stage 0 behavioral evaluation", "", f"Primary decision: {result['decision']}; branch: {result['branch']}.", ""]
-    lines += [f"- {m['id']}: log loss {m['log_loss']:.6g}; hit rate {m['hit_rate']:.6g}." for m in metrics]
-    atomic_bytes(root/config["output"]/"behavior_report.md", ("\n".join(lines)+"\n").encode())
-    emit(root, "C2.utility_gate", config["model"], result["decision"], result["branch"], result,
-         gates["behavior"]["utility_gate"], step=2, statistic=result["hit_rate"])
-    return result
+    return corrected_evaluation(root, config, gates)
 
 
 def measure_certainty(rows, gates, *, seed):
@@ -515,7 +487,17 @@ def mixture(root, config, gates):
     if any(r["split"] != "pilot" for r in pilot):
         raise Blocked("Mixture item scores are fit on pilot data only")
     eval_config = {**config, "scores": config["evaluation_scores"], "swapped_scores": config["swapped_evaluation_scores"]}
-    validation = primary([r for r in observations(root, eval_config) if r["split"] == "validation"], gates)
+    fit_path = root/config["utility_fit"]
+    scope_path = fit_path.with_name("fit-scope.json")
+    risky_only = False
+    if scope_path.is_file():
+        scope = read_json(scope_path)
+        if scope["model"] != config["model"] or scope["files"]["selected.fit.json"] != file_hash(fit_path):
+            raise Blocked("Mixture requires the bound utility fit")
+        risky_only = scope["risky_only"]
+        if risky_only:
+            pilot = [row for row in pilot if row["b_type"] == "risky"]
+    validation = primary([r for r in observations(root, eval_config) if r["split"] == "validation"], gates, risky_only=risky_only)
     if any(r["split"] != "validation" for r in validation):
         raise Blocked("Held-out mixture comparison requires validation observations")
     utility = read_json(root/config["utility_fit"])
@@ -602,6 +584,9 @@ def repair_status(root, config, gate, evidence):
 
 
 def pairs(root, config, gates, action):
+    if action == "close-call-repair":
+        from econ_interp.stage0.stimuli.close_call import run
+        return run(root, config, gates)
     if action in {"inputs", "evaluation-inputs", "power-inputs", "certainty-design", "swap-design"}:
         from econ_interp.stage0.stimuli import pair_inputs
         operation = {"inputs": pair_inputs.build, "evaluation-inputs": pair_inputs.evaluate_inputs,
@@ -626,17 +611,63 @@ def pairs(root, config, gates, action):
         write_json(root/config["output"], result)
         return {"status": "CONSTRUCTED", "pairs": len(result)}
     if action == "confounds":
-        from econ_interp.stage0.stimuli.confounds import audit
-        exact(config, "rows output model nuisance_columns cue_columns folds logistic_parameters")
-        result = audit(read_json(root/config["rows"]), gates, nuisance_columns=config["nuisance_columns"],
-                       cue_columns=config["cue_columns"], folds=config["folds"], logistic_parameters=config["logistic_parameters"])
+        from econ_interp.stage0.gate_scope import analysis_scope, bound_gate
+        from econ_interp.stage0.stimuli.confounds import audit, UndefinedAudit
+        from econ_interp.stage0.stimuli.pair_inputs import pair_policy
+
+        common = "rows output model nuisance_columns cue_columns folds logistic_parameters"
+        branch_fields = "ev_rows inputs_manifest utility_report utility_evidence"
+        model = config["model"]
+        by_branch = any(key in config for key in branch_fields.split()) or analysis_scope(root, model) == "primary"
+        exact(config, common + (" " + branch_fields if by_branch else ""))
+        policy = pair_policy(root)["confounds"]
+        if by_branch and any(config[key] != policy[policy_key] for key, policy_key in
+                             (("cue_columns", "single_cues"), ("folds", "folds"), ("logistic_parameters", "logistic_parameters"))):
+            raise Blocked("Confound recipe disagrees with the scientific specification")
+        inputs = {"utility": config["rows"]}
+        manifest = None
+        branch = "utility"
+        if by_branch:
+            report, _ = bound_gate(root, model, "C2.utility_gate", report_name=config["utility_report"],
+                                   evidence_name=config["utility_evidence"])
+            branch = {"PASS": "utility", "FAIL": "ev"}.get(report.decision)
+            if branch is None or report.branch_taken != branch:
+                raise Blocked("Resolve the utility-gate branch before emitting C3.confounds")
+            manifest = read_json(root/config["inputs_manifest"])
+            if manifest["model"] != model:
+                raise Blocked("Confound inputs belong to a different model")
+            features = ["position", "label", "digit_count", "token_length", *manifest["template_features"]]
+            if config["nuisance_columns"] != features:
+                raise Blocked("Confound nuisance columns differ from the constructed inputs")
+            inputs["ev"] = config["ev_rows"]
+            expected = {"utility": "dissociation.json", "ev": "dissociation-ev.json"}
+            if any(file_hash(root/name) != manifest["files"][expected[target]] for target, name in inputs.items()):
+                raise Blocked("Confound rows changed after pair-input construction")
+        versions = {}
+        for target, name in inputs.items():
+            rows = read_json(root/name)
+            try:
+                measured = audit(rows, gates, nuisance_columns=config["nuisance_columns"],
+                                 cue_columns=config["cue_columns"], folds=config["folds"],
+                                 logistic_parameters=config["logistic_parameters"], branch=target,
+                                 reporting_tiers=policy["reporting_tiers"])
+            except UndefinedAudit as error:
+                measured = {"decision": "FAIL", "target": target, "limits_failed": [str(error)]}
+            if manifest is not None:
+                measured["construction"] = manifest["dissociation_ev" if target == "ev" else "dissociation"]
+                if measured["construction"]["status"] != "BALANCED":
+                    measured["decision"] = "FAIL"
+                    measured["limits_failed"].append("no_balanced_set")
+            versions[target] = measured
+        result = {**versions[branch], "versions": versions}
         write_json(root/config["output"], result)
-        emit(root, "C3.confounds", config["model"], result["decision"], "accept" if result["decision"] == "PASS" else "redesign",
+        emit(root, "C3.confounds", model, result["decision"], "accept" if result["decision"] == "PASS" else "redesign",
              result, gates["stimuli"]["confounds"], step=1)
-        if result["decision"] != "PASS": stop(root, "C3.confounds", "Confound acceptance failed; redesign the declared pool")
+        if result["decision"] != "PASS":
+            stop(root, "C3.confounds", "Confound acceptance failed for this model", model=model)
         return result
     from econ_interp.stage0.stimuli.pairs import DAS_POOL, other_presentations
-    optional = {"repair_record", "iso_metric", "constructed_donors"}
+    optional = {"repair_record", "iso_metric", "constructed_donors", "pair_input_manifest"}
     exact({k: v for k, v in config.items() if k not in optional},
           "recipients donors pilot_fit bootstrap_draws output model cells seed iso_tolerance")
     iso_metric = config.get('iso_metric', 'raw')
@@ -647,6 +678,18 @@ def pairs(root, config, gates, action):
     constructed = read_json(root/config["constructed_donors"]) if "constructed_donors" in config else None
     fitted = read_json(root/config["pilot_fit"])
     recipients, donors = read_json(root/config["recipients"]), read_json(root/config["donors"])
+    risky_only, extra_edges = False, []
+    if "pair_input_manifest" in config:
+        record = read_json(root/config["pair_input_manifest"])
+        if record["model"] != config["model"] or record["inputs_sha256"]["fit"] != digest(fitted):
+            raise Blocked("Pair inputs differ from their model or pilot-fit binding")
+        expected = {"recipients": "recipients.json", "donors": "donors.json", "constructed_donors": "constructed-donors.json"}
+        if any(file_hash(root/config[key]) != record["files"][name] for key, name in expected.items()):
+            raise Blocked("Pair inputs changed after construction")
+        binding = record["close_call_repair"]
+        if not binding or file_hash(root/binding["path"]) != binding["sha256"]:
+            raise Blocked("Pairs require the bound close-call repair")
+        risky_only, extra_edges = binding["risky_only"], binding["test_cluster_edges"]
     draws = list(read_parquet(root/config["bootstrap_draws"]))
     condition = gates["primary_analysis"]
     primary_key = (condition["template"], condition["frame"], 1 if condition["position"] == "first_listed" else -1)
@@ -660,7 +703,8 @@ def pairs(root, config, gates, action):
             raise Blocked("The DAS training pool uses train problems only")
         # Cells are selected in the primary condition, then repeated elsewhere. The DAS pool keeps DEF-13's pooled templates.
         pool = [r for r in recipients if r["split"] == split and
-                (cell == DAS_POOL or (r["template"], r["frame"], r["a_first_sign"]) == primary_key)]
+                (cell == DAS_POOL or ((r["template"], r["frame"], r["a_first_sign"]) == primary_key
+                 and (not risky_only or r["b_type"] == "risky")))]
         selection = select(pool, [r for r in donors if r["split"] == split], fitted, gates, cell=cell, count=request["count"],
                            seed=config["seed"], iso_tolerance=config["iso_tolerance"], iso_metric=iso_metric,
                            constructed=None if cell == DAS_POOL else constructed)
@@ -688,7 +732,7 @@ def pairs(root, config, gates, action):
     # DAS training pairs never enter an interval, so they do not tie problems into one resampling cluster.
     links = [(p["recipient"]["split"], p["recipient"]["problem_id"], p["donor_problem_id"]) for p in result if p["cell"] != DAS_POOL]
     all_problems = {r["problem_id"] for r in recipients} | {d["problem_id"] for d in donors}
-    cluster_map = components(sorted(all_problems), [edge[1:] for edge in links])
+    cluster_map = components(sorted(all_problems), [*extra_edges, *(edge[1:] for edge in links)])
     write_json(root/config["output"]/"clusters.json", cluster_map)
     write_json(root/config["output"]/"dependency-links.json",
                sorted({edge[1:] for edge in links if edge[0] != "test" and edge[1] != edge[2]}))
@@ -718,9 +762,9 @@ def power(root, config, gates):
 def main(step):
     parser = argparse.ArgumentParser(description="Explicit Stage 0 analysis/assembly; no automatic next stage")
     parser.add_argument("--root", type=Path, default=package_root())
-    actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture", "build-cluster-manifest", "recovery"],
-               "profile": ["evaluate", "vendor", "synthetic"], "pairs": ["split", "inputs", "build", "certainty-build", "confounds", "evaluation-inputs", "power-inputs", "certainty-design", "swap-design"],
-               "benchmark": ["prepare", "run", "smoke", "budget", "certify"], "freeze": ["power", "selections", "prepare", "finalize", "expansion-freeze"],
+    actions = {"behavior": ["pilot-fit", "train-fit", "evaluate", "valid-mass", "certainty", "mixture", "build-cluster-manifest", "recovery", "re-emit-roster-gates", "cue-table", "gate-table"],
+               "profile": ["evaluate", "vendor", "synthetic"], "pairs": ["split", "inputs", "build", "certainty-build", "confounds", "evaluation-inputs", "power-inputs", "certainty-design", "swap-design", "close-call-repair"],
+               "benchmark": ["prepare", "run", "estimate", "smoke", "budget", "certify"], "freeze": ["power", "selections", "prepare", "finalize", "expansion-freeze"],
                "environment": ["lock"]}
     parser.add_argument("--action", choices=actions[step], required=True)
     parser.add_argument("--config", type=Path)
@@ -769,6 +813,17 @@ def main(step):
         from econ_interp.stage0.components import OPERATIONS, dispatch
         if f"{step}.{args.action}" in OPERATIONS:
             result = dispatch(f"{step}.{args.action}", root, config, gates)
+        elif step == "behavior" and args.action == "re-emit-roster-gates":
+            from econ_interp.stage0.gate_scope import reemit
+            exact(config, "model")
+            result = reemit(root, config["model"])
+        elif step == "behavior" and args.action in {"cue-table", "gate-table"}:
+            from econ_interp.stage0.behavior.study_reports import gate_table, write_cue_report
+            if args.action == "gate-table":
+                exact(config, "output build_cue_reports" if "build_cue_reports" in config else "output")
+                result = gate_table(root, config)
+            else:
+                result = write_cue_report(root, config, gates)
         elif step == "behavior" and args.action == "recovery":
             from econ_interp.stage0.behavior.recovery import run
             result = run(root, config, gates)
@@ -810,7 +865,8 @@ def main(step):
                 from econ_interp.stage0.benchmark import certify
                 result = certify(root, config, gates, run_directory=destination,
                                  run_id=args.run_id or 'technical-benchmark-'+digest(config)[:16])
-            elif args.action == "run": result = run(root, config, gates)
+            elif args.action in {"run", "estimate"}:
+                result = run(root, config, gates, estimate=args.action == "estimate")
             elif args.action == "smoke":
                 from econ_interp.stage0.benchmark import fixture_smoke
                 result = fixture_smoke(root, config)

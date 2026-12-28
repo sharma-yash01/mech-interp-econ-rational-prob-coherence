@@ -1,0 +1,11 @@
+model_config: config/models/exploratory-qwen3-8b.yaml
+collections:
+- artifacts/job1-train-validation/exploratory-qwen3-8b/independent
+- artifacts/label-swap/exploratory-qwen3-8b/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen3-8b/pairs/splits.json
+analysis_clusters: artifacts/job1/exploratory-qwen3-8b/analysis-clusters/clusters.json
+pair_inputs: artifacts/job1/exploratory-qwen3-8b/pair-inputs
+pilot_fit: artifacts/job1/exploratory-qwen3-8b/pilot-fit
+train_fit: artifacts/job1/exploratory-qwen3-8b/train-fit
+selections_output: artifacts/job1/exploratory-qwen3-8b/probe-selections
+output: artifacts/job1/exploratory-qwen3-8b/probe-inputs

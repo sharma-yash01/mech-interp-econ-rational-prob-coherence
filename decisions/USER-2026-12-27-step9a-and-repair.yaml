@@ -1,0 +1,27 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Chat, December 27, 2026. O19: the user directed "lets drop it for now and record that it was due to" poor
+  performance, with potential reasons. O1: the user referred to the near-tie repair as already decided.
+checkpoint_approval: false
+instructions:
+  D53_O19_drop_step_9a_reproduction: >-
+    Drop, for now, the Step 9a reproduction of the Qwen2.5 7B number-comparison result. Maximum payoff stays as the
+    H4 rival target, and the Step 9 cue patches on the study models are unchanged.
+  D54_O1_close_call_repair: Accept repair R1 as corrected in plans/CLOSE_CALL_REPAIR.md.
+justification:
+  D53_measured: >-
+    Qwen2.5 7B performed poorly on this task: CCEI 0.472 against 0.95, letter effect -3.85 and position effect +4.35
+    logits, and 0 of 630 problems answered the same way in all four presentations.
+  D53_possible_reasons_untested:
+    - The model has no utility circuit for risky choice, or is not capable enough to form one
+    - It represents value, but letter and position signals override it at the answer step
+    - It can compare two numbers but does not combine probability with payoff
+    - The labelled two-option chat format differs from the raw numeric completion used in the published result
+  D53_limit: No activation was examined, so none of these reasons is established.
+disclosure: Made after seeing all Job 1 results so far; before any Job 2 or test-split data.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented. The repair is not built.

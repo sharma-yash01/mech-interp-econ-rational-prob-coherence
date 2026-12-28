@@ -1,0 +1,7 @@
+stimuli: artifacts/stimuli-label-swap
+scores:
+- artifacts/label-swap/exploratory-gemma-2-27b-it/pilot-independent
+split_manifest: null
+output: artifacts/label-swap/exploratory-gemma-2-27b-it/pilot-valid-mass/valid-mass.json
+model: exploratory-gemma-2-27b-it
+aggregation: mean

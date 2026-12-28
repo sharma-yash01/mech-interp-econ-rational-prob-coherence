@@ -2,6 +2,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+import shutil
 
 from econ_interp.shared.io import write_json, read_json, digest, file_hash
 from econ_interp.shared.config_data import parse_data
@@ -17,12 +18,12 @@ class CohortFreeze(unittest.TestCase):
     def fixture(self, root):
         policy = parse_data((ROOT/'config/scientific-spec.yaml').read_bytes())
         policy['profile'].pop('acceptance_schema', None)  # Exercise the historical evidence contract.
+        policy['analysis'].pop('job2', None)
         gates = parse_data((ROOT/'config/gates.yaml').read_bytes())
         write_json(root/'config/scientific-spec.yaml', policy)
         write_json(root/'config/gates.yaml', gates)
         write_json(root/'config/source_manifest.json', {})
-        for name in (policy['authority'], policy['automation']['execution_amendment'], PRIMARY_FAILURE_AUTHORITY):
-            write_json(root/name, parse_data((ROOT/name).read_bytes()))
+        shutil.copytree(ROOT/'decisions', root/'decisions', ignore=shutil.ignore_patterns('NOGO-*'))
         for name in ('requirements.lock', 'PLAN.md', 'AGENTS.md'):
             (root/name).write_text('isolated assembly fixture\n')
         write_json(root/'environment.json', {'status': 'RESOLVED', 'requirements_sha256': file_hash(root/'requirements.lock')})
@@ -50,7 +51,7 @@ class CohortFreeze(unittest.TestCase):
                 name = 'gate-evidence/'+model+'.'+gate+'.json'
                 write_json(root/name, report(gate, model)); reports.append(name)
         write_json(root/'synthetic.json', report('profile.power')); reports.append('synthetic.json')
-        write_json(root/'losses.json', {'gemma-2-9b-it': .2, 'llama-3.1-8b-instruct': .3})
+        write_json(root/'losses.json', {'gemma-2-9b-it': .2})
         (root/'prereg-text.md').write_text('Isolated synthetic preregistration fixture.\n')
         models = {}
         for model in policy['coverage']['models']:
@@ -74,7 +75,7 @@ class CohortFreeze(unittest.TestCase):
             for path in [*config['gate_reports'], config['human1'], config['environment_lock']]:
                 (root/path).unlink()
             result = prepare(root, config)
-            self.assertEqual(len(result['models']), 6)
+            self.assertEqual(len(result['models']), 3)
             self.assertEqual(result['eligibility']['decision'], 'UNRESOLVED')
             first = finalize(root)
             self.assertEqual(first, finalize(root))
@@ -96,10 +97,12 @@ class CohortFreeze(unittest.TestCase):
             root = Path(folder)
             config = self.fixture(root)
             result = prepare_cli(root, config)
-            self.assertEqual(result["eligibility"]["primary"], "qwen2.5-7b-instruct")
+            self.assertEqual(result["eligibility"]["primary"], "exploratory-qwen2.5-72b-instruct")
             self.assertEqual(result["eligibility"]["decision"], "CONTINUE")
             frozen = read_json(root/"prereg/frozen_candidate.json")
             self.assertIn(PRIMARY_FAILURE_AUTHORITY, frozen["files"])
+            self.assertIn("decisions/USER-2026-12-27-roster-and-screening.yaml", frozen["files"])
+            self.assertIn("decisions/USER-2026-12-27-primary-model-amendment.yaml", frozen["files"])
             self.assertEqual(set(frozen["transition"]["gate_reports"]), set(config["gate_reports"]))
             finalized = finalize(root)
             self.assertEqual(finalized["decision"], "CONTINUE")

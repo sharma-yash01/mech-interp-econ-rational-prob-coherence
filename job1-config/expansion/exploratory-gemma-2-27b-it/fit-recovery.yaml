@@ -1,0 +1,5 @@
+pilot_config: job1-config/expansion/exploratory-gemma-2-27b-it/pilot-fit.yaml
+fit_directories:
+- artifacts/job1/exploratory-gemma-2-27b-it/pilot-fit
+- artifacts/job1/exploratory-gemma-2-27b-it/train-fit
+output: artifacts/job1/exploratory-gemma-2-27b-it/fit-recovery.json

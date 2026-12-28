@@ -1,0 +1,13 @@
+# Read by step03_freeze.py --action selections. Writes one selection record per model and
+# validation-losses.json, which cohort-freeze.yaml then binds.
+models:
+  exploratory-qwen2.5-72b-instruct:
+    train_fit: artifacts/job1/exploratory-qwen2.5-72b-instruct/train-fit
+    evaluation: artifacts/job1/exploratory-qwen2.5-72b-instruct/evaluation
+  exploratory-qwen3-32b:
+    train_fit: artifacts/job1/exploratory-qwen3-32b/train-fit
+    evaluation: artifacts/job1/exploratory-qwen3-32b/evaluation
+  gemma-2-9b-it:
+    train_fit: artifacts/job1/gemma-2-9b-it/train-fit
+    evaluation: artifacts/job1/gemma-2-9b-it/evaluation
+output: artifacts/job1/cohort-freeze

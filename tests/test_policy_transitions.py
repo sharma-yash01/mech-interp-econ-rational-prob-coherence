@@ -62,3 +62,67 @@ class Transitions(unittest.TestCase):
             write_json(root/'decisions/NOGO-unknown.yaml', {'decision': 'STOP'})
             with execution_scope('behavior.pilot-fit'), self.assertRaises(Blocked):
                 no_go(root)
+
+    def test_model_scoped_stage1_stop_never_crashes_and_keeps_checkpoint_boundaries(self):
+        stopped, other = 'qwen2.5-1.5b-instruct', 'qwen2.5-7b-instruct'
+        for gate in ('C2.localization', 'C2.routing'):
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                (root/'decisions').mkdir()
+                write_json(root/f'decisions/NOGO-{gate}.{stopped}.yaml',
+                           {'gate_id': gate, 'model': stopped, 'decision': 'STOP'})
+                # Regression: the first guarded call after a model-scoped stop
+                # raised UnboundLocalError instead of evaluating the scope.
+                for step in ('job2.step04', 'job2.step05', 'job2.step06', 'HUMAN-3'):
+                    with execution_scope(step, other):
+                        no_go(root)
+                    with execution_scope(step, stopped), self.assertRaisesRegex(Blocked, 'Unresolved stop'):
+                        no_go(root)
+                # The Stage 1 stop postdates HUMAN-1 and HUMAN-2, so validating
+                # those predecessors for another model's HUMAN-3 is unaffected.
+                for checkpoint in ('HUMAN-1', 'HUMAN-2'):
+                    with execution_scope(checkpoint, None):
+                        no_go(root)
+                    with self.assertRaisesRegex(Blocked, 'Missing signed'):
+                        decision(root, checkpoint)
+                with self.assertRaisesRegex(Blocked, 'Unresolved stop'):
+                    decision(root, 'HUMAN-3', stopped)
+                with self.assertRaisesRegex(Blocked, 'Missing signed'):
+                    decision(root, 'HUMAN-3', other)
+                # Without a declared scope, every stop is global.
+                with self.assertRaisesRegex(Blocked, 'Unresolved stop'):
+                    no_go(root)
+                # A signed RESUME reopens the branch.
+                write_json(root/f'decisions/NOGO-{gate}.{stopped}.yaml',
+                           {'gate_id': gate, 'model': stopped, 'decision': 'RESUME',
+                            'signed_by': 'operator', 'signed_at': '2026-12-26T00:00:00Z'})
+                with execution_scope('job2.step04', stopped):
+                    no_go(root)
+
+    def test_global_or_misnamed_stops_block_every_scope(self):
+        model = 'qwen2.5-7b-instruct'
+        records = {'NOGO-C2.localization.yaml': {'gate_id': 'C2.localization', 'model': model, 'decision': 'STOP'},
+                   f'NOGO-C3.{model}.yaml': {'gate_id': 'C3', 'decision': 'STOP'},
+                   f'NOGO-C2.routing.{model}.yaml': {'gate_id': 'C2.routing', 'model': 'gemma-2-9b-it', 'decision': 'STOP'},
+                   'NOGO-C7.yaml': {'gate_id': 'C7', 'decision': 'STOP'}}
+        for name, record in records.items():
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                write_json(root/'decisions'/name, record)
+                for scope, scoped_model in (('job2.step04', 'gemma-2-9b-it'), ('HUMAN-2', None),
+                                            ('pairs.build', 'qwen2.5-3b-instruct'), ('HUMAN-3', model)):
+                    with execution_scope(scope, scoped_model), self.assertRaisesRegex(Blocked, 'Unresolved stop'):
+                        no_go(root)
+
+    def test_model_scoped_stage0_stop_blocks_only_its_model(self):
+        stopped = 'qwen2.5-3b-instruct'
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_json(root/f'decisions/NOGO-C7.{stopped}.yaml', {'gate_id': 'C7', 'model': stopped, 'decision': 'STOP'})
+            with execution_scope('pairs.build', 'gemma-2-9b-it'):
+                no_go(root)
+            with execution_scope('pairs.build', stopped), self.assertRaises(Blocked):
+                no_go(root)
+            # The cohort freeze still needs a human continuation for this stop.
+            with execution_scope('HUMAN-2', None), self.assertRaises(Blocked):
+                no_go(root)

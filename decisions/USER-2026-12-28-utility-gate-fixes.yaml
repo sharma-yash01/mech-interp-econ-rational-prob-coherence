@@ -1,0 +1,38 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-28'
+source: >-
+  Chat, December 28, 2026. Asked "Do you approve recording all three as decided, with the utility gate reported under both
+  the old and corrected rules?", the user answered: "lets go with the gate fixes. also NOTE when models only meet a partial
+  subset of the gates". On risk neutrality: "having EV = utility is not bad since that is just risk-neutral behaviour and
+  we can include that in job 2 to see if what we are observing is what happening in model internals".
+checkpoint_approval: false
+instructions:
+  D64_utility_gate_fixes:
+    G1: >-
+      If C2.certainty fires, fit on risky-B problems as well as judging on them. The gate, the freeze and the later targets
+      use that fit. Keep the all-problem fit as a report.
+    G2: Reverse the sign of the probability_of_minimum heuristic, so that it favors the lower chance of the worst outcome.
+    G3: Count utility-EV disagreements from the options' fitted values, without letter or position terms.
+    reporting: >-
+      Report C2.utility_gate under the old and the corrected rule for every model. The corrected rule decides.
+  D65_risk_neutral_models: >-
+    Utility equal to EV is risk-neutral behavior, not a failure. Such a model stays in Job 2 on the EV branch.
+  D66_partial_gates: >-
+    Report for every model which gates it passed, failed, left unresolved or has not run, and say so plainly when it meets
+    only some of them.
+assistant_interpretation:
+  D65: >-
+    A model is called risk neutral only if every interval of its fitted utility parameters includes 1. Other EV-branch models
+    are described by the condition they failed. An EV result stays a result about EV, and Job 2 probes are correlational.
+    The causal test is Job 3.
+  D66: >-
+    The table changes no decision and waives no gate. A partial pass is never summarized as a pass or as a score.
+disclosure: >-
+  G1, G2 and G3 were found after pilot, train and validation answers had been seen. In exploratory previews G1 can move
+  Qwen2.5 72B, the primary, from the EV branch to the utility branch, and G3 moves Qwen3 32B from a likely confound failure
+  to the EV branch. No test-split answer was read.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented.

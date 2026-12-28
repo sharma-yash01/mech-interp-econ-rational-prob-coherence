@@ -23,6 +23,8 @@ def positions(encoded, role):
         return [encoded['sites']['a']['final']]
     if role == 'a_span':
         return list(encoded['sites']['a']['span'])
+    if role in encoded.get('exploratory_sites', {}):
+        return [encoded['exploratory_sites'][role]]
     raise ValueError('Unknown residual site role')
 
 
@@ -105,6 +107,64 @@ class LiveInterventions:
         self.check([row])
         with torch.no_grad():
             return self.readout(self.forward(row), row)
+
+    def batch_inputs(self, rows, pad_token_id):
+        if not rows:
+            raise ValueError('Nonempty intervention batch required')
+        self.check(rows)
+        device = next(self.model.parameters()).device
+        width = max(len(row['input_ids']) for row in rows)
+        ids = torch.full((len(rows), width), pad_token_id, dtype=torch.long, device=device)
+        mask = torch.zeros_like(ids)
+        for i, row in enumerate(rows):
+            length = len(row['input_ids'])
+            ids[i, :length] = torch.tensor(row['input_ids'], device=device)
+            mask[i, :length] = 1
+        return {'input_ids': ids, 'attention_mask': mask, 'use_cache': False}
+
+    @torch.no_grad()
+    def baseline_batch(self, rows, *, pad_token_id):
+        logits = self.model(**self.batch_inputs(rows, pad_token_id)).logits
+        return [self.readout(logits[i:i+1], row) for i, row in enumerate(rows)]
+
+    @torch.no_grad()
+    def patch_batch(self, recipients, donors, site, *, pad_token_id, donor_cache):
+        """Batch the recipient pass while reusing same-model donor site values."""
+        from pyvene import VanillaIntervention
+        from econ_interp.shared.io import digest
+
+        if len(recipients) != len(donors) or not recipients:
+            raise ValueError('Explicit matching recipient and donor batches required')
+        self.check([*recipients, *donors])
+        indices, sources = [], []
+        for recipient, donor in zip(recipients, donors):
+            selected = positions(recipient, site.role)
+            source_positions = positions(donor, site.role)
+            if (recipient['split'] != donor['split'] or not selected or not source_positions
+                    or len(selected) != len(source_positions) or min(selected) < 0
+                    or max(selected) >= len(recipient['input_ids'])):
+                raise Blocked('Unaligned batch transfer')
+            key = (id(self.model), self.revision, site, digest(donor))
+            if key not in donor_cache:
+                donor_cache[key] = self.capture(donor, site)[0]
+            sources.append(donor_cache[key])
+            indices.append(selected)
+        swap = VanillaIntervention()
+        calls = 0
+
+        def replace(base, source):
+            nonlocal calls
+            calls += 1
+            result = base.clone()
+            for i, (selected, replacement) in enumerate(zip(indices, sources)):
+                result[i, selected, :] = swap(base[i, selected, :], replacement)
+            return result
+
+        result = pyvene_apply(self.model, {'component': site.module+'.output', 'intervention': replace},
+                              self.batch_inputs(recipients, pad_token_id)).intervened_outputs.logits
+        if calls != 1:
+            raise Blocked('Batched swap did not execute once')
+        return [self.readout(result[i:i+1], row) for i, row in enumerate(recipients)]
 
     def capture(self, row, site):
         from pyvene import CollectIntervention

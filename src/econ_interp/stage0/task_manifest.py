@@ -11,8 +11,11 @@ from econ_interp.stage0.components import OPERATIONS, execute, dispatch
 INPUT_FIELDS = {
     'behavior.build-cluster-manifest': ['stimuli', 'split_manifest', 'dependency_links'],
     'behavior.pilot-fit': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'specs'],
-    'behavior.train-fit': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'pilot_output'],
-    'behavior.evaluate': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'trained_output', 'dissociation_rows', 'certainty_pairs'],
+    'behavior.train-fit': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest',
+                           'pilot_output', 'certainty_report', 'certainty_evidence'],
+    'behavior.evaluate': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest',
+                          'trained_output', 'dissociation_rows', 'certainty_pairs', 'certainty_report', 'certainty_evidence',
+                          'study_pairs'],
     'behavior.valid-mass': ['stimuli', 'scores', 'split_manifest'],
     'behavior.certainty': ['pairs'],
     'behavior.mixture': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores', 'split_manifest', 'cluster_manifest', 'evaluation_scores', 'swapped_evaluation_scores', 'utility_fit', 'feature_spec'],
@@ -21,20 +24,24 @@ INPUT_FIELDS = {
     'pairs.split': ['problems'],
     'pairs.certainty-design': ['stimuli', 'stimuli_config', 'pilot_output'],
     'pairs.swap-design': ['stimuli', 'stimuli_config', 'pilot_output'],
-    'pairs.inputs': ['stimuli', 'swapped_stimuli', 'stimuli_config', 'split_manifest', 'model_config', 'pilot_output'],
+    'pairs.inputs': ['stimuli', 'swapped_stimuli', 'stimuli_config', 'split_manifest', 'model_config', 'pilot_output', 'close_call_repair'],
+    'pairs.close-call-repair': ['stimuli', 'swapped_stimuli', 'scores', 'swapped_scores', 'split_manifest',
+                                'cluster_manifest', 'stimuli_config', 'pilot_output', 'certainty_report', 'certainty_evidence'],
     'pairs.evaluation-inputs': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores',
                                 'split_manifest', 'cluster_manifest', 'pairs', 'certainty_stimuli', 'certainty_scores'],
     'pairs.power-inputs': ['stimuli', 'scores', 'swapped_stimuli', 'swapped_scores',
-                           'split_manifest', 'cluster_manifest', 'pilot_output', 'pilot_swap_stimuli', 'pilot_swap_scores', 'study_pairs', 'certainty_summary'],
-    'pairs.build': ['recipients', 'donors', 'pilot_fit', 'bootstrap_draws', 'repair_record', 'constructed_donors'],
+                           'split_manifest', 'cluster_manifest', 'pilot_output', 'pilot_swap_stimuli', 'pilot_swap_scores',
+                           'study_pairs', 'certainty_summary', 'study_clusters'],
+    'pairs.build': ['recipients', 'donors', 'pilot_fit', 'bootstrap_draws', 'repair_record', 'constructed_donors', 'pair_input_manifest'],
     'pairs.certainty-build': ['recipients', 'risky_b_pool', 'pilot_fit'],
-    'pairs.confounds': ['rows'],
+    'pairs.confounds': ['rows', 'ev_rows', 'inputs_manifest', 'utility_report', 'utility_evidence'],
     'profile.synthetic': ['rows', 'policy', 'bindings', 'design_manifest'],
 }
 
 
 OPTIONAL_INPUTS = {'split_manifest', 'repair_record', 'constructed_donors', 'power_results',
-                   'certainty_stimuli', 'certainty_scores'}
+                   'certainty_stimuli', 'certainty_scores', 'ev_rows', 'inputs_manifest', 'utility_report', 'utility_evidence',
+                   'close_call_repair', 'pair_input_manifest', 'study_clusters', 'certainty_report', 'certainty_evidence', 'study_pairs'}
 
 
 def _path(root, name):

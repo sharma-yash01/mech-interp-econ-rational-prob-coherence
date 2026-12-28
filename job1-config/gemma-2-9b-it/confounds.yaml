@@ -22,3 +22,7 @@ logistic_parameters:
   tol: 1.0e-08
   class_weight: null
 output: artifacts/job1/gemma-2-9b-it/confounds/confounds.json
+ev_rows: artifacts/job1/gemma-2-9b-it/pair-inputs/dissociation-ev.json
+inputs_manifest: artifacts/job1/gemma-2-9b-it/pair-inputs/inputs.json
+utility_report: reports/gates/gemma-2-9b-it.C2.utility_gate.json
+utility_evidence: reports/gemma-2-9b-it./C2.utility_gate.evidence.json

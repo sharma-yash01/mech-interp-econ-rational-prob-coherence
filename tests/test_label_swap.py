@@ -159,7 +159,7 @@ class LabelSwap(unittest.TestCase):
             write_json(root/"clusters.json", {r["problem_id"]: r["problem_id"] for r in self.rows})
             for name in ("so", "ss"):
                 write_json(root/name/"complete.json", {"model": {"name": "m"}})
-            def joined(stimuli, scores, split=None):
+            def joined(stimuli, scores, split=None, *, allowed_splits=None):
                 return [{**r, "model_revision": "v", "readout": {"conditional_probabilities": [.5, .5], "label_logits": [0., 0.],
                          "valid_label_mass": .99}} for r in read_json(Path(stimuli)/"prompts.json")]
             config = {"stimuli": "o", "scores": ["so"], "swapped_stimuli": "s", "swapped_scores": ["ss"],

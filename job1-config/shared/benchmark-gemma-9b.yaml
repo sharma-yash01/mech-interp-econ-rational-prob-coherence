@@ -1,0 +1,9 @@
+model_config: config/models/gemma-2-9b-it.yaml
+pairs: artifacts/job1-benchmark/pilot-pairs.json
+device: cuda:0
+seed: 2026120918
+epochs: 10
+batch_size: 32
+learning_rate: 0.001
+layer: 21
+output: artifacts/job1-benchmark/gemma-2-9b.json

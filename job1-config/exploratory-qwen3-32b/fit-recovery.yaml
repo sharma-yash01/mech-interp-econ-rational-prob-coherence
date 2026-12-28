@@ -1,0 +1,5 @@
+pilot_config: job1-config/exploratory-qwen3-32b/pilot-fit.yaml
+fit_directories:
+- artifacts/job1/exploratory-qwen3-32b/pilot-fit
+- artifacts/job1/exploratory-qwen3-32b/train-fit
+output: artifacts/job1/exploratory-qwen3-32b/fit-recovery.json

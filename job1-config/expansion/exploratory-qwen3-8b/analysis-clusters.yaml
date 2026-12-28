@@ -1,0 +1,4 @@
+stimuli: artifacts/stimuli
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen3-8b/pairs/splits.json
+dependency_links: artifacts/job1/exploratory-qwen3-8b/pairs/dependency-links.json
+output: artifacts/job1/exploratory-qwen3-8b/analysis-clusters/clusters.json

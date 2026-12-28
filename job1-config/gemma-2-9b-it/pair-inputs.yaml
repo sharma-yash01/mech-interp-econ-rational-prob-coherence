@@ -1,5 +1,5 @@
-stimuli: artifacts/stimuli
-swapped_stimuli: artifacts/stimuli-label-swap
+stimuli: artifacts/job1/gemma-2-9b-it/close-call-repair/stimuli
+swapped_stimuli: artifacts/job1/gemma-2-9b-it/close-call-repair/stimuli-label-swap
 stimuli_config: config/stimuli.yaml
 split_manifest: artifacts/full-sweep-grid-v2/gemma-2-9b-it/pairs/splits.json
 model_config: config/models/gemma-2-9b-it.yaml
@@ -7,3 +7,4 @@ model: gemma-2-9b-it
 pilot_output: artifacts/job1/gemma-2-9b-it/pilot-fit
 seed: 2026120905
 output: artifacts/job1/gemma-2-9b-it/pair-inputs
+close_call_repair: artifacts/job1/gemma-2-9b-it/close-call-repair/repair.json

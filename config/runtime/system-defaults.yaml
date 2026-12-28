@@ -20,6 +20,7 @@ enabled_steps:
   profile.synthetic: true
   pairs.split: true
   pairs.inputs: true
+  pairs.close-call-repair: true
   pairs.certainty-design: true
   pairs.swap-design: true
   pairs.evaluation-inputs: true
@@ -28,9 +29,17 @@ enabled_steps:
   pairs.certainty-build: true
   pairs.confounds: true
   benchmark.run: true
+  benchmark.estimate: true
+  benchmark.prepare: true
+  benchmark.certify: true
   benchmark.smoke: true
+  behavior.recovery: true
+  behavior.re-emit-roster-gates: true
+  behavior.cue-table: true
+  behavior.gate-table: true
   benchmark.budget: true
   freeze.power: true
+  freeze.selections: true
   freeze.prepare: true
   freeze.finalize: true
   freeze.expansion-freeze: true

@@ -1,0 +1,8 @@
+model: exploratory-olmo-3-7b-instruct
+model_config: config/models/exploratory-olmo-3-7b-instruct.yaml
+gate_reports:
+- reports/gates/exploratory-olmo-3-7b-instruct.C2.valid_mass.json
+inputs:
+- reports/exploratory-olmo-3-7b-instruct./C2.valid_mass.evidence.json
+- artifacts/exploratory-expansion/exploratory-olmo-3-7b-instruct/pilot-independent/complete.json
+output: prereg/expansion/exploratory-olmo-3-7b-instruct.json

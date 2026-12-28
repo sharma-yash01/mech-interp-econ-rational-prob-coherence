@@ -1,0 +1,36 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Chat, December 27, 2026. Confound limits: "sounds good, lets do this with these limits for confounds". Step 4: "lets
+  include that we will evaluate for all cells to pick sites, but primarily cells 1 & 3, and that all are tested through
+  the intervention tactics we are using"; exploratory sites make sense "with a note that the exploratory sites might turn
+  out to be more useful". Continuation: "yes we will try to continue Y1 as much as possible". The user also asked whether
+  Qwen3 32B can continue on the EV branch.
+checkpoint_approval: false
+instructions:
+  D57_EV_confound_limits: >-
+    For EV-branch models, keep the recorded cue, joint-nuisance and maximum-payoff correlation limits with EV as the
+    target. EV and maximum payoff must disagree on at least 20% of items. Report the chance of the best outcome and of
+    the worst outcome without a limit.
+  D58_step_4_cells_and_sites: >-
+    Patch all four cells at Step 4 on train pairs. Cells 1 and 3 choose sites, or Cell 1 signed by the EV change for
+    EV-branch models. Every other cell is reported at each site against its natural input-swap effect. Option B's last
+    token is an exploratory site and may prove more useful; using it as a causal site needs a recorded decision before
+    HUMAN-3, from train data only.
+  D59_qwen3_32b: Qwen3 32B stays in Job 2 on the EV branch if C2.utility_gate places it there and its other gates pass.
+  D60_continue_Y1: >-
+    Continue Y1 as far as possible. If Qwen2.5 72B fails only the utility gate, it continues on the EV branch.
+assistant_interpretation:
+  D58: >-
+    Cells 2 and 4 inform but do not admit a site, because Cell 2's expected effect is zero and Cell 4's sign is
+    uncertain, so the normalized effect is undefined or unstable there.
+  D60: >-
+    If 72B becomes ineligible for another reason, the other eligible models still run as secondary results. No
+    replacement primary is named without a new user decision.
+disclosure: >-
+  Made after pilot, train and validation answers had been seen for the three Job 2 models. No test-split answer was read.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented.

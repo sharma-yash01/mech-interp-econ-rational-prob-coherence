@@ -1,0 +1,71 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Explicit instructions in chat on December 27, 2026, after the assistant explained open items O3, O7, O8,
+  O11, O16, O18, O20, O22 and the core-cohort question. Follows USER-2026-12-27-primary-and-job2-rules.yaml.
+checkpoint_approval: false
+instructions:
+  D36_O20_constant_split_coherence: >-
+    A coherence pass whose gate dataset gives the same split at every price supports no revealed-preference
+    or utility-coherence claim. Qwen3 32B and Gemma 2 9B are admitted to Job 2 to test expected-value and
+    value-following targets with DAS.
+  D36b_circuit_scope: >-
+    Extend the conditional circuit stage (Steps 11 to 13, including path patching) to Qwen3 32B and Gemma 2 9B
+    as secondary analyses. Each must pass its own circuit entry gate; results never change the C8 headline.
+    This amends proposal section 'Scope' (circuit on the primary model only), which was a calendar limit.
+  D37_O3_confounds_failure: a C3.confounds failure blocks only that model
+  D38_gemma3_fourth_model: >-
+    Gemma 3 27B IT runs as a fourth model with its own Job 1 and freeze and is reported in full. It becomes the
+    designated cross-family replication instead of Gemma 2 9B only under the O22 rule: label mass at least 0.95,
+    C2.coherence on a gate dataset that is not a constant split, sampled CCEI above the random 95th percentile,
+    then its own C3 and C7. Otherwise Gemma 2 9B stays the designated replication.
+  D39_core_cohort: >-
+    Finish Job 1 data and analysis for the original six core models; they keep full behavioral results. The core
+    cohort for the freeze becomes Qwen2.5 72B, Qwen3 32B, Gemma 2 9B and Gemma 3 27B. The three D28 models freeze
+    first; Gemma 3 joins through its own freeze and never delays them (D30).
+  D40_O7_span_pairs: >-
+    At the option-span site use only pairs whose option-A spans have equal token counts. Report the number dropped
+    per model and cell. If more than 25 percent of train pairs drop, rebuild pairs at equal length before the
+    freeze. Keep span-site data in its own directory on the host and its own S3 prefix (mainly for Job 3).
+  D41_O8_batching_tolerance: 1e-5 on CPU float32 fixtures; 0.01 logits in bf16
+  D42_O11_threshold_comparison: >-
+    The NPE 0.5 and knockout 20 percent rules decide on the point estimate; the clustered interval is reported
+    beside every decision.
+  D43_O16_probe_design: >-
+    Accept analysis.job2.probe_inputs as proposed. DAS keeps the preregistered fixed-rank grid (1, 2, 4, 8).
+  D44_O18_parity_tiers: >-
+    Three tolerance tiers, all fixed before any B300 run: tier 1 (binding) gap_atol 0.01 logits and
+    gradient_rtol 0.01; tier 2 0.02 and 0.02; tier 3 0.05 and 0.05. Admission uses tier 1 only. Tiers 2 and 3
+    are reported to show the margin; a result that passes only a looser tier does not admit Job 2.
+  D45_O13_presentation_changes: >-
+    Report every answer change when the presentation moves (list reversal, listing order, letter assignment,
+    wording and frame) beside CCEI and the behavioral results; exploratory, no gate.
+  D46_O24_O5_coherence_companions: >-
+    Report beside CCEI for every model: constant-split flags, price response (share range and Spearman),
+    allowed-answer probability mass (including Gemma 2 9B's 0.279 on budget menus), list reversal and the
+    joint-history (D15) comparison. Run the top-k next-token diagnostic where mass is low. Exploratory, no gate.
+  D47_O21_axiom_scorer_fix: >-
+    Fix choice_indices.sampled_index to rescale each stored distribution in float64 before sampling; then rescore
+    the axiom families into fresh output directories that do not rewrite existing gate reports.
+confirmed:
+  D36_O6: a CCEI of 1 from a constant split is not enough for any coherence claim (O6 is answered by D36)
+  D33_O12: orient Step 8 pairs by the winner's predicted change; Cell 2 by the change in maximum payoff
+  D34_O14: fit-recovery tolerances from synthetic-agent fixtures, set before study recovery runs (parameter-recovery practice)
+justification:
+  D36: >-
+    A constant expenditure share is exactly what Cobb-Douglas utility produces, so GARP holds and CCEI is 1 by
+    construction; the test has no power against a model that ignores prices.
+  D38: >-
+    Fixing the designated replication before Gemma 3 data exists prevents choosing it after the results. A fourth
+    model adds cross-family evidence, and Gemma Scope 2 covers Gemma 3.
+  D39: >-
+    The primary is not in the original six. The original six keep the scale comparison as behavioral evidence.
+disclosure: Every choice here was made after seeing all Job 1 results so far, except D38 and D44, which precede Gemma 3 and B300 data.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+still_open: [O1, O2, O4, O10, O19, job2_batching]
+runtime_status: >-
+  Not implemented. The spec, cohort_freeze.py and job1-config/cohort-freeze.yaml still hold the December 24
+  roster and rules; target_acceptance has one tier; no streaming S3 archive writer exists.

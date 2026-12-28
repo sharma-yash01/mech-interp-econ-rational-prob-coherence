@@ -1,0 +1,5 @@
+pilot_config: job1-config/gemma-2-9b-it/pilot-fit.yaml
+fit_directories:
+- artifacts/job1/gemma-2-9b-it/pilot-fit
+- artifacts/job1/gemma-2-9b-it/train-fit
+output: artifacts/job1/gemma-2-9b-it/fit-recovery.json

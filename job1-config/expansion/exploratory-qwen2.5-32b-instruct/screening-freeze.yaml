@@ -1,0 +1,8 @@
+model: exploratory-qwen2.5-32b-instruct
+model_config: config/models/exploratory-qwen2.5-32b-instruct.yaml
+gate_reports:
+- reports/gates/exploratory-qwen2.5-32b-instruct.C2.valid_mass.json
+inputs:
+- reports/exploratory-qwen2.5-32b-instruct./C2.valid_mass.evidence.json
+- artifacts/exploratory-expansion/exploratory-qwen2.5-32b-instruct/pilot-independent/complete.json
+output: prereg/expansion/exploratory-qwen2.5-32b-instruct.json

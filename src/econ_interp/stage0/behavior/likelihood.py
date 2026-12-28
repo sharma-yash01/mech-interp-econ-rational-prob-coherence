@@ -29,6 +29,10 @@ class GroupedLikelihood:
         self.position = np.asarray([row["a_first_sign"] for row in self.rows])
         self.label = np.asarray([row["a_label_sign"] for row in self.rows])
         family, noise = spec["family"], spec["noise"]
+        self.sure_b = None
+        if family == "ev_plus_sure_b":
+            self.sure_b = np.asarray([row["b_type"] == "sure" for row in self.rows])
+            family = "ev"
         self.family, self.noise = family, noise
         # Static families use the same exact lottery parsing and cue definitions as the reference.
         lotteries = [(Lottery.from_dict(row["a"]), Lottery.from_dict(row["b"])) for row in self.rows]
@@ -98,6 +102,8 @@ class GroupedLikelihood:
     def predictions(self, params):
         noise = self.noise
         position = params["position"]*self.position + params["label"]*self.label
+        if self.sure_b is not None:
+            position = position+params["sure_b_logit"]*self.sure_b
         if self.family == "priority":
             base = expit(params["sensitivity"]*self.cues + position)
         elif noise["kind"] == "contextual":

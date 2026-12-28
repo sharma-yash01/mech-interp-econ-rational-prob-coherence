@@ -1,0 +1,7 @@
+stimuli: artifacts/stimuli-label-swap
+scores:
+- artifacts/label-swap/exploratory-olmo-3-7b-instruct/pilot-independent
+split_manifest: null
+output: artifacts/label-swap/exploratory-olmo-3-7b-instruct/pilot-valid-mass/valid-mass.json
+model: exploratory-olmo-3-7b-instruct
+aggregation: mean

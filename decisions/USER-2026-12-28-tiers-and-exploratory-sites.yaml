@@ -1,0 +1,28 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-28'
+source: >-
+  Chat, December 28, 2026. Null and added comparison: "Sounds good, lets go with this and add the addtn". Limits: "these
+  sound like reasonable limits, but include 3 tiers like earlier too, so that we can see if the samples are skewed".
+  Sites: "include the exploratory site of the last token on B, as well as elsewhere".
+checkpoint_approval: false
+instructions:
+  D61_reported_comparison: >-
+    Report utility against chance of winning beside C2.utility_gate. It does not change the gate decision.
+  D62_confound_tiers: >-
+    Report three tiers for every confound measure, with the direction of any skew. Tier 1 is the recorded limit and is
+    the only one that decides.
+  D63_exploratory_sites: >-
+    Step 4 also patches option B's last token and other exploratory positions. None can become a causal site without a
+    recorded user decision before HUMAN-3.
+assistant_chosen_values_for_user_review:
+  D62: >-
+    Single cue 0.65, 0.70, 0.75; joint 0.60, 0.65, 0.70; correlation 0.7, 0.8, 0.9; disagreement share 20, 15 and 10
+    percent. Tiers 2 and 3 are study choices, not published values.
+  D63: >-
+    Option A's last number token and the last instruction token, plus a token before option A as a zero-effect control.
+not_decided_here: The utility-gate fixes G1, G2 and G3 await the user's explicit approval.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented.

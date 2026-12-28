@@ -131,7 +131,9 @@ def measurements(gate, evidence, report, gates):
             key = 'joint_nuisance_auroc_max' if name == 'joint' else 'single_cue_auroc_max'
             checks.append(criterion(name + ' AUROC', value, 'le', gates['stimuli']['confounds'][key], 'config/gates.yaml:stimuli.confounds.' + key))
         add('Utility/EV correlation', 'e.correlations.ev', 'abs_le', 'stimuli.confounds.corr_utility_ev_max')
-        add('Utility/max-payoff correlation', 'e.correlations.max_payoff', 'abs_le', 'stimuli.confounds.corr_utility_maxpayoff_max')
+        add('Target/max-payoff correlation', 'e.correlations.max_payoff', 'abs_le', 'stimuli.confounds.corr_utility_maxpayoff_max')
+        add('Target/rival disagreement share', 'e.disagreement_share', 'ge',
+            'behavior.utility_gate.min_utility_ev_disagreement_dissociation')
     elif gate == 'C7':
         add('Power at the prespecified zero-shift acceptance scenario', 'e.results.0.power', 'ge', 'power.target')
         # All scenario metrics remain in evidence; nonzero-shift rows are

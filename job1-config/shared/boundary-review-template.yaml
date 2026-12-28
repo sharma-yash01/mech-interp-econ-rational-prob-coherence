@@ -1,0 +1,9 @@
+# Complete after reviewing the actual fit-recovery report and the gamma fit.
+# Save the signed review at the path named by fit-recovery.yaml.
+kind: observed_fit_boundary_review
+model: exploratory-qwen2.5-72b-instruct
+observed_sha256: REPLACE_WITH_OBSERVED_BOUNDARIES_SHA256
+decision: PENDING
+reviewed_by: REPLACE_WITH_REVIEWER_NAME
+reviewed_at: REPLACE_WITH_UTC_TIMESTAMP
+rationale: REPLACE_WITH_IDENTIFIABILITY_REVIEW

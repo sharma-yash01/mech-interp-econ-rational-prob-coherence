@@ -1,0 +1,9 @@
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+stimuli_config: config/stimuli.yaml
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-olmo-3-7b-instruct/pairs/splits.json
+model_config: config/models/exploratory-olmo-3-7b-instruct.yaml
+model: exploratory-olmo-3-7b-instruct
+pilot_output: artifacts/job1/exploratory-olmo-3-7b-instruct/pilot-fit
+seed: 2026120905
+output: artifacts/job1/exploratory-olmo-3-7b-instruct/pair-inputs

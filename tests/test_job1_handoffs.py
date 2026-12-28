@@ -166,6 +166,58 @@ class UncertaintyAndConfounds(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "below the utility gate"):
             balanced_items(rows, GATES, policy["confounds"], {**policy["dissociation"], "disagreement_shares": [.1]}, nuisance_columns=nuisance)
 
+    def test_an_uncomputable_audit_is_a_failed_attempt_and_stays_visible_to_the_gate(self):
+        from econ_interp.stage0.stimuli.confounds import UndefinedAudit, audit, balanced_items
+        policy = yaml.safe_load((ROOT/"config/scientific-spec.yaml").read_text())["pairs"]
+        rows, templates = self.items(.5)
+        nuisance = ["position", "label", "digit_count", "token_length", *templates]
+        # Every item preferring A shares one cluster, so the training folds that omit it have one class.
+        one_sided = [{**r, "cluster_id": "shared"} if r["utility"] > 0 else r for r in rows]
+        chosen, record = balanced_items(one_sided, GATES, policy["confounds"], policy["dissociation"], nuisance_columns=nuisance)
+        self.assertEqual(record["status"], "NO_BALANCED_SET")
+        self.assertEqual(chosen, one_sided)
+        self.assertEqual(len(record["attempts"]), 6)
+        for attempt in record["attempts"]:
+            self.assertGreater(attempt["items"], 0)
+            self.assertEqual(attempt["decision"], "UNDEFINED")
+            self.assertIn("only one preference class", attempt["reason"])
+        with self.assertRaises(UndefinedAudit):
+            audit(chosen, GATES, nuisance_columns=nuisance, cue_columns=policy["confounds"]["single_cues"], folds=5,
+                  logistic_parameters=policy["confounds"]["logistic_parameters"])
+
+    def test_a_nearly_risk_neutral_model_gets_no_balanced_set_and_no_exception(self):
+        from econ_interp.stage0.stimuli.confounds import balanced_items
+        policy = yaml.safe_load((ROOT/"config/scientific-spec.yaml").read_text())["pairs"]
+        for alpha, count in ((.95, 420), (.98, 120)):  # Three disagreements, then none.
+            rows, templates = self.items(alpha, count)
+            chosen, record = balanced_items(rows, GATES, policy["confounds"], policy["dissociation"],
+                                            nuisance_columns=["position", "label", "digit_count", "token_length", *templates])
+            self.assertEqual((record["status"], len(chosen)), ("NO_BALANCED_SET", len(rows)))
+            self.assertLessEqual(record["utility_ev_disagreements"], 3)
+
+    def test_ev_branch_balances_ev_against_payoff_and_keeps_other_cues_descriptive(self):
+        from econ_interp.stage0.stimuli.confounds import audit, balanced_items
+
+        rows, templates = self.items(1.)
+        settings = yaml.safe_load((ROOT/"config/scientific-spec.yaml").read_text())["pairs"]
+        policy = settings["confounds"]
+        nuisance = ["position", "label", "digit_count", "token_length", *templates]
+        chosen, ledger = balanced_items(rows, GATES, policy, settings["dissociation"],
+                                       nuisance_columns=nuisance, branch="ev")
+        options = dict(nuisance_columns=nuisance, cue_columns=policy["single_cues"], folds=5,
+                       logistic_parameters=policy["logistic_parameters"], branch="ev",
+                       reporting_tiers=policy["reporting_tiers"])
+        result = audit(chosen, GATES, **options)
+        self.assertEqual((ledger["status"], result["decision"]), ("BALANCED", "PASS"))
+        self.assertGreaterEqual(result["disagreement_share"], .2)
+        self.assertNotIn("ev", result["correlations"])
+        self.assertIn("chance_of_winning", result["descriptive_cues"])
+        self.assertNotIn("chance_of_winning", result["auroc"])
+        planted = [{**r, "features": {**r["features"], "digit_count": int(r["ev"] > 0)}} for r in chosen]
+        failed = audit(planted, GATES, **options)
+        self.assertEqual(failed["decision"], "FAIL")
+        self.assertEqual(failed["tiers"]["auroc"]["digit_count"], 0)
+
 
 class PilotSwaps(unittest.TestCase):
     def test_design_scores_and_power_inputs_connect(self):
@@ -358,10 +410,12 @@ class TrainValidationHandoff(unittest.TestCase):
 
 class Configurations(unittest.TestCase):
     STEPS = [("split", "pairs.split"), ("pilot-clusters", "behavior.build-cluster-manifest"), ("pilot-fit", "behavior.pilot-fit"),
-             ("pair-inputs", "pairs.inputs"), ("pairs", "pairs.build"), ("confounds", "pairs.confounds"),
-             ("analysis-clusters", "behavior.build-cluster-manifest"), ("certainty-design", "pairs.certainty-design"),
-             ("certainty-evaluation-inputs", "pairs.evaluation-inputs"), ("certainty", "behavior.certainty"),
+             ("certainty-design", "pairs.certainty-design"), ("certainty-evaluation-inputs", "pairs.evaluation-inputs"),
+             ("certainty", "behavior.certainty"), ("close-call-clusters", "behavior.build-cluster-manifest"),
+             ("close-call-repair", "pairs.close-call-repair"), ("pair-inputs", "pairs.inputs"), ("pairs", "pairs.build"),
+             ("analysis-clusters", "behavior.build-cluster-manifest"),
              ("train-fit", "behavior.train-fit"), ("evaluate", "behavior.evaluate"), ("mixture", "behavior.mixture"),
+             ("confounds", "pairs.confounds"),
              ("pilot-swap-design", "pairs.swap-design"), ("power-inputs", "pairs.power-inputs"), ("power", "freeze.power"),
              ("profile-evaluate", "profile.evaluate")]
 
@@ -389,10 +443,18 @@ class Configurations(unittest.TestCase):
                         self.assertTrue((ROOT/value).is_file() or parents & (available | outputs), (model, name, field, value))
                 self.assertNotIn(config["output"], outputs, "Two steps share an output")
                 outputs.add(config["output"])
+                if operation in {"behavior.certainty", "behavior.evaluate"}:
+                    gate = {"behavior.certainty": "C2.certainty", "behavior.evaluate": "C2.utility_gate"}[operation]
+                    available.update((f"reports/gates/{model}.{gate}.json", f"reports/{model}./{gate}.evidence.json"))
 
     def test_models_differ_only_in_their_own_paths(self):
         for name, _ in self.STEPS:
-            seen = {(ROOT/f"job1-config/{m}/{name}.yaml").read_text().replace(m, "MODEL") for m in MODELS}
+            seen = set()
+            for m in MODELS:
+                cfg = ROOT/f"job1-config/{m}"
+                pilot = yaml.safe_load((cfg/"pilot-fit.yaml").read_text())["scores"][0]
+                normalized = (cfg/f"{name}.yaml").read_text().replace(pilot, "PILOT_COLLECTION").replace(m, "MODEL")
+                seen.add(digest(yaml.safe_load(normalized)))
             self.assertEqual(len(seen), 1, name)
 
     def test_recorded_settings_reach_the_pair_and_power_configs(self):

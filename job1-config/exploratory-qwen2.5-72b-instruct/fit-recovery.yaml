@@ -1,0 +1,6 @@
+pilot_config: job1-config/exploratory-qwen2.5-72b-instruct/pilot-fit.yaml
+fit_directories:
+- artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit
+- artifacts/job1/exploratory-qwen2.5-72b-instruct/train-fit
+output: artifacts/job1/exploratory-qwen2.5-72b-instruct/fit-recovery.json
+boundary_review: decisions/fit-boundary-exploratory-qwen2.5-72b-instruct.yaml

@@ -54,3 +54,14 @@ class ProfileContracts(unittest.TestCase):
         self.assertEqual(first, sampled_index([row], "dominance", fixture_gates, seed=4, tie_policy="first_in_frozen_grid"))
         self.assertEqual(len(first["sampled_values"]), 5)
         self.assertEqual(len(first["random_values"]), 10)
+
+    def test_sampling_accepts_float32_rounding_in_stored_probabilities(self):
+        # A stored float32 readout summing to 1 - 7e-8 left most axiom items unscored (O21).
+        probabilities = np.array([.7, .3 - 7e-8])
+        with self.assertRaises(ValueError):
+            np.random.default_rng(0).choice(2, p=probabilities)
+        row = {"formal": {"options": [L.sure(20).as_dict(), L.sure(10).as_dict()]},
+               "label_roles": ["a", "b"], "readout": {"conditional_probabilities": probabilities.tolist()}}
+        fixture_gates = {"profile": {"sampled_datasets": 50, "random_choosers": 10}}
+        result = sampled_index([row], "dominance", fixture_gates, seed=4, tie_policy="first_in_frozen_grid")
+        self.assertEqual(len(result["sampled_values"]), 50)

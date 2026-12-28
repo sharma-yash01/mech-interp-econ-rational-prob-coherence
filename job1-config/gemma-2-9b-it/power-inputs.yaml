@@ -13,3 +13,4 @@ pilot_swap_scores: artifacts/job1/gemma-2-9b-it/pilot-swap-scores
 study_pairs: artifacts/job1/gemma-2-9b-it/pairs/pairs.parquet
 certainty_summary: artifacts/job1/gemma-2-9b-it/certainty-measurements/summary.json
 output: artifacts/job1/gemma-2-9b-it/power-inputs
+study_clusters: artifacts/job1/gemma-2-9b-it/pairs/clusters.json

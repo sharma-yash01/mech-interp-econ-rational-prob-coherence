@@ -84,12 +84,10 @@ Study authority is [PLAN.md](PLAN.md), [the proposal](config/contracts/proposal.
 [AGENTS.md](AGENTS.md). Implementation scope is P0–P4 of
 [STAGE0_IMPLEMENTATION.md](STAGE0_IMPLEMENTATION.md).
 
-The remaining Stage 0 analysis, profile adapters, pair/uncertainty checks, timing
-harness, power simulation and signed freeze workflow now have implementations.
-Scientific execution remains pending; the full offline suite passes. Start with
-[TESTING.md](TESTING.md); the new action/configuration contracts are in
-[STAGE0_COMMANDS.md](../plans/STAGE0_COMMANDS.md). External scorer access and unresolved
-scientific choices remain blockers, not silent defaults.
+Stage 0 includes behavioral fitting, profiles, pair and power checks, technical
+timing and evidence-bound freezes. The study uses the approved study-owned
+scorers. Start with [TESTING.md](TESTING.md) or the
+[Stage 0 command reference](../plans/STAGE0_COMMANDS.md).
 
 The package generates formal economic problems from declared strata and seeds,
 records the complete parameter ledger, renders fixed templates, and collects
@@ -99,13 +97,16 @@ There is no fine-tuning, generation, or automatic transition to the next stage.
 
 ## Current status
 
-Local fixture tests cover generators, deterministic regeneration, golden arithmetic,
-token sites, readouts, split/freeze protections, resumable records and bf16 archives.
-Pinned-Qwen MPS choice/CE diagnostics completed; H100 preflight and the adopted
-protocol's complete main-path model run remain pending.
-The supplied study configs deliberately fail validation until unresolved settings
-are supplied; see [the gap register](reports/stage0_spec_gaps.md) and
-[implementation status](reports/implementation_status.md).
+Pilot fits and coherence have been measured for 14 models. The current Job 2 cohort
+configures Qwen2.5 72B as primary, Qwen3 32B as secondary and Gemma 2 9B as the
+cross-family replication. Local fixtures exercise the certainty-driven stimulus repair,
+utility and EV branches, cohort freeze, four-cell localization, the D69 fixed-chance
+contrast, routing and bounded archive transfers.
+
+The operator launcher runs the remaining Job 1 work, builds the D69 pairs and measures
+HUMAN-1 and B300 parity. Job 2 awaits the cohort freeze and starts with a timed 72B
+localization run when 72B is eligible. The 120-problem confirmation split stays sealed
+until Step 8. [Operator runbook](../plans/v2.6-exec.md#311-deploy-the-build-to-an-idle-checkout)
 
 ## Install and exercise the local fixture
 

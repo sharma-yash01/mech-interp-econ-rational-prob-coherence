@@ -1,0 +1,11 @@
+model_config: config/models/gemma-2-9b-it.yaml
+collections:
+- artifacts/job1-train-validation/gemma-2-9b-it/independent
+- artifacts/label-swap/gemma-2-9b-it/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/gemma-2-9b-it/pairs/splits.json
+analysis_clusters: artifacts/job1/gemma-2-9b-it/analysis-clusters/clusters.json
+pair_inputs: artifacts/job1/gemma-2-9b-it/pair-inputs
+pilot_fit: artifacts/job1/gemma-2-9b-it/pilot-fit
+train_fit: artifacts/job1/gemma-2-9b-it/train-fit
+selections_output: artifacts/job1/gemma-2-9b-it/probe-selections
+output: artifacts/job1/gemma-2-9b-it/probe-inputs

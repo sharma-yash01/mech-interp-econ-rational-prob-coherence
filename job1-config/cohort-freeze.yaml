@@ -1,0 +1,333 @@
+# Read by step03_freeze.py --action prepare, after --action selections. Every listed file must exist,
+# except behavior_report, power, environment_lock and prereg_text, which are recorded when present.
+# Job 1 runs with capture off, so there is no capture inventory. Raw scores are bound through the
+# hashes in each collection's complete.json. Test problems have designs and pairs here, never answers.
+schema_version: 2
+human1: decisions/HUMAN-1.json
+environment_lock: reports/environment_lock/linux-nvidia.json
+prereg_text: prereg/PREREG.md
+validation_losses: artifacts/job1/cohort-freeze/validation-losses.json
+
+models:
+  exploratory-qwen2.5-72b-instruct:
+    model_config: config/models/exploratory-qwen2.5-72b-instruct.yaml
+    artifacts:
+      model_selection: artifacts/job1/cohort-freeze/exploratory-qwen2.5-72b-instruct.selection.json
+      pilot_selection: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit/selection.json
+      pilot_fit: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit/selected.fit.json
+      bootstrap_draws: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit/bootstrap_draws.parquet
+      fits: artifacts/job1/exploratory-qwen2.5-72b-instruct/train-fit/fits.parquet
+      selected_fit: artifacts/job1/exploratory-qwen2.5-72b-instruct/train-fit/selected.fit.json
+      fit_scope: artifacts/job1/exploratory-qwen2.5-72b-instruct/train-fit/fit-scope.json
+      fit_recovery: artifacts/job1/exploratory-qwen2.5-72b-instruct/fit-recovery.json
+      behavior_metrics: artifacts/job1/exploratory-qwen2.5-72b-instruct/evaluation/behavior_metrics.parquet
+      behavior_report: artifacts/job1/exploratory-qwen2.5-72b-instruct/evaluation/behavior_report.md
+      mixture: artifacts/job1/exploratory-qwen2.5-72b-instruct/mixture/mixture.json
+      certainty: artifacts/job1/exploratory-qwen2.5-72b-instruct/certainty-measurements/summary.json
+      split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen2.5-72b-instruct/pairs/splits.json
+      dissociation: artifacts/job1/exploratory-qwen2.5-72b-instruct/pair-inputs/dissociation.json
+      pair_input_manifest: artifacts/job1/exploratory-qwen2.5-72b-instruct/pair-inputs/inputs.json
+      close_call_repair: artifacts/job1/exploratory-qwen2.5-72b-instruct/close-call-repair/repair.json
+      pairs: artifacts/job1/exploratory-qwen2.5-72b-instruct/pairs/pairs.parquet
+      clusters: artifacts/job1/exploratory-qwen2.5-72b-instruct/pairs/clusters.json
+      analysis_clusters: artifacts/job1/exploratory-qwen2.5-72b-instruct/analysis-clusters/clusters.json
+      profile: artifacts/job1-profile/exploratory-qwen2.5-72b-instruct/evaluation/profile.parquet
+      power: artifacts/job1/exploratory-qwen2.5-72b-instruct/power/power.json
+      pilot_scores: artifacts/exploratory-expansion/exploratory-qwen2.5-72b-instruct/pilot-independent/complete.json
+      pilot_swapped_scores: artifacts/label-swap/exploratory-qwen2.5-72b-instruct/pilot-independent/complete.json
+      train_validation_scores: artifacts/job1-train-validation/exploratory-qwen2.5-72b-instruct/independent/complete.json
+      train_validation_swapped_scores: artifacts/label-swap/exploratory-qwen2.5-72b-instruct/train-validation-independent/complete.json
+      profile_scores: artifacts/job1-profile/exploratory-qwen2.5-72b-instruct/independent/complete.json
+  exploratory-qwen3-32b:
+    model_config: config/models/exploratory-qwen3-32b.yaml
+    artifacts:
+      model_selection: artifacts/job1/cohort-freeze/exploratory-qwen3-32b.selection.json
+      pilot_selection: artifacts/job1/exploratory-qwen3-32b/pilot-fit/selection.json
+      pilot_fit: artifacts/job1/exploratory-qwen3-32b/pilot-fit/selected.fit.json
+      bootstrap_draws: artifacts/job1/exploratory-qwen3-32b/pilot-fit/bootstrap_draws.parquet
+      fits: artifacts/job1/exploratory-qwen3-32b/train-fit/fits.parquet
+      selected_fit: artifacts/job1/exploratory-qwen3-32b/train-fit/selected.fit.json
+      fit_scope: artifacts/job1/exploratory-qwen3-32b/train-fit/fit-scope.json
+      fit_recovery: artifacts/job1/exploratory-qwen3-32b/fit-recovery.json
+      behavior_metrics: artifacts/job1/exploratory-qwen3-32b/evaluation/behavior_metrics.parquet
+      behavior_report: artifacts/job1/exploratory-qwen3-32b/evaluation/behavior_report.md
+      mixture: artifacts/job1/exploratory-qwen3-32b/mixture/mixture.json
+      certainty: artifacts/job1/exploratory-qwen3-32b/certainty-measurements/summary.json
+      split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen3-32b/pairs/splits.json
+      dissociation: artifacts/job1/exploratory-qwen3-32b/pair-inputs/dissociation.json
+      pair_input_manifest: artifacts/job1/exploratory-qwen3-32b/pair-inputs/inputs.json
+      close_call_repair: artifacts/job1/exploratory-qwen3-32b/close-call-repair/repair.json
+      pairs: artifacts/job1/exploratory-qwen3-32b/pairs/pairs.parquet
+      clusters: artifacts/job1/exploratory-qwen3-32b/pairs/clusters.json
+      analysis_clusters: artifacts/job1/exploratory-qwen3-32b/analysis-clusters/clusters.json
+      profile: artifacts/job1-profile/exploratory-qwen3-32b/evaluation/profile.parquet
+      power: artifacts/job1/exploratory-qwen3-32b/power/power.json
+      pilot_scores: artifacts/exploratory-expansion/exploratory-qwen3-32b/pilot-independent/complete.json
+      pilot_swapped_scores: artifacts/label-swap/exploratory-qwen3-32b/pilot-independent/complete.json
+      train_validation_scores: artifacts/job1-train-validation/exploratory-qwen3-32b/independent/complete.json
+      train_validation_swapped_scores: artifacts/label-swap/exploratory-qwen3-32b/train-validation-independent/complete.json
+      profile_scores: artifacts/job1-profile/exploratory-qwen3-32b/independent/complete.json
+  gemma-2-9b-it:
+    model_config: config/models/gemma-2-9b-it.yaml
+    artifacts:
+      model_selection: artifacts/job1/cohort-freeze/gemma-2-9b-it.selection.json
+      pilot_selection: artifacts/job1/gemma-2-9b-it/pilot-fit/selection.json
+      pilot_fit: artifacts/job1/gemma-2-9b-it/pilot-fit/selected.fit.json
+      bootstrap_draws: artifacts/job1/gemma-2-9b-it/pilot-fit/bootstrap_draws.parquet
+      fits: artifacts/job1/gemma-2-9b-it/train-fit/fits.parquet
+      selected_fit: artifacts/job1/gemma-2-9b-it/train-fit/selected.fit.json
+      fit_scope: artifacts/job1/gemma-2-9b-it/train-fit/fit-scope.json
+      fit_recovery: artifacts/job1/gemma-2-9b-it/fit-recovery.json
+      behavior_metrics: artifacts/job1/gemma-2-9b-it/evaluation/behavior_metrics.parquet
+      behavior_report: artifacts/job1/gemma-2-9b-it/evaluation/behavior_report.md
+      mixture: artifacts/job1/gemma-2-9b-it/mixture/mixture.json
+      certainty: artifacts/job1/gemma-2-9b-it/certainty-measurements/summary.json
+      split_manifest: artifacts/full-sweep-grid-v2/gemma-2-9b-it/pairs/splits.json
+      dissociation: artifacts/job1/gemma-2-9b-it/pair-inputs/dissociation.json
+      pair_input_manifest: artifacts/job1/gemma-2-9b-it/pair-inputs/inputs.json
+      close_call_repair: artifacts/job1/gemma-2-9b-it/close-call-repair/repair.json
+      pairs: artifacts/job1/gemma-2-9b-it/pairs/pairs.parquet
+      clusters: artifacts/job1/gemma-2-9b-it/pairs/clusters.json
+      analysis_clusters: artifacts/job1/gemma-2-9b-it/analysis-clusters/clusters.json
+      profile: artifacts/job1-profile/gemma-2-9b-it/evaluation/profile.parquet
+      power: artifacts/job1/gemma-2-9b-it/power/power.json
+      pilot_scores: artifacts/full-sweep-grid-v2-parallel-68eec3dc1cf6b04215d52ddc129dda03a3fa040a330841cac272709696d3e77f/gemma-2-9b-it/pilot-inference/independent/complete.json
+      pilot_swapped_scores: artifacts/label-swap/gemma-2-9b-it/pilot-independent/complete.json
+      train_validation_scores: artifacts/job1-train-validation/gemma-2-9b-it/independent/complete.json
+      train_validation_swapped_scores: artifacts/label-swap/gemma-2-9b-it/train-validation-independent/complete.json
+      profile_scores: artifacts/job1-profile/gemma-2-9b-it/independent/complete.json
+
+# Shared evidence, the stimulus files, and the evidence behind every gate report below.
+inputs:
+- artifacts/job1-profile/shared-acceptance/synthetic.json
+- reports/profile.power.afriat.evidence.json
+- reports/validation/2026-12-25-d15-joint-context.json
+- artifacts/stimuli/design_manifest.json
+- artifacts/stimuli/construction_acceptance.json
+- artifacts/stimuli/parameter_ledger.json
+- artifacts/stimuli/problems.json
+- artifacts/stimuli/problems.parquet
+- artifacts/stimuli/problems_exploratory.json
+- artifacts/stimuli/problems_exploratory.parquet
+- artifacts/stimuli/prompts.json
+- artifacts/stimuli/prompts.parquet
+- artifacts/stimuli/prompts_exploratory.json
+- artifacts/stimuli/prompts_exploratory.parquet
+- artifacts/stimuli/stimuli_coverage.json
+- artifacts/stimuli-label-swap/design_manifest.json
+- artifacts/stimuli-label-swap/prompts.json
+- reports/exploratory-qwen2.5-72b-instruct./C2.valid_mass.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C2.family.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C2.utility_gate.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C2.mixture.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C2.certainty.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C2.coherence.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C3.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C3.confounds.evidence.json
+- reports/exploratory-qwen2.5-72b-instruct./C7.evidence.json
+- reports/exploratory-qwen3-32b./C2.valid_mass.evidence.json
+- reports/exploratory-qwen3-32b./C2.family.evidence.json
+- reports/exploratory-qwen3-32b./C2.utility_gate.evidence.json
+- reports/exploratory-qwen3-32b./C2.mixture.evidence.json
+- reports/exploratory-qwen3-32b./C2.certainty.evidence.json
+- reports/exploratory-qwen3-32b./C2.coherence.evidence.json
+- reports/exploratory-qwen3-32b./C3.evidence.json
+- reports/exploratory-qwen3-32b./C3.confounds.evidence.json
+- reports/exploratory-qwen3-32b./C7.evidence.json
+- reports/gemma-2-9b-it./C2.valid_mass.evidence.json
+- reports/gemma-2-9b-it./C2.family.evidence.json
+- reports/gemma-2-9b-it./C2.utility_gate.evidence.json
+- reports/gemma-2-9b-it./C2.mixture.evidence.json
+- reports/gemma-2-9b-it./C2.certainty.evidence.json
+- reports/gemma-2-9b-it./C2.coherence.evidence.json
+- reports/gemma-2-9b-it./C3.evidence.json
+- reports/gemma-2-9b-it./C3.confounds.evidence.json
+- reports/gemma-2-9b-it./C7.evidence.json
+
+gate_reports:
+- reports/gates/profile.power.afriat.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C2.valid_mass.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C2.family.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C2.utility_gate.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C2.mixture.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C2.certainty.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C2.coherence.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C3.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C3.confounds.json
+- reports/gates/exploratory-qwen2.5-72b-instruct.C7.json
+- reports/gates/exploratory-qwen3-32b.C2.valid_mass.json
+- reports/gates/exploratory-qwen3-32b.C2.family.json
+- reports/gates/exploratory-qwen3-32b.C2.utility_gate.json
+- reports/gates/exploratory-qwen3-32b.C2.mixture.json
+- reports/gates/exploratory-qwen3-32b.C2.certainty.json
+- reports/gates/exploratory-qwen3-32b.C2.coherence.json
+- reports/gates/exploratory-qwen3-32b.C3.json
+- reports/gates/exploratory-qwen3-32b.C3.confounds.json
+- reports/gates/exploratory-qwen3-32b.C7.json
+- reports/gates/gemma-2-9b-it.C2.valid_mass.json
+- reports/gates/gemma-2-9b-it.C2.family.json
+- reports/gates/gemma-2-9b-it.C2.utility_gate.json
+- reports/gates/gemma-2-9b-it.C2.mixture.json
+- reports/gates/gemma-2-9b-it.C2.certainty.json
+- reports/gates/gemma-2-9b-it.C2.coherence.json
+- reports/gates/gemma-2-9b-it.C3.json
+- reports/gates/gemma-2-9b-it.C3.confounds.json
+- reports/gates/gemma-2-9b-it.C7.json
+
+# PLAN section 1.2. default: the PLAN rule stands. amended: a recorded decision or the scientific spec changed it.
+def_resolutions:
+  DEF-1:
+    status: default
+    resolution: >-
+      Stage 0 builds pilot stimuli and base lotteries first. Pairs, donors, close-call
+      recipients and the dissociation set are built only after the pilot fits, and never from
+      test answers.
+    source: config/scientific-spec.yaml#pairs
+  DEF-2:
+    status: default
+    resolution: >-
+      Family and noise are chosen by five-fold problem-grouped cross-validation inside the 150
+      pilot problems. The utility gate fits pilot + train choices and is judged on validation
+      choices. Test choices stay unused until Step 8.
+    source: config/scientific-spec.yaml#behavior
+  DEF-3:
+    status: default
+    resolution: >-
+      Contextual-utility and random-parameter noise are both fitted. The lower pilot
+      cross-validated log loss on the primary condition wins within each family; an exact tie
+      goes to contextual.
+    source: config/analysis/behavior-fit-specs.json
+  DEF-4:
+    status: amended
+    resolution: >-
+      The user turn holds the whole prompt and the assistant turn is empty, so the next token is
+      the label. This replaces the Answer: prefill. Labels carry no leading space in any core
+      model.
+    source: decisions/USER-2026-11-22-response-protocol-adoption.yaml
+  DEF-5:
+    status: default
+    resolution: >-
+      The option site is the last token whose character span overlaps the option's line,
+      including its final period. A merged period-newline token counts.
+    source: config/scientific-spec.yaml#analysis.localization
+  DEF-6:
+    status: default
+    resolution: >-
+      The layer-span reverse interchange reuses the frozen layer-L rotation at every layer from
+      L to the last. The single-layer version is reported beside it and never gates.
+    source: PLAN.md
+  DEF-7:
+    status: default
+    resolution: >-
+      DAS minimizes cross-entropy between the patched two-label probabilities and the target's
+      counterfactual P(A). Interchange accuracy is argmax agreement with the target's label; the
+      baseline-adjusted value subtracts the no-patch accuracy on the same items.
+    source: config/scientific-spec.yaml#analysis.das
+  DEF-8:
+    status: amended
+    resolution: >-
+      The max-payoff patch in Step 9a is reported without any claim of reproducing Hindupur et
+      al. The proposed reproduction criterion was not validated against that paper.
+    source: config/scientific-spec.yaml#analysis.optional_cue_instruments
+  DEF-9:
+    status: default
+    resolution: >-
+      Rank-1 DAS instruments for minimum gain and for probability of the minimum are included,
+      each with 10 permuted fits. Any that do not run are reported as not run.
+    source: config/scientific-spec.yaml#analysis.optional_cue_instruments
+  DEF-10:
+    status: default
+    resolution: >-
+      Explained variation is the position-only squared error minus the fitted model's squared
+      error on the logit gap, in each condition. Removed share is one minus ablated over clean.
+    source: PLAN.md
+  DEF-11:
+    status: amended
+    resolution: >-
+      A cluster is a connected component of problems linked by donor-recipient pairs, with all
+      variants inside. DAS training pairs do not link clusters because they enter no interval.
+      10,000 draws for gates, 2,000 for descriptive intervals, stratified by option-B type in
+      the primary analysis.
+    source: config/gates.yaml#bootstrap
+  DEF-12:
+    status: default
+    resolution: >-
+      The cluster-level SD for C7 comes from each model's own choices on a separately scored
+      batch of pilot Cell 2 swaps, donor prompt against recipient prompt.
+    source: config/scientific-spec.yaml#pairs
+  DEF-13:
+    status: amended
+    resolution: >-
+      DAS trains on the canonical frame with option A listed first and the three wordings
+      pooled. Donors share the recipient's label assignment, and the two assignments are
+      balanced. Every metric is reported per wording.
+    source: decisions/USER-2026-12-24-label-counterbalancing.yaml
+  DEF-14:
+    status: default
+    resolution: >-
+      Confirmatory base lotteries pay between $0 and $100, so certainty-equivalent items fit the
+      $0 to $100 grid. Constructed Cell 4 donors may reach $250 and are never
+      certainty-equivalent items.
+    source: config/scientific-spec.yaml#pairs.donor_construction
+  DEF-15:
+    status: default
+    resolution: >-
+      Stage 2b entry follows C6: knockout plus attribution.
+    source: config/gates.yaml#circuit
+  DEF-16:
+    status: default
+    resolution: >-
+      Decoded value is a ridge readout from the frozen subspace projection to fitted utility, or
+      to EV for the EV readout. It is fitted on train problems, separately per listing position.
+    source: config/scientific-spec.yaml#analysis.probes
+  DEF-17:
+    status: amended
+    resolution: >-
+      The ordering mixture is a feature-scored Bradley-Terry mixture with K = 2 and 3 and 20
+      restarts, fitted on pilot choices and judged on validation choices. It extends the cited
+      method and does not reproduce it.
+    source: config/scientific-spec.yaml#mixture
+  DEF-18:
+    status: default
+    resolution: >-
+      The DAS benchmark uses pilot stimuli and a random target. Only timing and memory are kept.
+    source: config/scientific-spec.yaml#automation
+  DEF-19:
+    status: amended
+    resolution: >-
+      The three initial Job 2 models close together. Gemma 3 27B closes separately.
+      The original six finish Job 1.
+    source: decisions/USER-2026-12-27-job2-scope-and-rules.yaml
+  DEF-20:
+    status: default
+    resolution: >-
+      The second-listed position and the other wordings and frames run with the frozen
+      procedure, after every primary item.
+    source: config/scientific-spec.yaml#pairs
+  DEF-21:
+    status: default
+    resolution: >-
+      Gain and mixed-gamble probabilities are multiples of 5% from 5% to 95%, shown as reduced
+      fractions in the fraction frame. Payoffs are integer dollars, and the cents frame
+      multiplies by 100. Some independence-profile lotteries need other probabilities to keep
+      their exact ratios.
+    source: config/stimuli.yaml
+  DEF-22:
+    status: default
+    resolution: >-
+      Random subspaces are orthonormal bases from the QR decomposition of a Gaussian matrix, 50
+      per rank, with recorded seeds.
+    source: config/gates.yaml#das
+  DEF-23:
+    status: default
+    resolution: >-
+      The content audit reports each cue's partial R-squared given a five-knot natural cubic
+      spline of fitted utility, with five-fold clustered cross-validation on the held-out
+      dissociation items.
+    source: config/gates.yaml#bottleneck
+  DEF-24:
+    status: superseded
+    resolution: >-
+      The profile uses the study-owned scorers, which must pass the synthetic-agent checks. No
+      outside scorer repository is used.
+    source: decisions/USER-2026-11-19-evaluation-scope.yaml

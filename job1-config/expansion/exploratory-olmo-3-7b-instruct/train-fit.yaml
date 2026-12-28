@@ -1,0 +1,13 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/exploratory-expansion/exploratory-olmo-3-7b-instruct/pilot-independent
+- artifacts/job1-train-validation/exploratory-olmo-3-7b-instruct/independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-olmo-3-7b-instruct/pilot-independent
+- artifacts/label-swap/exploratory-olmo-3-7b-instruct/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-olmo-3-7b-instruct/pairs/splits.json
+cluster_manifest: artifacts/job1/exploratory-olmo-3-7b-instruct/analysis-clusters/clusters.json
+model: exploratory-olmo-3-7b-instruct
+pilot_output: artifacts/job1/exploratory-olmo-3-7b-instruct/pilot-fit
+output: artifacts/job1/exploratory-olmo-3-7b-instruct/train-fit

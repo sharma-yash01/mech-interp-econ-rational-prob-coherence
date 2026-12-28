@@ -56,6 +56,21 @@ def freeze(root, config):
         confounds = report_map.get("C3.confounds")
         if outcome["status"] == "ELIGIBLE" and (confounds is None or confounds.decision != "PASS"):
             raise Blocked("Eligible expansion model requires confound acceptance")
+        methods = parse_data(safe_path(root, "config/scientific-spec.yaml").read_bytes()).get('analysis', {}).get('job2')
+        if methods and outcome['status'] == 'ELIGIBLE':
+            from econ_interp.shared.guards import decision
+            from econ_interp.stage0.cohort_freeze import probe_design_bindings, require_fit_recovery
+            decision(root, 'HUMAN-1')
+            required_inputs = [methods['authority'], 'decisions/HUMAN-1.json', f'artifacts/job1/{model}/fit-recovery.json']
+            if not set(required_inputs) <= files.keys() or methods['pending_study_rules']:
+                raise Blocked('Expansion freeze requires recorded Job 2 rules and fit recovery')
+            recovery = require_fit_recovery(root, required_inputs[-1], model)
+            if recovery['boundary_review']:
+                review = recovery['boundary_review']
+                files[review['path']] = review['sha256']
+            if methods.get('probe_design') == 'frozen_development_targets_v1':
+                for path in probe_design_bindings(root, model):
+                    files[path] = file_hash(safe_path(root, path))
     value = {"status": "EXPANSION_FROZEN", "analysis": "exploratory", "model": model,
              "eligibility": outcome, "files": files}
     target = (root/config["output"]).resolve()

@@ -1,0 +1,21 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: December 27 user decisions D28–D30 as recorded in the authoring decision register.
+checkpoint_approval: false
+instructions:
+  D28_job2_roster: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+  D29_job1_screening: >-
+    Lift the D11 deferral on larger dense and mixture-of-experts checkpoints for Job 1 screening.
+    Record each added model and its selection rule before its results, and report each outcome.
+  D30_gemma3_parallel_screen: >-
+    Screen Gemma 3 27B IT separately while the D28 roster proceeds. Its own evidence and freeze
+    neither delay nor inform the D28 freeze. Gemma 2 9B remains designated replication unless
+    Gemma 3 qualifies under D38.
+related_decisions:
+  primary: decisions/USER-2026-12-27-primary-and-job2-rules.yaml
+  cohort_and_replication: decisions/USER-2026-12-27-job2-scope-and-rules.yaml
+disclosure: >-
+  D28 followed both pilot halves, coherence and pilot fits for all 14 screened models, and
+  train/validation behavior for 13 models. No test answers or activations informed selection.
+  Report every model screened.

@@ -12,7 +12,7 @@ from econ_interp.stage0.behavior.choice_models import priority_cue, value
 from econ_interp.stage0.behavior.likelihood import predicted_shifts
 from econ_interp.stage0.stimuli.confounds import balanced_items
 from econ_interp.stage0.stimuli.label_swap import verify_supplement
-from econ_interp.stage0.stimuli.pairs import predicted_gap
+from econ_interp.stage0.stimuli.pairs import predicted_gap, recipient_gap
 from econ_interp.stage0.stimuli.splits import components
 
 
@@ -44,11 +44,12 @@ def design_row(row, option_length):
         "a_first_sign": 1 if row["listing_order"][0] == "a" else -1,
         "a_label_sign": 1 if row["labels"][ia] == min(row["labels"]) else -1,
         "b_type": "sure" if len(b["outcomes"]) == 1 else "risky",
+        "analysis": row["analysis"],
         "option_a_token_length": option_length,
     }
 
 
-def dissociation(rows, fitted, cluster_map, gates):
+def dissociation(rows, fitted, cluster_map, gates, *, minimum_probability_family="probability_of_minimum"):
     family, params = fitted["spec"]["family"], fitted["params"]
     templates = sorted({r["template"] for r in rows})
     result = []
@@ -59,13 +60,16 @@ def dissociation(rows, fitted, cluster_map, gates):
         difference = lambda cue: value(a, cue, params) - value(b, cue, params)
         utility, ev = difference(family), difference("ev")
         cues = {cue: difference(cue) for cue in (
-            "max_payoff", "min_payoff", "max_probability", "probability_of_minimum")}
+            "max_payoff", "min_payoff", "max_probability")}
+        cues["probability_of_minimum"] = difference(minimum_probability_family)
         rivals = [ev, *cues.values(), priority_cue(row["a"], row["b"], gates)]
         if utility == 0 or not any(rival*utility < 0 for rival in rivals):
             continue
         digit_delta = max(len(str(abs(int(x)))) for _, x in a.outcomes) - max(
             len(str(abs(int(x)))) for _, x in b.outcomes)
         features = {**cues, "option_position": row["a_first_sign"], "position": row["a_first_sign"],
+                    "chance_of_winning": float(max(a.outcomes, key=lambda entry: entry[1])[0]
+                                               - max(b.outcomes, key=lambda entry: entry[1])[0]),
                     "label": row["a_label_sign"], "digit_count": digit_delta,
                     "token_length": row["option_a_token_length"],
                     **{f"template_{template}": int(row["template"] == template) for template in templates}}
@@ -89,7 +93,7 @@ def cell_supply(rows, fitted, gates):
         result[split] = {}
         for cell in (1, 2, 3, 4):
             matches = [(r["problem_id"], r["a_label_sign"]) for r in rows if r["split"] == split and
-                       abs(predicted_gap(r, fitted, gates)) <= gates["behavior"]["near_indifference_abs_gap_max"]
+                       abs(recipient_gap(r, fitted, gates)) <= gates["behavior"]["near_indifference_abs_gap_max"]
                        for d in rows if d["split"] == split and d["a_label_sign"] == r["a_label_sign"] and
                        abs(d["option_a_token_length"]-r["option_a_token_length"]) <= limit and
                        cell_relation(r["a"], d["a"], cell, fitted["spec"]["family"], fitted["params"],
@@ -200,16 +204,70 @@ def pilot_fit(root, directory):
     return fitted
 
 
+def check_primary_recipient_supply(root, config, gates, recipients, repair=None):
+    """Gate pair assembly on calibrated test supply using development residuals."""
+    from econ_interp.shared.config_data import parse_data
+
+    policy = parse_data((root/'config/scientific-spec.yaml').read_bytes())
+    if config['model'] not in policy['coverage']['models']:
+        return
+    rule = policy.get('analysis', {}).get('job2', {}).get('close_call_repair_rule')
+    if not rule or type(rule.get('minimum_primary_problems')) is not int:
+        raise Blocked('Record the primary close-call repair rule before assembling pairs')
+    primary = gates['primary_analysis']
+    first = 1 if primary['position'] == 'first_listed' else -1
+    if repair is None:
+        raise Blocked('Run the model-specific close-call repair before pair inputs')
+    risky_only = repair["calibration"]["risky_only"]
+    chosen = [r for r in recipients if (r['template'], r['frame'], r['a_first_sign']) ==
+              (primary['template'], primary['frame'], first) and r.get("analysis") != "secondary"
+              and (not risky_only or r["b_type"] == "risky")]
+    counts = {split: len({r['problem_id'] for r in chosen if r['split'] == split})
+              for split in ('pilot', 'train', 'validation', 'test')}
+    required = rule['minimum_primary_problems']
+    if not 0 < required <= gates['power']['clusters']:
+        raise Blocked('The close-call rule disagrees with the registered design size')
+    expected = repair["counts"]["expected_close"]
+    formal = len({r["problem_id"] for r in chosen if r["split"] == "test"})
+    ready = required <= expected <= formal and formal == repair["counts"]["primary_problems"]
+    write_json(root/config['output']/'primary-recipient-supply.json', {
+        'source': 'paired_validation_residuals_on_formal_test_design', 'model': config['model'], 'rule': rule,
+        'primary': primary, 'formal_primary_problems': counts, **repair["counts"],
+        'status': 'PAIR_ASSEMBLY_ALLOWED' if ready else 'TARGETED_REPAIR_REQUIRED'})
+    if not ready:
+        raise Blocked('Too few primary recipients on the declared design; use the recorded targeted repair')
+
+
 def build(root, config, gates):
     from econ_interp.shared.config import ModelConfig, StimuliConfig, load
     from econ_interp.shared.models.adapters import load_tokenizer, tokenize
     from econ_interp.shared.splits import validate_manifest
     from econ_interp.stage0.runner import exact
 
-    exact(config, "stimuli swapped_stimuli stimuli_config split_manifest model_config model pilot_output seed output")
+    from econ_interp.stage0.gate_scope import analysis_scope, bound_gate
+    from econ_interp.stage0.stimuli.close_call import corrected_gap, primary_condition
+
+    optional = {"close_call_repair"}
+    exact({k: v for k, v in config.items() if k not in optional},
+          "stimuli swapped_stimuli stimuli_config split_manifest model_config model pilot_output seed output")
     source, supplement = root/config["stimuli"], root/config["swapped_stimuli"]
     verify_supplement(source, supplement)
     splits = read_json(root/config["split_manifest"])
+    fitted = pilot_fit(root, config["pilot_output"])
+    repair = None
+    if analysis_scope(root, config["model"]) == "primary" or "close_call_repair" in config:
+        if "close_call_repair" not in config:
+            raise Blocked("Pair inputs must name the model-specific close-call repair")
+        repair = read_json(root/config["close_call_repair"])
+        cert, _ = bound_gate(root, config["model"], "C2.certainty")
+        if (repair["model"] != config["model"] or repair["stimuli"] != config["stimuli"]
+                or repair["swapped_stimuli"] != config["swapped_stimuli"]
+                or repair["inputs"]["split_sha256"] != splits["sha256"]
+                or repair["inputs"]["pilot_fit_sha256"] != digest(fitted)
+                or repair["inputs"]["certainty_sha256"] != cert.inputs_sha256
+                or repair["manifests"] != {"stimuli": file_hash(source/"design_manifest.json"),
+                                          "stimuli-label-swap": file_hash(supplement/"design_manifest.json")}):
+            raise Blocked("Pair stimuli or calibration differ from the bound repair")
     originals = list(gain_rows(source, splits["assignments"]))
     validate_manifest(splits, {r["problem_id"] for r in originals if r["split"] != "pilot"},
                       gates["stimuli"]["splits"])
@@ -221,14 +279,36 @@ def build(root, config, gates):
     def token_length(row):
         return len(tokenize(tokenizer, row, model, assistant_prefill=None)["sites"]["a"]["span"])
     rows = [design_row(row, token_length(row)) for row in formal_rows]
-    fitted = pilot_fit(root, config["pilot_output"])
-    recipients = [r for r in rows
-                  if abs(predicted_gap(r, fitted, gates)) <= gates["behavior"]["near_indifference_abs_gap_max"]]
+    coefficients = repair["calibration"]["coefficients"] if repair else None
+    risky_only = repair["calibration"]["risky_only"] if repair else False
+    limit = gates["behavior"]["near_indifference_abs_gap_max"]
+    primary_rows = [r for r in rows if r["analysis"] != "secondary" and (not risky_only or r["b_type"] == "risky")]
+    check_primary_recipient_supply(root, config, gates, primary_rows, repair)
+    recipients, primary_recipients = [], []
+    for r in rows:
+        if r["analysis"] == "secondary":
+            continue
+        raw = predicted_gap(r, fitted, gates)
+        if coefficients is not None and r["split"] != "pilot" and primary_condition(r, gates):
+            r["corrected_gap"] = corrected_gap(r, raw, coefficients)
+        if abs(r.get("corrected_gap", raw)) <= limit and (not risky_only or r["b_type"] == "risky"):
+            primary_recipients.append(r)
+        if (abs(r.get("corrected_gap", raw)) <= limit and (not risky_only or r["b_type"] == "risky")
+                or r["split"] == "train" and abs(raw) <= limit):
+            recipients.append(r)
     cluster_map = components(sorted({r["problem_id"] for r in rows}), [])
     spec = pair_policy(root)
     candidates, templates = dissociation(rows, fitted, cluster_map, gates)
+    nuisance = ["position", "label", "digit_count", "token_length", *templates]
     contrasts, regenerated = balanced_items(candidates, gates, spec["confounds"], spec["dissociation"],
-                                            nuisance_columns=["position", "label", "digit_count", "token_length", *templates])
+                                            nuisance_columns=nuisance)
+    ev_candidates, _ = dissociation(rows, {"spec": {"family": "ev"}, "params": {}}, cluster_map, gates)
+    ev_contrasts, ev_regenerated = balanced_items(ev_candidates, gates, spec["confounds"], spec["dissociation"],
+                                                  nuisance_columns=nuisance, branch="ev")
+    legacy_candidates, _ = dissociation(rows, fitted, cluster_map, gates,
+                                        minimum_probability_family="probability_of_minimum_legacy")
+    legacy_contrasts, _ = balanced_items(legacy_candidates, gates, spec["confounds"], spec["dissociation"],
+                                         nuisance_columns=nuisance)
     required_p = Fraction(str(gates["behavior"]["certainty_effect"]["risky_b_probability"]))
     risky = {digest(r["b"]): r["b"] for r in rows if r["split"] != "test"
              and len(r["b"]["outcomes"]) == 2 and Fraction(r["b"]["outcomes"][0][0]) == required_p}
@@ -236,12 +316,34 @@ def build(root, config, gates):
     # Both label assignments share one option A, so rendering reads the original half only.
     formal = {(r["problem_id"], r["item_index"], r["template"], r["frame"], 1 if r["listing_order"][0] == "a" else -1): r
               for r in originals}
-    constructed, screened = constructed_donors(recipients, formal, fitted, pilot_draws(root, config["pilot_output"], gates), gates,
+    constructed, screened = constructed_donors(primary_recipients, formal, fitted, pilot_draws(root, config["pilot_output"], gates), gates,
                                                policy=spec["donor_construction"], levels=probability_levels(rows),
                                                seed=config["seed"], templates=templates_by_id, token_length=token_length)
     output = root/config["output"]
+    fixed_chance_manifest = None
+    if repair:
+        from econ_interp.shared.config_data import parse_data
+        from econ_interp.stage0.stimuli import fixed_chance
+        from econ_interp.stage0.stimuli.label_swap import swap_labels
+
+        method = parse_data((root/"config/scientific-spec.yaml").read_bytes())["analysis"]["job2"][fixed_chance.NAME]
+        prompts = {row["id"]: row for row in formal_rows}
+
+        def donor_length(recipient, option):
+            prompt = prompts[recipient["formal_prompt_id"]]
+            swapped = prompt.get("label_assignment") == "swapped"
+            original = prompts[prompt["unswapped_prompt_id"]] if swapped else prompt
+            donor = substitute(original, "a", option, templates_by_id[original["template"]], {})
+            return token_length(swap_labels(donor) if swapped else donor)
+
+        inventories = fixed_chance.construct(primary_recipients, fitted, gates, method,
+                                             length_for=donor_length, risky_only=risky_only)
+        fixed_chance.write_inventories(output, model.name, inventories, method)
+        fixed_chance_manifest = fixed_chance.manifest_path(output/"inputs.json")
     artifacts = {"recipients": recipients, "donors": rows, "risky-b-pool": list(risky.values()),
-                 "dissociation": contrasts, "constructed-donors": constructed}
+                 "dissociation": contrasts, "dissociation-ev": ev_contrasts,
+                 "dissociation-candidates": candidates, "dissociation-legacy": legacy_contrasts,
+                 "constructed-donors": constructed}
     for name, value in artifacts.items():
         write_json(output/(name+".json"), value)
     manifest = {
@@ -251,10 +353,14 @@ def build(root, config, gates):
                           "splits": file_hash(root/config["split_manifest"]), "fit": digest(fitted)},
         "files": {name+".json": file_hash(output/(name+".json")) for name in artifacts},
         "counts": {name: len(value) for name, value in artifacts.items()},
-        "uncertainty_screen": screened, "dissociation": regenerated,
-        "template_features": templates, "primary_condition_supply": cell_supply(rows, fitted, gates),
+        "uncertainty_screen": screened, "dissociation": regenerated, "dissociation_ev": ev_regenerated,
+        "template_features": templates, "primary_condition_supply": cell_supply(primary_rows, fitted, gates),
+        "close_call_repair": {"path": config["close_call_repair"], "sha256": file_hash(root/config["close_call_repair"]),
+                              "risky_only": risky_only, "test_cluster_edges": repair["test_cluster_edges"]} if repair else None,
         "certainty_state": "POOL_AVAILABLE" if risky else "NEEDS_DECLARED_95_PERCENT_RISKY_B_POOL",
     }
+    if fixed_chance_manifest:
+        manifest["files"][str(fixed_chance_manifest.relative_to(output))] = file_hash(fixed_chance_manifest)
     write_json(output/"inputs.json", manifest)
     return manifest
 
@@ -499,7 +605,7 @@ def evaluate_inputs(root, config, gates):
 def build_power_inputs(root, config, gates):
     from econ_interp.stage0.runner import exact, observations
 
-    exact(config, "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest model "
+    exact({k: v for k, v in config.items() if k != "study_clusters"}, "stimuli scores swapped_stimuli swapped_scores split_manifest cluster_manifest model "
                   "pilot_output pilot_swap_stimuli pilot_swap_scores study_pairs certainty_summary output")
     rows = observations(root, config)
     if any(r["split"] != "pilot" for r in rows):
@@ -517,13 +623,21 @@ def build_power_inputs(root, config, gates):
                p["recipient"]["template"] == gates["primary_analysis"]["template"] and
                p["recipient"]["a_first_sign"] == 1]
     # A certainty effect restricts the primary analysis to risky option B, so C7 is sized on that subset.
-    if read_json(root/config["certainty_summary"])["risky_only"]:
+    risky_only = read_json(root/config["certainty_summary"])["risky_only"]
+    if risky_only:
+        if "study_clusters" in config and any(p["recipient"]["b_type"] != "risky" for p in planned):
+            raise Blocked("Primary Cell 2 pairs must already use the certainty-selected B scope")
         planned = [p for p in planned if p["recipient"]["b_type"] == "risky"]
         matched = [m for m in matched if m[1]["b_type"] == "risky"]
     if not planned or not matched:
         raise Blocked("C7 needs a construction-only primary Cell 2 layout and matching pilot swaps")
-    edges = [(p["recipient"]["problem_id"], p["donor_problem_id"]) for p in planned]
-    layout_clusters = components(sorted({problem for edge in edges for problem in edge}), edges)
+    if "study_clusters" in config:
+        layout_clusters = read_json(root/config["study_clusters"])
+        if any(p["cluster_id"] != layout_clusters[p["recipient"]["problem_id"]] for p in planned):
+            raise Blocked("C7 cluster map differs from the constructed test layout")
+    else:
+        edges = [(p["recipient"]["problem_id"], p["donor_problem_id"]) for p in planned]
+        layout_clusters = components(sorted({problem for edge in edges for problem in edge}), edges)
     layout = [{"cluster_id": layout_clusters[p["recipient"]["problem_id"]],
                "b_type": p["recipient"]["b_type"]} for p in planned]
     samples = [{"id": pair["id"], "split": "pilot", "cluster_id": cluster, "b_type": base["b_type"],

@@ -1,0 +1,5 @@
+pilot_config: job1-config/llama-3.1-8b-instruct/pilot-fit.yaml
+fit_directories:
+- artifacts/job1/llama-3.1-8b-instruct/pilot-fit
+- artifacts/job1/llama-3.1-8b-instruct/train-fit
+output: artifacts/job1/llama-3.1-8b-instruct/fit-recovery.json

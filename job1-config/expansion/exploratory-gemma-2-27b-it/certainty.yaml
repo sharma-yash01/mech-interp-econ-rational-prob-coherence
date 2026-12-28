@@ -1,0 +1,4 @@
+model: exploratory-gemma-2-27b-it
+pairs: artifacts/job1/exploratory-gemma-2-27b-it/certainty-measurements/pairs.json
+seed: 2026120904
+output: artifacts/job1/exploratory-gemma-2-27b-it/certainty-measurements/summary.json

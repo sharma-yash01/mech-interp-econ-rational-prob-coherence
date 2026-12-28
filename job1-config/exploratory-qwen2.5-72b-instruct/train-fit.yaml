@@ -1,0 +1,16 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/exploratory-expansion/exploratory-qwen2.5-72b-instruct/pilot-independent
+- artifacts/job1-train-validation/exploratory-qwen2.5-72b-instruct/independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-qwen2.5-72b-instruct/pilot-independent
+- artifacts/label-swap/exploratory-qwen2.5-72b-instruct/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen2.5-72b-instruct/pairs/splits.json
+cluster_manifest: artifacts/job1/exploratory-qwen2.5-72b-instruct/analysis-clusters/clusters.json
+model: exploratory-qwen2.5-72b-instruct
+pilot_output: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit
+output: artifacts/job1/exploratory-qwen2.5-72b-instruct/train-fit
+certainty_report: reports/gates/exploratory-qwen2.5-72b-instruct.C2.certainty.json
+certainty_evidence: reports/exploratory-qwen2.5-72b-instruct./C2.certainty.evidence.json
+bootstrap_workers: 40

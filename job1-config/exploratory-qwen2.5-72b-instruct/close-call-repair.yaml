@@ -1,0 +1,14 @@
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen2.5-72b-instruct/pairs/splits.json
+model: exploratory-qwen2.5-72b-instruct
+pilot_output: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit
+scores:
+- artifacts/job1-train-validation/exploratory-qwen2.5-72b-instruct/independent
+swapped_scores:
+- artifacts/label-swap/exploratory-qwen2.5-72b-instruct/train-validation-independent
+cluster_manifest: artifacts/job1/exploratory-qwen2.5-72b-instruct/close-call-clusters/clusters.json
+stimuli_config: config/stimuli.yaml
+certainty_report: reports/gates/exploratory-qwen2.5-72b-instruct.C2.certainty.json
+certainty_evidence: reports/exploratory-qwen2.5-72b-instruct./C2.certainty.evidence.json
+output: artifacts/job1/exploratory-qwen2.5-72b-instruct/close-call-repair

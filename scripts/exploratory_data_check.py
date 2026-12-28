@@ -2,7 +2,7 @@
 # writes an exploratory bundle outside the checkout. Not a gate and not consumed by any stage.
 """Report which collections finished, verify them, and export a bundle to analyze elsewhere.
 
-    python scripts/exploratory_data_check.py [--sets pilot scaling profile label-swap] [--output DIR]
+    python scripts/exploratory_data_check.py [--sets pilot scaling profile label-swap train-validation tv-label-swap] [--output DIR]
 
 Exit code 0: every requested collection is complete and verified. 1: at least one is not.
 """
@@ -27,11 +27,20 @@ SCALING = ["exploratory-qwen2.5-32b-instruct", "exploratory-qwen2.5-72b-instruct
            "exploratory-gemma-2-27b-it", "exploratory-llama-3.1-70b-instruct",
            "exploratory-qwen3-8b", "exploratory-qwen3-14b", "exploratory-qwen3-32b",
            "exploratory-olmo-3-7b-instruct"]
+CAUSAL_EXPANSION = ["exploratory-qwen3-8b", "exploratory-olmo-3-7b-instruct", "exploratory-qwen2.5-32b-instruct",
+                    "exploratory-gemma-2-27b-it"]
+# Behavior-only Qwen models with train/validation collected later (v2.6-exec 3.7e). Exploratory only.
+TV_BEHAVIOR_ONLY = ["exploratory-qwen2.5-72b-instruct", "exploratory-qwen3-32b", "exploratory-qwen3-14b"]
 SETS = {"pilot": (CORE, "artifacts/full-sweep-grid-v2-parallel-*/{}/pilot-inference/independent"),
         "scaling": (SCALING, "artifacts/exploratory-expansion/{}/pilot-independent"),
         "profile": (CORE, "artifacts/job1-profile/{}/independent"),
-        "label-swap": (CORE+SCALING, "artifacts/label-swap/{}/pilot-independent")}
-STIMULI = {"label-swap": "artifacts/stimuli-label-swap"}
+        "label-swap": (CORE+SCALING, "artifacts/label-swap/{}/pilot-independent"),
+        # Development halves (train and validation problems only; the test split is never scored here).
+        "train-validation": (CORE+CAUSAL_EXPANSION+TV_BEHAVIOR_ONLY, "artifacts/job1-train-validation/{}/independent"),
+        "tv-label-swap": (CORE+CAUSAL_EXPANSION+TV_BEHAVIOR_ONLY, "artifacts/label-swap/{}/train-validation-independent")}
+SPLIT_SETS = {"train-validation", "tv-label-swap"}
+SPLITS = "artifacts/full-sweep-grid-v2/{}/pairs/splits.json"
+STIMULI = {"label-swap": "artifacts/stimuli-label-swap", "tv-label-swap": "artifacts/stimuli-label-swap"}
 
 
 def locate(root, name, model):
@@ -103,7 +112,14 @@ def check(task):
         completion = json.loads((directory/"complete.json").read_text())
         if completion["model"]["name"] != model:
             raise ValueError("Completed model does not match its directory")
-        rows = [compact(r) for r in join(root/STIMULI.get(name, "artifacts/stimuli"), directory)]
+        manifest = None
+        if name in SPLIT_SETS:
+            # The authoritative split decides train versus validation; join refuses these rows without it.
+            from econ_interp.shared.io import digest
+            manifest = json.loads((root/SPLITS.format(model)).read_text())
+            if digest(manifest["assignments"]) != manifest["sha256"]:
+                raise ValueError("Corrupt split manifest")
+        rows = [compact(r) for r in join(root/STIMULI.get(name, "artifacts/stimuli"), directory, manifest)]
         by_group = defaultdict(list)
         for r in rows:
             by_group[r["family"], r["template"]].extend(r["valid_label_mass"])
@@ -121,13 +137,13 @@ def check(task):
 
 
 def table(results, logs):
-    lines = [f"{'set':8} {'model':36} {'status':20} {'prompts':>13} {'first':>6} {'flip':>6} {'EV':>6} {'satur':>6} {'indiff':>6}"]
+    lines = [f"{'set':16} {'model':36} {'status':20} {'prompts':>13} {'first':>6} {'flip':>6} {'EV':>6} {'satur':>6} {'indiff':>6}"]
     for r in results:
         b = r.get("binary") or {}
         count = str(r["prompts"]) if "prompts" in r else f"{r['completed']}/{r['requested']}" if r.get("requested") else "-"
         cells = " ".join(f"{b[k]:6.3f}" if b.get(k) is not None else f"{'-':>6}" for k in
                          ("p_first_listed", "order_flip_rate", "higher_ev_rate", "saturated_share", "near_indifferent_share"))
-        lines.append(f"{r['set']:8} {r['model']:36} {r['status']:20} {count:>13} {cells}")
+        lines.append(f"{r['set']:16} {r['model']:36} {r['status']:20} {count:>13} {cells}")
         if r.get("error"):
             lines.append(f"         error: {r['error']}")
     lines += ["", "job logs (exit code; 'no exit file' means running or killed):"]
@@ -138,7 +154,7 @@ def table(results, logs):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--root", type=Path, default=ROOT)
-    parser.add_argument("--sets", nargs="+", choices=list(SETS), default=list(SETS))
+    parser.add_argument("--sets", nargs="+", choices=list(SETS), default=["pilot", "scaling", "profile", "label-swap"])
     parser.add_argument("--models", nargs="+", help="Only check these model IDs within the requested sets")
     parser.add_argument("--output", type=Path, help="Default: exploratory-data-check beside the checkout")
     parser.add_argument("--logs", type=Path, help="Default: job1-logs beside the checkout")

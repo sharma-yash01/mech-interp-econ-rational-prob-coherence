@@ -60,6 +60,19 @@ class ScientificSpecification(unittest.TestCase):
                     self.assertLessEqual(low, val)
                     self.assertLessEqual(val, high)
 
+    def test_job2_roster_and_freeze_recipes_follow_the_recorded_amendments(self):
+        coverage = self.policy["coverage"]
+        authority = yaml.safe_load((ROOT/coverage["roster_authority"]).read_text())
+        self.assertEqual(coverage["models"], authority["instructions"]["D28_job2_roster"])
+        self.assertEqual(coverage["main_primary_candidate"], "exploratory-qwen2.5-72b-instruct")
+        self.assertEqual(coverage["cross_family_replication_candidates"], ["gemma-2-9b-it"])
+        for name in ("cohort-freeze.yaml", "shared/freeze-selections.yaml"):
+            recipe = yaml.safe_load((ROOT/"job1-config"/name).read_text())
+            self.assertEqual(list(recipe["models"]), coverage["models"])
+        methods = self.policy["analysis"]["job2"]
+        self.assertEqual(methods["close_call_repair_rule"]["minimum_primary_problems"], 85)
+        self.assertEqual(methods["target_batching_tolerance"], {"cpu_float32": 1.0e-5, "bfloat16_logits": 0.01})
+
     def test_quadrature_nodes_match_declared_standard_normal_rule(self):
         x, w = roots_hermitenorm(self.policy['behavior']['random_parameter']['quadrature']['nodes'])
         w = w/w.sum()

@@ -1,0 +1,34 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Explicit instruction in chat to bypass D9 with a performance justification, and to acknowledge that
+  the evaluation can no longer be compared with the number-comparison circuit already found in the model.
+checkpoint_approval: false
+supersedes:
+  record: decisions/USER-2026-12-24-primary-model-failure.yaml
+  scope: instructions.primary_failure only; other_model_failure is unchanged
+instructions:
+  primary_failure: a_Qwen2.5-7B_failure_no_longer_fails_Y1_and_another_model_may_be_named_primary
+  qwen2.5-7b-instruct: failed_C2.coherence_not_eligible_for_causal_claims_keeps_behavioral_results
+  replacement_primary: NOT_YET_NAMED_requires_the_user
+justification:
+  basis: measured performance of Qwen2.5-7B-Instruct; exploratory unless marked gate
+  coherence_gate: CCEI 0.472 against 0.95 (gate, FAIL)
+  sampled_answers: median CCEI 0.232, below the random-chooser 95th percentile of 0.394
+  presentation: letter effect -3.85 and position effect +4.35 logits; 0 of 150 problems get the same choice in all four versions
+  value: higher-EV choice 65 percent [55, 74] after balancing letters and order
+  dominance: picks the dominated option in 58 percent of decisive choices when the better option is listed second
+  fit: pilot utility fit does not beat expected value on the primary slice (-0.008 nats [-0.027, 0.011])
+acknowledged_costs:
+  - Hindupur et al. 2026 (arXiv 2609.37680) localized number comparison in Qwen2.5-7B-Instruct. With another primary, Y1 results cannot be compared with that circuit.
+  - Step 9a cannot reproduce that result in the primary model as written. Its replacement is open (O19).
+  - The change was made after seeing both pilot halves, all coherence reports and the pilot fits. The paper must say so.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - The measured Qwen2.5-7B C2.coherence FAIL stays on record and is not reinterpreted
+  - A replacement must pass its own gates on its own data
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: >-
+  Not implemented. src/econ_interp/stage0/cohort_freeze.py and scope.primary_candidate_ineligible in
+  config/scientific-spec.yaml still enforce the December 24 rule, so the freeze cannot name another primary yet.

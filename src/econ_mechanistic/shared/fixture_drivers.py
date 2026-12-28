@@ -2,6 +2,7 @@
 from collections import defaultdict
 from pathlib import Path
 import argparse
+import sys
 
 import numpy as np
 import torch
@@ -23,16 +24,26 @@ class Fixture:
         if output.is_relative_to(root) and not output.is_relative_to(root/"reports/fixtures"):
             raise Blocked("Inside the package, fixture output belongs in reports/fixtures")
         self.config = config
+        self.root = root
+        if 'job2' in config:
+            from econ_mechanistic.shared.fixture_job2 import validate_bundle
+            validate_bundle(config)
         self.output = output
         self.gates = parse_data((root/"config/gates.yaml").read_bytes())
         self.policy = parse_data((root/"config/scientific-spec.yaml").read_bytes())
         self.repetitions = config["fixture_bootstrap_repetitions"]
-        from transformers import Qwen2Config, Qwen2ForCausalLM
-        specification = Qwen2Config(**config["model"])
+        import transformers
+        # Tiny random decoders of each registered architecture; Qwen2 unless declared.
+        self.architecture = config.get("architecture", "qwen2")
+        classes = {"qwen2": "Qwen2", "qwen3": "Qwen3", "gemma2": "Gemma2", "llama": "Llama", "olmo3": "Olmo3"}
+        if self.architecture not in classes:
+            raise Blocked("Unregistered fixture architecture")
+        name = classes[self.architecture]
+        specification = getattr(transformers, name+"Config")(**config["model"])
         specification._attn_implementation = "eager"
         with torch.random.fork_rng():
             torch.manual_seed(config["seed"])
-            model = Qwen2ForCausalLM(specification).eval().requires_grad_(False)
+            model = getattr(transformers, name+"ForCausalLM")(specification).eval().requires_grad_(False)
         self.kernel = LiveInterventions(model, "fixture-"+digest(config["model"]), fixture=True)
         self.width = specification.hidden_size
 
@@ -333,21 +344,45 @@ def measure_once(context):
 
 def main(step):
     parser = argparse.ArgumentParser(description=f"Run synthetic Step {step} apparatus and report checks.")
-    parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--config", type=Path, required=step != 6)
+    parser.add_argument("--output", type=Path, required=step != 6)
+    if step == 6:
+        parser.add_argument("--upload-service", action="store_true", help="Run one shared uploader for Step 6 jobs")
     args = parser.parse_args()
-    output = args.output.resolve()
     root = package_root()
+    if step == 6 and args.upload_service:
+        if args.config or args.output:
+            parser.error("--upload-service takes no study config or output")
+        from econ_interp.shared.storage_runtime import serve_uploads
+        serve_uploads(root)
+        return 0
+    if args.config is None or args.output is None:
+        parser.error("--config and --output are required")
+    output = args.output.resolve()
     config = parse_data(args.config.read_bytes())
+    if step in {4, 5, 6} and config.get('purpose') == 'study':
+        from econ_mechanistic.shared.study_job2 import run
+        try:
+            result = run(root, config, output, step=step)
+        except (Blocked, OSError, ValueError, KeyError) as exc:
+            print(f'BLOCKED: {exc}', file=sys.stderr)
+            return 2
+        print({'step': step, 'decision': result['decision']})
+        return 2 if result['decision'] == 'UNRESOLVED' else 0
     context = Fixture(config, output, root)
     from econ_mechanistic.shared import fixture_followup
     operation = {4: localize, 5: route, 6: probe, 7: train_das, 8: measure_once,
                  9: fixture_followup.cells, 10: fixture_followup.necessity, 11: fixture_followup.attribution,
                  12: fixture_followup.path_check, 13: fixture_followup.circuit_validation,
                  14: fixture_followup.replicate, 15: fixture_followup.transfer}[step]
-    result = operation(context)
+    if step in {4, 5, 6} and 'job2' in config:
+        from econ_mechanistic.shared.fixture_job2 import run
+        result = run(context, step)
+    else:
+        result = operation(context)
     context.artifact(f"fixture-step{step:02d}.json", {
         "analysis": "fixture", "scientific_pass": False, "model_revision": context.kernel.revision,
-        "backend": context.kernel.backend, "input_sha256": digest(config), "result": result,
+        "backend": context.kernel.backend, "input_sha256": digest(config),
+        "result_sha256": digest(result), "result": result,
     })
     return 0

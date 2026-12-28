@@ -1,0 +1,8 @@
+model: exploratory-qwen3-8b
+model_config: config/models/exploratory-qwen3-8b.yaml
+gate_reports:
+- reports/gates/exploratory-qwen3-8b.C2.valid_mass.json
+inputs:
+- reports/exploratory-qwen3-8b./C2.valid_mass.evidence.json
+- artifacts/exploratory-expansion/exploratory-qwen3-8b/pilot-independent/complete.json
+output: prereg/expansion/exploratory-qwen3-8b.json

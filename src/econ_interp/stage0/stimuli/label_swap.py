@@ -40,7 +40,9 @@ def expected_rows(source, manifest):
             raise Blocked("Stimulus input checksum mismatch")
     # Exploratory decoy menus have three labels and need a rotation, not a swap.
     rows = [swap_labels(r) for name in manifest["prompt_files"] for r in read_json(source/name)
-            if r["analysis"] == "primary" and r["formal"]["kind"] == "choice"]
+            if r["formal"]["kind"] == "choice" and (r["analysis"] == "primary"
+                or (manifest.get("supplement_kind") == "close_call_repair" and r.get("d68_original_sure")
+                    and r["analysis"] == "secondary" and r["split"] == "test"))]
     if not rows or len({r["id"] for r in rows}) != len(rows):
         raise Blocked("Label-swapped prompts must be nonempty and unique")
     return rows

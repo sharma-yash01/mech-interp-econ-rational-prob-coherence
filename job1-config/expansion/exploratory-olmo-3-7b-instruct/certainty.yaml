@@ -1,0 +1,4 @@
+model: exploratory-olmo-3-7b-instruct
+pairs: artifacts/job1/exploratory-olmo-3-7b-instruct/certainty-measurements/pairs.json
+seed: 2026120904
+output: artifacts/job1/exploratory-olmo-3-7b-instruct/certainty-measurements/summary.json

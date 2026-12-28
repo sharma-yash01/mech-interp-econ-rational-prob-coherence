@@ -37,22 +37,33 @@ def cohort(reports, policy, validation_losses):
         if failed:
             matrix[model] = {'status': 'INELIGIBLE', 'reason': failed}
             continue
-        for name in ('C2.family', 'C2.mixture', 'C2.certainty', 'C3', 'C7'):
+        for name in ('C2.family', 'C2.certainty', 'C3', 'C2.mixture'):
             gate = outcome(reports, model, name)
             if gate.decision == 'PASS':
                 continue
-            if name in {'C3', 'C7'} and gate.decision == 'FAIL' and gate.branch_taken == 'repairs_exhausted':
+            if name == 'C3' and gate.decision == 'FAIL' and gate.branch_taken == 'repairs_exhausted':
                 failed = name
                 break
             raise Blocked('NO-GO prerequisite requires human continuation: ' + model + '/' + name)
         if failed:
             matrix[model] = {'status': 'INELIGIBLE', 'reason': failed}
             continue
+        power = reports.get((model, 'C7'))
+        if power and power.decision == 'FAIL' and power.branch_taken == 'repairs_exhausted':
+            matrix[model] = {'status': 'INELIGIBLE', 'reason': 'C7'}
+            continue
         utility = outcome(reports, model, 'C2.utility_gate').decision
         if utility not in {'PASS', 'FAIL'}:
             raise Blocked('Unaccepted utility-versus-EV evidence: ' + model)
+        confounds = outcome(reports, model, 'C3.confounds')
+        if confounds.decision == 'FAIL':
+            matrix[model] = {'status': 'INELIGIBLE', 'reason': 'confounds'}
+            continue
+        if confounds.decision != 'PASS' or outcome(reports, model, 'C7').decision != 'PASS':
+            raise Blocked('NO-GO prerequisite requires human continuation: ' + model + '/C3.confounds or C7')
         matrix[model] = {'status': 'ELIGIBLE', 'target_branch': 'utility' if utility == 'PASS' else 'ev',
-                         'interpretation': 'coherent'}
+                         'interpretation': ('two_option_value_following' if model in coverage.get('two_option_only_models', [])
+                                            else 'coherent')}
     candidates = [m for m in coverage['cross_family_replication_candidates'] if matrix[m]['status']=='ELIGIBLE' and m != primary]
     if any(m not in validation_losses for m in candidates):
         raise Blocked('Replication ranking requires bound primary-condition validation losses')
@@ -62,7 +73,7 @@ def cohort(reports, policy, validation_losses):
     tie = coverage['replication_exact_tie_order']
     replication = min(candidates,key=lambda m:(validation_losses[m],tie.index(m))) if candidates else None
     return {'models':matrix,'primary':primary,'replication':replication,
-            'headline_branch':'eligible' if matrix[primary]['status'] == 'ELIGIBLE' else 'Y1_failed_primary_ineligible',
+            'headline_branch':'eligible' if matrix[primary]['status'] == 'ELIGIBLE' else 'primary_ineligible',
             'decision':'CONTINUE' if any(v['status']=='ELIGIBLE' for v in matrix.values()) else 'TERMINAL'}
 
 

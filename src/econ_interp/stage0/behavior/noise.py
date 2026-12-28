@@ -16,6 +16,9 @@ def probability(row, spec, params, gates):
     a, b = row["a"], row["b"]
     # Listing order and answer label are separate presentation effects.
     position = params["position"]*row["a_first_sign"]+params["label"]*row["a_label_sign"]
+    if family == "ev_plus_sure_b":
+        position += params["sure_b_logit"]*(row["b_type"] == "sure")
+        family = "ev"
     lapse = params["lapse"]
     if not 0 <= lapse < 1:
         raise ValueError("Lapse must lie in [0,1)")

@@ -1,0 +1,15 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/exploratory-expansion/exploratory-qwen3-8b/pilot-independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-qwen3-8b/pilot-independent
+split_manifest: null
+cluster_manifest: artifacts/job1/exploratory-qwen3-8b/pilot-clusters/clusters.json
+model: exploratory-qwen3-8b
+pilot_output: artifacts/job1/exploratory-qwen3-8b/pilot-fit
+pilot_swap_stimuli: artifacts/job1/exploratory-qwen3-8b/pilot-swap-stimuli
+pilot_swap_scores: artifacts/job1/exploratory-qwen3-8b/pilot-swap-scores
+study_pairs: artifacts/job1/exploratory-qwen3-8b/pairs/pairs.parquet
+certainty_summary: artifacts/job1/exploratory-qwen3-8b/certainty-measurements/summary.json
+output: artifacts/job1/exploratory-qwen3-8b/power-inputs

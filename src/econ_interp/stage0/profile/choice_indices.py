@@ -62,6 +62,9 @@ def sampled_index(rows, family, gates, *, seed, tie_policy):
     if tie_policy not in {"first_in_frozen_grid", "error"}:
         raise ValueError("Resolve modal tie policy")
     vectors = [np.asarray(list(probabilities(row).values()), float) for row in rows]
+    # Stored float32 readouts can sum to 1 - 7e-8, which numpy's sampler rejects. Rescale in float64
+    # before sampling, as the CCEI path does; probabilities() has already checked the sum is close to 1.
+    vectors = [v / v.sum() for v in vectors]
     ties = [np.count_nonzero(v == v.max()) > 1 for v in vectors]
     if tie_policy == "error" and any(ties):
         raise ValueError("Tied modal profile choice")

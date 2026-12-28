@@ -1,0 +1,11 @@
+model_config: config/models/qwen2.5-14b-instruct.yaml
+collections:
+- artifacts/job1-train-validation/qwen2.5-14b-instruct/independent
+- artifacts/label-swap/qwen2.5-14b-instruct/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/qwen2.5-14b-instruct/pairs/splits.json
+analysis_clusters: artifacts/job1/qwen2.5-14b-instruct/analysis-clusters/clusters.json
+pair_inputs: artifacts/job1/qwen2.5-14b-instruct/pair-inputs
+pilot_fit: artifacts/job1/qwen2.5-14b-instruct/pilot-fit
+train_fit: artifacts/job1/qwen2.5-14b-instruct/train-fit
+selections_output: artifacts/job1/qwen2.5-14b-instruct/probe-selections
+output: artifacts/job1/qwen2.5-14b-instruct/probe-inputs

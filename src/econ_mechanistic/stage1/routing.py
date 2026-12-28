@@ -42,11 +42,21 @@ def expose_mask(module, cleanup):
 
 def knockout(kernel, row, attention_modules, blocked_positions):
     kernel.check([row])
-    answer = row["answer_position"]
-    columns = sorted(set(blocked_positions))
+    return _knockout(kernel, [row], attention_modules, [blocked_positions], kernel.inputs(row))[0]
+
+
+def knockout_batch(kernel, rows, attention_modules, blocked_positions, *, pad_token_id):
+    inputs = kernel.batch_inputs(rows, pad_token_id)
+    return _knockout(kernel, rows, attention_modules, blocked_positions, inputs)
+
+
+def _knockout(kernel, rows, attention_modules, blocked_positions, inputs):
+    answers = [row['answer_position'] for row in rows]
+    columns = [sorted(set(item)) for item in blocked_positions]
     if not attention_modules or len(set(attention_modules)) != len(attention_modules):
         raise ValueError("Unique upper-layer attention modules are required")
-    if not columns or columns[0] < 0 or columns[-1] >= answer:
+    if len(columns) != len(rows) or any(not col or col[0] < 0 or col[-1] >= answer
+                                        for col, answer in zip(columns, answers)):
         raise ValueError("Knockout columns must precede the answer position")
 
     calls = [0]*len(attention_modules)
@@ -54,9 +64,11 @@ def knockout(kernel, row, attention_modules, blocked_positions):
     def intervention(index):
         def replace(mask, source):
             calls[index] += 1
-            if calls[index] != 1 or answer >= mask.shape[-2] or columns[-1] >= mask.shape[-1]:
+            if (calls[index] != 1 or mask.shape[0] != len(rows) or max(answers) >= mask.shape[-2]
+                    or max(col[-1] for col in columns) >= mask.shape[-1]):
                 raise Blocked("Attention mask did not expose one aligned answer row")
-            mask[..., answer, columns] = torch.finfo(mask.dtype).min
+            for i, (answer, cols) in enumerate(zip(answers, columns)):
+                mask[i, :, answer, cols] = torch.finfo(mask.dtype).min
             return mask
         return replace
 
@@ -66,7 +78,8 @@ def knockout(kernel, row, attention_modules, blocked_positions):
             module = kernel.model.get_submodule(path)
             component = expose_mask(module, cleanup)
             representations.append({"component": f"{path}.{component}.output", "intervention": intervention(index)})
-        result = pyvene_apply(kernel.model, representations, kernel.inputs(row))
+        result = pyvene_apply(kernel.model, representations, inputs)
     if calls != [1]*len(calls):
         raise Blocked("An attention knockout was skipped")
-    return kernel.readout(result.intervened_outputs.logits, row)
+    logits = result.intervened_outputs.logits
+    return [kernel.readout(logits[i:i+1], row) for i, row in enumerate(rows)]

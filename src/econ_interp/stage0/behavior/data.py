@@ -7,7 +7,7 @@ from econ_interp.shared.io import read_json, read_parquet, file_hash, digest
 from econ_interp.shared.guards import Blocked
 
 
-def join(stimuli_dir, score_dir, split_manifest=None):
+def join(stimuli_dir, score_dir, split_manifest=None, *, allowed_splits=None):
     stimuli_dir, score_dir = Path(stimuli_dir), Path(score_dir)
     manifest = read_json(stimuli_dir/"design_manifest.json")
     for name, expected in manifest["files"].items():
@@ -41,10 +41,22 @@ def join(stimuli_dir, score_dir, split_manifest=None):
         prompts=derived
     rows = []
     identities = set()
+    if allowed_splits is not None:
+        from pyarrow.parquet import ParquetFile
+
+        assignments = (split_manifest or {}).get("assignments", {})
+        permitted = {p["id"] for p in prompts.values()
+                     if assignments.get(p["problem_id"], p["split"]) in allowed_splits}
+        for name in completion["results_sha256"]:
+            for batch in ParquetFile(score_dir/name).iter_batches(columns=["id"]):
+                if not set(batch.column(0).to_pylist()) <= permitted:
+                    raise Blocked("Score IDs include a protected or unexpected split")
     for name, expected in completion["results_sha256"].items():
         if file_hash(score_dir/name) != expected:
             raise Blocked("Score checksum mismatch")
         for score in read_parquet(score_dir/name):
+            if allowed_splits is not None and score["split"] not in allowed_splits:
+                raise Blocked("Score row uses a protected or unexpected split")
             if score["id"] in identities:
                 raise Blocked("Duplicate scored prompt")
             identities.add(score["id"])

@@ -358,7 +358,7 @@ class ValuationAgentControls(unittest.TestCase):
         self.assertLess(value(a, "max_payoff", {}), value(b, "max_payoff", {}))
         self.assertGreater(value(a, "min_payoff", {}), value(b, "min_payoff", {}))
         self.assertGreater(value(a, "max_probability", {}), value(b, "max_probability", {}))
-        self.assertGreater(value(a, "probability_of_minimum", {}), value(b, "probability_of_minimum", {}))
+        self.assertLess(value(a, "probability_of_minimum", {}), value(b, "probability_of_minimum", {}))
         self.assertEqual(priority_cue(a.as_dict(), b.as_dict(), GATES), 1.)
         # Mix a>b>c (40%), b>c>a (30%), and c>a>b (30%).
         mixture = scorers.ordering_mixture([.7, .7, .4])

@@ -1,0 +1,6 @@
+stimuli: artifacts/stimuli
+stimuli_config: config/stimuli.yaml
+pilot_output: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-fit
+model: exploratory-qwen2.5-72b-instruct
+seed: 2026120905
+output: artifacts/job1/exploratory-qwen2.5-72b-instruct/pilot-swap-stimuli

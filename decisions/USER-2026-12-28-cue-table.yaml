@@ -1,0 +1,22 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-28'
+source: >-
+  Chat, December 28, 2026. Asked whether to add a cue table to task 10 for the official Job 1 report, the user answered:
+  "And yes add the cue table to task 10". The user also asked for the detected results of all models to be recorded in a
+  temporary Job 1 evaluation.
+checkpoint_approval: false
+instructions:
+  D67_cue_table: >-
+    The Job 1 evaluation reports, for every model, how well its choices agree with each simple cue against EV, separately
+    for a sure option B and for two gambles. It has no threshold and does not change any gate decision or branch.
+assistant_interpretation:
+  D67: >-
+    Cues: chance of the higher payoff, maximum payoff, minimum payoff and maximum probability. Agreement describes behavior
+    and is never reported as use of a cue.
+disclosure: >-
+  Designed after the train and validation answers had been seen. No test-split answer was read.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented in the package. An exploratory version exists outside it.

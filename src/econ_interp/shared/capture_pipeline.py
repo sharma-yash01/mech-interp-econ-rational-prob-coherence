@@ -104,9 +104,13 @@ class CopyPipeline:
                 'buffer_bytes':self.used,'peak_buffer_bytes':self.peak_bytes,
                 'buffer_wait_seconds':self.wait_seconds,'write_seconds':self.write_seconds}
 
+    def drain(self):
+        while self.futures:
+            self.futures.popleft().result()
+
     def close(self):
         try:
-            for future in self.futures:future.result()
+            self.drain()
         finally:
             self.closed=True
             self.pool.shutdown(wait=True)

@@ -1,0 +1,5 @@
+pilot_config: job1-config/qwen2.5-1.5b-instruct/pilot-fit.yaml
+fit_directories:
+- artifacts/job1/qwen2.5-1.5b-instruct/pilot-fit
+- artifacts/job1/qwen2.5-1.5b-instruct/train-fit
+output: artifacts/job1/qwen2.5-1.5b-instruct/fit-recovery.json

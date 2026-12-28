@@ -1,0 +1,31 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/job1-train-validation/exploratory-qwen3-32b/independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-qwen3-32b/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen3-32b/pairs/splits.json
+cluster_manifest: artifacts/job1/exploratory-qwen3-32b/analysis-clusters/clusters.json
+model: exploratory-qwen3-32b
+trained_output: artifacts/job1/exploratory-qwen3-32b/train-fit
+dissociation_rows: artifacts/job1/exploratory-qwen3-32b/pair-inputs/dissociation.json
+certainty_pairs: artifacts/job1/exploratory-qwen3-32b/certainty-measurements/pairs.json
+certainty_seed: 2026120904
+seed: 2026120904
+calibration_bins:
+- 0.0
+- 0.1
+- 0.2
+- 0.3
+- 0.4
+- 0.5
+- 0.6
+- 0.7
+- 0.8
+- 0.9
+- 1.0
+hit_tie_policy: half_credit
+output: artifacts/job1/exploratory-qwen3-32b/evaluation
+certainty_report: reports/gates/exploratory-qwen3-32b.C2.certainty.json
+certainty_evidence: reports/exploratory-qwen3-32b./C2.certainty.evidence.json
+study_pairs: artifacts/job1/exploratory-qwen3-32b/pairs/pairs.parquet

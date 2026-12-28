@@ -1,0 +1,18 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-25'
+source: Saved December 25 measurement rules and the approved Job 2 fixture and eligible-roster implementation plan.
+checkpoint_approval: false
+instructions:
+  R1: Omit unequal option-A token spans from span interventions only; report counts by model and cell.
+  R2: Divide the mean oriented patch effect by the mean oriented input-swap effect using the pilot predicted-change sign; bootstrap the whole ratio by dependency cluster.
+  R3: Divide pooled signed loss of the baseline gap by pooled absolute baseline gap over both prompts in the train pairs; report a clustered interval.
+  R4: Measure the option span during localization; admit the span only when routing requires widening.
+  R5: Run Steps 4 and 5 live; make the full residual archive at Step 6.
+  R6: Patch decoder-layer outputs.
+  R7: Require a recorded target batching tolerance before accepting batched study measurements; use serial reference until then.
+  R8: Retain wikitext-2-raw-v1 for Job 3; pin revisions and content hashes for it and ARC-Easy before use.
+  roster: Every eligible core and causal-expansion model under the existing roster and eligibility decisions.
+preserved:
+  - Existing scientific thresholds and held-out protection.
+  - R7 numerical tolerance, remaining study rule values, and checkpoint outcomes are pending their own evidence or resolution.

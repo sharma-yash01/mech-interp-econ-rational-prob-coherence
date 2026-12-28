@@ -1,0 +1,17 @@
+stimuli: artifacts/stimuli
+scores:
+- artifacts/exploratory-expansion/exploratory-gemma-2-27b-it/pilot-independent
+swapped_stimuli: artifacts/stimuli-label-swap
+swapped_scores:
+- artifacts/label-swap/exploratory-gemma-2-27b-it/pilot-independent
+evaluation_scores:
+- artifacts/job1-train-validation/exploratory-gemma-2-27b-it/independent
+swapped_evaluation_scores:
+- artifacts/label-swap/exploratory-gemma-2-27b-it/train-validation-independent
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-gemma-2-27b-it/pairs/splits.json
+cluster_manifest: artifacts/job1/exploratory-gemma-2-27b-it/analysis-clusters/clusters.json
+model: exploratory-gemma-2-27b-it
+utility_fit: artifacts/job1/exploratory-gemma-2-27b-it/train-fit/selected.fit.json
+feature_spec: config/scientific-spec.yaml
+seed: 2026120902
+output: artifacts/job1/exploratory-gemma-2-27b-it/mixture

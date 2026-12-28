@@ -50,7 +50,9 @@ def check_spec(spec):
     value_parameters = {"ev": set(), "crra": {"alpha"}, "rdu": {"alpha", "gamma"},
                         "cpt": {"alpha_gain", "alpha_loss", "gamma_gain", "gamma_loss", "loss_aversion"},
                         "priority": set(), "max_payoff": set(), "min_payoff": set(),
-                        "max_probability": set(), "probability_of_minimum": set()}
+                        "max_probability": set(), "probability_of_minimum": set(),
+                        "probability_of_minimum_legacy": set(), "chance_of_winning": set(),
+                        "ev_plus_sure_b": {"sure_b_logit"}}
     family = spec["family"]
     if family not in value_parameters:
         raise ValueError("Unknown behavioral family")
@@ -63,7 +65,8 @@ def check_spec(spec):
     elif spec["noise"]["kind"] == "contextual":
         expected |= {"noise_scale"}
         noise_keys = {"kind", "link"}
-        if family in {"max_payoff", "min_payoff", "max_probability", "probability_of_minimum"}:
+        if family in {"max_payoff", "min_payoff", "max_probability", "probability_of_minimum",
+                      "probability_of_minimum_legacy", "chance_of_winning"}:
             noise_keys |= {"cue_scaling", "cue_scale"}
             if spec["noise"]["cue_scale"] <= 0:
                 raise ValueError("Cue scaling must be positive")

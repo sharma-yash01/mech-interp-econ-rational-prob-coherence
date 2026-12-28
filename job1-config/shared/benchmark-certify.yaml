@@ -1,0 +1,9 @@
+runs:
+  exploratory-qwen2.5-72b-instruct:
+    config: job1-config/shared/benchmark-qwen-72b.yaml
+    measurement: artifacts/job1-benchmark/qwen2.5-72b.json
+  gemma-2-9b-it:
+    config: job1-config/shared/benchmark-gemma-9b.yaml
+    measurement: artifacts/job1-benchmark/gemma-2-9b.json
+workload: job1-config/shared/benchmark-workload.json
+output: reports/technical-benchmark.evidence.json

@@ -1,0 +1,9 @@
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+stimuli_config: config/stimuli.yaml
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen3-8b/pairs/splits.json
+model_config: config/models/exploratory-qwen3-8b.yaml
+model: exploratory-qwen3-8b
+pilot_output: artifacts/job1/exploratory-qwen3-8b/pilot-fit
+seed: 2026120905
+output: artifacts/job1/exploratory-qwen3-8b/pair-inputs

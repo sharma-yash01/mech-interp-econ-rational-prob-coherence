@@ -14,6 +14,7 @@ OPERATIONS = {
     'profile.evaluate': 'profiles', 'freeze.power': 'power',
     'pairs.split': 'split', 'pairs.build': 'build', 'pairs.certainty-build': 'certainty-build',
     'pairs.confounds': 'confounds', 'pairs.inputs': 'inputs',
+    'pairs.close-call-repair': 'close-call-repair',
     'pairs.evaluation-inputs': 'evaluation-inputs', 'pairs.certainty-design': 'certainty-design', 'pairs.swap-design': 'swap-design', 'pairs.power-inputs': 'power-inputs', 'profile.synthetic': 'synthetic',
 }
 

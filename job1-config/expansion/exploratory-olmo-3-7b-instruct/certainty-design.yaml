@@ -1,0 +1,5 @@
+stimuli: artifacts/stimuli
+model: exploratory-olmo-3-7b-instruct
+pilot_output: artifacts/job1/exploratory-olmo-3-7b-instruct/pilot-fit
+stimuli_config: config/stimuli.yaml
+output: artifacts/job1/exploratory-olmo-3-7b-instruct/certainty-stimuli

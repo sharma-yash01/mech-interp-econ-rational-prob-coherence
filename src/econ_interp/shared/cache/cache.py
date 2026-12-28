@@ -146,7 +146,7 @@ class Capture:
         self.handles=[]
 
 
-def read_slice(root, completed_record, boundary, token_start, token_stop):
+def read_slice(root, completed_record, boundary, token_start, token_stop, *, on_download=None):
     """Yield bounded token slices, verifying shard checksums before reading."""
     from safetensors import safe_open
     root=Path(root)
@@ -158,7 +158,7 @@ def read_slice(root, completed_record, boundary, token_start, token_stop):
         selected=[i for i,p in enumerate(positions) if token_start<=p<token_stop]
         if not selected: continue
         from econ_interp.shared.storage import materialized_object
-        with materialized_object(root, chunk) as path:
+        with materialized_object(root, chunk, on_download=on_download) as path:
             with safe_open(path,framework="pt",device="cpu") as f:
                 if chunk.get('representation') == 'intact_tensor_v1':
                     yield [positions[i] for i in selected], f.get_slice('residual')[0,selected[0]:selected[-1]+1,:]

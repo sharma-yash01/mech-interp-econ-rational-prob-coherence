@@ -1,0 +1,31 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-27'
+source: >-
+  Explicit instruction in chat on December 27, 2026: "lets run both ranked DAS and boundless DAS, and see if there is
+  a meaningful difference that can tell us the shape of the utility function". Amends D43 in
+  USER-2026-12-27-job2-scope-and-rules.yaml, which kept the fixed-rank grid only.
+checkpoint_approval: false
+instructions:
+  D52_fixed_rank_and_boundless_das: >-
+    Run both fixed-rank DAS (ranks 1, 2, 4 and 8) and Boundless DAS, and compare them.
+delegated_method_choices:
+  authority: USER-2026-12-09-automation-scientific-spec.yaml (unspecified pre-freeze methods)
+  fixed_rank_role: Primary, unchanged. Rank sufficiency remains the preregistered test.
+  boundless_role: >-
+    Exploratory and secondary. It never chooses the target, site, rank or rotation, never enters HUMAN-4 or Step 8,
+    and never rescues a failed primary result.
+  boundless_grid: One fit per target and site (3 x 3 = 9 per model), on the same training pairs as the fixed-rank fits.
+  boundless_report: Learned number of dimensions, interchange accuracy and choice-gap effect beside each fixed rank.
+  shape_readout: >-
+    Project option A onto the frozen rank-1 utility direction and plot the projection against payoff at fixed
+    probability and against probability at fixed payoff, beside the behavioral fit. Exploratory and correlational.
+justification: >-
+  Boundless DAS learns how many dimensions carry a variable. That tests whether the rank limit matters. It does not
+  measure curvature, so the shape question uses the projection curves and the comparison of targets.
+open_before_use: [boundary_penalty, temperature_schedule, orthogonal_parametrization_cost_at_72B_width]
+disclosure: Made after seeing all Job 1 results so far; before any Job 2, Job 3 or test-split data.
+preserved:
+  - Thresholds in config/gates.yaml, the sealed 120-problem test split and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Not implemented. pyvene 0.1.8 provides BoundlessRotatedSpaceIntervention; stage2a/das.py uses the low-rank class only.

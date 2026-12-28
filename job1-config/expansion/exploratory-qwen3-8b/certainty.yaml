@@ -1,0 +1,4 @@
+model: exploratory-qwen3-8b
+pairs: artifacts/job1/exploratory-qwen3-8b/certainty-measurements/pairs.json
+seed: 2026120904
+output: artifacts/job1/exploratory-qwen3-8b/certainty-measurements/summary.json

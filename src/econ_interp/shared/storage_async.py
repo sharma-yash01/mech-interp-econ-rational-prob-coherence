@@ -138,8 +138,9 @@ def transport(policy):
 class UploadLedger:
     def __init__(self, path):
         self.path = Path(path).resolve(); self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.db() as db:
-            db.execute('PRAGMA journal_mode=WAL')
+        with object_lock(self.path), self.db() as db:
+            if db.execute('PRAGMA journal_mode').fetchone()[0] != 'wal':
+                db.execute('PRAGMA journal_mode=WAL')
             db.execute('CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, path TEXT NOT NULL, policy TEXT NOT NULL, ref TEXT NOT NULL, state TEXT NOT NULL, attempts INTEGER NOT NULL, due REAL NOT NULL, lease REAL NOT NULL, error TEXT, created REAL NOT NULL, updated REAL NOT NULL, evict INTEGER NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS reservations (id TEXT PRIMARY KEY, bytes INTEGER NOT NULL, pid INTEGER NOT NULL, birth REAL NOT NULL)')
             db.execute('CREATE INDEX IF NOT EXISTS upload_state_due ON uploads(state,due,lease)')
@@ -473,6 +474,41 @@ def cached_verification(root, ref):
     if not path or not Path(path).is_file(): return False
     row = UploadLedger(path).lookup(StoragePolicy.model_validate(value['policy']), ref)
     return row is not None and row['state'] in {'MANIFEST_COMMITTED', 'LOCAL_EVICTABLE'}
+
+
+@contextmanager
+def reserve_capture(ledger, policy, size):
+    """Acquire shared spool space before forwarding a trajectory."""
+    from uuid import uuid4
+
+    slot = 'step6:'+uuid4().hex
+    if not 0 < size <= policy.spool_bytes:
+        raise OSError('A Step 6 trajectory exceeds the capture spool')
+    config = options()
+    deadline = time.monotonic()+config['wait_timeout_seconds']
+    try:
+        while True:
+            if ledger.pending()[1]:
+                raise OSError('Upload failure blocks new Step 6 capture')
+            if ledger.reserve(slot, size, policy):
+                break
+            ledger.expedite()
+            if time.monotonic() >= deadline:
+                raise TimeoutError('Step 6 capture spool remains full')
+            time.sleep(config['poll_seconds'])
+        yield slot
+    finally:
+        ledger.release(slot)
+
+
+def queue_file(ledger, policy, path, key):
+    size = path.stat().st_size
+    if size > policy.max_object_bytes:
+        raise ValueError('Archive metadata exceeds the single-object limit')
+    ref = {'schema_version': 1, 'key': key, 'sha256': file_hash(path), 'size_bytes': size,
+           'receipt_key': f'{policy.prefix}/receipts/metadata/{digest(key)}.json'}
+    ledger.enqueue(path, policy, ref)
+    return ref
 
 
 @contextmanager

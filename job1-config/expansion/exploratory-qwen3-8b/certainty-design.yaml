@@ -1,0 +1,5 @@
+stimuli: artifacts/stimuli
+model: exploratory-qwen3-8b
+pilot_output: artifacts/job1/exploratory-qwen3-8b/pilot-fit
+stimuli_config: config/stimuli.yaml
+output: artifacts/job1/exploratory-qwen3-8b/certainty-stimuli

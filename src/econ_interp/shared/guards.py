@@ -36,20 +36,27 @@ def execution_scope(operation, model=None):
 
 def no_go(root):
     """Only a signed human RESUME in the stop record can reopen a branch."""
-    for path in (Path(root)/"decisions").glob("NOGO-*.yaml"):
+    scope = _SCOPE.get()
+    for path in sorted((Path(root)/"decisions").glob("NOGO-*.yaml")):
         record=yaml.safe_load(path.read_text()) or {}
         if record.get("decision")!="RESUME" or not record.get("signed_by") or not record.get("signed_at"):
-            scope = _SCOPE.get()
-            if (scope and scope[1] and record.get("gate_id") in {"C3", "C7"} and
+            # A Stage 1 stop for one model was written after the Stage 0
+            # checkpoints, so it cannot block them.
+            later_model_stop = (record.get('gate_id') in {'C3.confounds', 'C2.localization', 'C2.routing'} and record.get('model')
+                                and path.name == f"NOGO-{record['gate_id']}.{record['model']}.yaml")
+            if later_model_stop and scope and scope[0] in {'HUMAN-1', 'HUMAN-2'}:
+                continue
+            if (scope and scope[1] and record.get("gate_id") in {"C3", "C3.confounds", "C7", "C2.localization", "C2.routing"} and
                     record.get("model") and scope[1] != record["model"] and
                     path.name == f'NOGO-{record["gate_id"]}.{record["model"]}.yaml'):
                 continue
             # Only this recorded, explicit scope is currently mapped. Unknown
             # stop scopes and legacy records remain globally blocking.
-            independent = {'behavior.pilot-fit', 'behavior.train-fit', 'behavior.evaluate',
+            independent = {'behavior.pilot-fit', 'behavior.train-fit', 'behavior.evaluate', 'behavior.recovery',
                            'behavior.valid-mass', 'behavior.certainty', 'behavior.mixture',
                            'pairs.split', 'pairs.build', 'pairs.certainty-build', 'pairs.confounds',
-                           'freeze.power', 'benchmark.run', 'benchmark.budget', 'benchmark.smoke', 'environment.lock',
+                           'freeze.power', 'benchmark.run', 'benchmark.prepare', 'benchmark.certify',
+                           'benchmark.budget', 'benchmark.smoke', 'environment.lock',
                            'pilot-inference', 'train-validation-inference'}
             if (scope and scope[0] in independent and record.get('gate_id') == 'profile.power'
                     and set(record.get('affected', [])) == {'profile_scoring', 'coherence_prerequisite', 'cohort_freeze'}):

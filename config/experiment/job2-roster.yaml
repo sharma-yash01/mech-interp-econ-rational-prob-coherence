@@ -1,0 +1,13 @@
+schema_version: 1
+scope: initial_job2_cohort
+authority: decisions/USER-2026-12-27-roster-and-screening.yaml
+models:
+  - id: exploratory-qwen2.5-72b-instruct
+    model_config_path: config/models/exploratory-qwen2.5-72b-instruct.yaml
+    roles: [primary_candidate]
+  - id: exploratory-qwen3-32b
+    model_config_path: config/models/exploratory-qwen3-32b.yaml
+    roles: [secondary]
+  - id: gemma-2-9b-it
+    model_config_path: config/models/gemma-2-9b-it.yaml
+    roles: [replication_candidate]

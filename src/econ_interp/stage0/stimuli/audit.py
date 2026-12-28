@@ -44,6 +44,49 @@ def audit(problems,gates,config=None):
             "coverage_checks":details,"scientific_gate_evidence":False}
 
 
+def audit_test_supplement(problems, revised, assignments, *, risky_only):
+    """Audit only the per-model test overlay, including the D68 exception."""
+    original = {p["id"]: tuple(Lottery.from_dict(o) for o in p["items"][0]["options"])
+                for p in problems if p["family"] == "gain"}
+    test = {pid for pid in original if assignments.get(pid) == "test"}
+    if set(revised) != test:
+        raise ValueError("Test supplement must account for exactly the recorded test problems")
+    seen = {(a, b) for pid, (a, b) in original.items() if pid not in test}
+    original_types, final_types, signs = Counter(), Counter(), Counter()
+    added = 0
+    for pid in sorted(test):
+        a, old_b = original[pid]
+        entry = revised[pid]
+        b = Lottery.from_dict(entry["primary"])
+        reference = Lottery.from_dict(entry["reference"])
+        old_type = "sure" if len(old_b.outcomes) == 1 else "risky"
+        new_type = "sure" if len(b.outcomes) == 1 else "risky"
+        expected_addition = risky_only and old_type == "sure"
+        if (entry["original"] != old_b.as_dict() or entry["secondary_sure"] != expected_addition
+                or new_type != ("risky" if expected_addition else old_type)):
+            raise ValueError("Unexpected B-type change in the test supplement")
+        if (tuple(p for p, _ in reference.outcomes) != tuple(p for p, _ in b.outcomes)
+                or reference.outcomes[1:] != b.outcomes[1:]
+                or any(payoff < 0 or payoff.denominator != 1 for _, payoff in b.outcomes)):
+            raise ValueError("Test repair changed a fixed probability or low payoff")
+        if (a, b) in seen or (expected_addition and (a, old_b) in seen):
+            raise ValueError("Duplicate menu in the per-model test supplement")
+        seen.add((a, b))
+        if expected_addition:
+            if reference.ev != old_b.ev:
+                raise ValueError("D68 reference gamble changed the original sure amount's mean")
+            seen.add((a, old_b))
+            added += 1
+        original_types[old_type] += 1
+        final_types[new_type] += 1
+        signs[f"{new_type}/{(a.ev > b.ev)-(a.ev < b.ev)}"] += 1
+    if original_types["sure"] != original_types["risky"] or (not risky_only and original_types != final_types):
+        raise ValueError("Only D68 may unbalance the primary test B types")
+    return {"status": "PASS", "scientific_gate_evidence": False, "original_types": dict(original_types),
+            "primary_types": dict(final_types), "primary_ev_signs_by_type": dict(signs),
+            "secondary_sure_problems": added}
+
+
 def coverage_audit(problems,config,issues):
     """Declared design quotas and invariants; no economic-outcome thresholds."""
     from econ_interp.shared.io import canonical

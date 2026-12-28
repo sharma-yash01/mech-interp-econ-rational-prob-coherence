@@ -1,0 +1,3 @@
+prompts: artifacts/stimuli/prompts.json
+seed: 2026120918
+output: artifacts/job1-benchmark/pilot-pairs.json

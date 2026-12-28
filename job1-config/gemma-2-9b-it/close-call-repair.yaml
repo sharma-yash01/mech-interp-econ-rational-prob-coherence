@@ -1,0 +1,14 @@
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+split_manifest: artifacts/full-sweep-grid-v2/gemma-2-9b-it/pairs/splits.json
+model: gemma-2-9b-it
+pilot_output: artifacts/job1/gemma-2-9b-it/pilot-fit
+scores:
+- artifacts/job1-train-validation/gemma-2-9b-it/independent
+swapped_scores:
+- artifacts/label-swap/gemma-2-9b-it/train-validation-independent
+cluster_manifest: artifacts/job1/gemma-2-9b-it/close-call-clusters/clusters.json
+stimuli_config: config/stimuli.yaml
+certainty_report: reports/gates/gemma-2-9b-it.C2.certainty.json
+certainty_evidence: reports/gemma-2-9b-it./C2.certainty.evidence.json
+output: artifacts/job1/gemma-2-9b-it/close-call-repair
