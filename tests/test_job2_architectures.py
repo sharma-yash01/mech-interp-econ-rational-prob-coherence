@@ -13,6 +13,7 @@ from unittest.mock import patch
 import torch
 import transformers
 
+from econ_interp.shared.config import ModelConfig, load
 from econ_interp.shared.config_data import parse_data
 from econ_interp.shared.io import digest, read_json, write_json
 from econ_interp.shared.models.registry import ARCHITECTURES, boundaries
@@ -20,7 +21,7 @@ from econ_mechanistic.shared.encoding import encode_pair
 from econ_mechanistic.shared.fixture_drivers import Fixture, main
 from econ_mechanistic.shared.fixture_job2 import FixtureTokenizer
 from econ_mechanistic.shared.interventions import LiveInterventions
-from econ_mechanistic.shared.target_acceptance import parity, tolerances
+from econ_mechanistic.shared.target_acceptance import fixture_readout, parity, tolerances
 from econ_mechanistic.stage1 import screen
 from test_job2_fixtures import TEMPLATE, bundle
 
@@ -69,6 +70,23 @@ class Architectures(unittest.TestCase):
                     self.assertTrue(result['informative'])
                     self.assertTrue(all(value > 0 for value in result['reference_effects'].values()))
                     self.assertFalse(any(p.grad is not None for p in kernel.model.parameters()))
+
+    def test_qwen3_verified_binary_fixture_runs_all_checks_in_bf16(self):
+        spec = load(ROOT/'config/models/exploratory-qwen3-8b.yaml', ModelConfig)
+        labels = fixture_readout(spec)
+        self.assertEqual(labels, [32, 33])
+        kernel = LiveInterventions(tiny('qwen3', torch.bfloat16), 'tiny-qwen3', fixture=True)
+        recorded = tolerances(ROOT)
+        settings = dict(seed=3, label_ids=labels, **recorded)
+        first_layer, attention = 'model.layers.0', 'model.layers.1.self_attn'
+        result = parity(kernel, first_layer, attention, **settings)
+        self.assertEqual(result, parity(kernel, first_layer, attention, **settings))
+        self.assertEqual(result['fixture']['label_ids'], labels)
+        self.assertEqual(result['decision'], 'PASS', result)
+        self.assertTrue(all(x > recorded['gap_atol'] for x in result['reference_effects'].values()))
+        self.assertGreater(result['gradient_reference_max_abs'], 0)
+        self.assertLessEqual(result['gradient_relative'], recorded['gradient_rtol'])
+        self.assertFalse(any(p.grad is not None for p in kernel.model.parameters()))
 
     def test_parity_fails_closed_on_disagreement_or_an_inert_reference(self):
         recorded = tolerances(ROOT)

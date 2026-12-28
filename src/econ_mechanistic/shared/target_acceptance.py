@@ -22,7 +22,15 @@ KNOCKOUT = [1, 2, 3]
 GAP_QUANTITIES = {'self_swap', 'reference_swap', 'instrument_logit', 'knockout', 'cleanup'}
 
 
-def parity(kernel, first_layer, next_attention, *, gap_atol, gradient_rtol, seed):
+def fixture_readout(spec):
+    # On the pinned Qwen3 reference, IDs 20/21 move together after the bf16 swap.
+    # Use the verified binary readout for this fixture, with no search over tokens.
+    if spec.architecture == 'qwen3':
+        return list(spec.verified_label_ids['binary'])
+    return [20, 21]
+
+
+def parity(kernel, first_layer, next_attention, *, gap_atol, gradient_rtol, seed, label_ids=(20, 21)):
     """Independent eager hook references for swap, gradient and attention edge masking.
 
     Each check compares the pyvene path with a hand-written hook. A reference that
@@ -37,7 +45,7 @@ def parity(kernel, first_layer, next_attention, *, gap_atol, gradient_rtol, seed
     module = model.get_submodule(first_layer)
     attention = model.get_submodule(next_attention)
     common = {'split': 'fixture', 'model_revision': kernel.revision, 'answer_position': 4,
-              'label_ids': [20, 21], 'sites': {'a': {'span': [1, 2], 'final': 2, 'numbers': [1]}}}
+              'label_ids': list(label_ids), 'sites': {'a': {'span': [1, 2], 'final': 2, 'numbers': [1]}}}
     recipient = {**common, 'id': 'synthetic-recipient', 'input_ids': [10, 11, 12, 13, 14]}
     donor = {**common, 'id': 'synthetic-donor', 'input_ids': [10, 31, 32, 13, 14]}
     site = Site(first_layer, 'a_final')
@@ -116,7 +124,11 @@ def parity(kernel, first_layer, next_attention, *, gap_atol, gradient_rtol, seed
     informative = all(math.isfinite(x) and x > gap_atol for x in effects.values())
     return {'decision': 'PASS' if agreed and informative else 'FAIL', 'gap_errors': errors,
             'gradient_max_abs': gradient_error, 'gradient_reference_max_abs': scale, 'gradient_relative': relative,
-            'reference_effects': effects, 'informative': informative}
+            'reference_effects': effects, 'informative': informative,
+            'fixture': {'recipient_input_ids': recipient['input_ids'], 'donor_input_ids': donor['input_ids'],
+                        'label_ids': common['label_ids'], 'answer_position': common['answer_position'],
+                        'swap_position': common['sites']['a']['final'], 'knockout_positions': KNOCKOUT,
+                        'swap_module': first_layer, 'knockout_module': next_attention, 'seed': seed}}
 
 
 def tolerances(root):
@@ -172,7 +184,8 @@ def accept(root, config):
         raise Blocked('Expected eager bf16 target apparatus')
     kernel = LiveInterventions(model, spec.revision, fixture=True)
     result = parity(kernel, spec.layer_module_path+'.0', spec.layer_module_path+'.1.'+spec.attn_module_path,
-                    gap_atol=config['gap_atol'], gradient_rtol=config['gradient_rtol'], seed=config['seed'])
+                    gap_atol=config['gap_atol'], gradient_rtol=config['gradient_rtol'], seed=config['seed'],
+                    label_ids=fixture_readout(spec))
     value = {**result, 'tolerances': recorded, 'reporting_tiers': parity_tiers(root, result),
              'fixture_prompts': True, 'scientific_gate_evidence': False, 'backend': kernel.backend,
              'model': spec.name, 'revision': spec.revision, 'architecture': spec.architecture,

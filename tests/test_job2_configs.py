@@ -1,5 +1,6 @@
 """Job 2 launch configuration, B300 receipt binding and the Stage 1 stop handoff."""
 from copy import deepcopy
+from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -34,6 +35,26 @@ def receipt(**changes):
 
 
 class Job2Configs(unittest.TestCase):
+    def test_status_uses_the_cohort_freeze_for_promoted_qwens(self):
+        loader = spec_from_file_location('job2_status', ROOT/'scripts/job2_status.py')
+        cli = module_from_spec(loader)
+        loader.loader.exec_module(cli)
+        primary, secondary, _ = job2_configs.roster(ROOT)[0]
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in (cli.ROSTER, 'config/scientific-spec.yaml'):
+                (root/name).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT/name, root/name)
+            without_freeze = {row['model']: row for row in cli.status(root)}
+            self.assertEqual(without_freeze[primary]['eligibility'], 'PENDING')
+            write_json(root/'prereg/frozen.json', {'files': {'config/gates.yaml': 'stub'}, 'selections': {'eligibility': {
+                'models': {primary: {'status': 'ELIGIBLE'}, secondary: {'status': 'INELIGIBLE'}}}}})
+            with patch.object(cli, 'frozen', return_value=True):
+                rows = {row['model']: row for row in cli.status(root)}
+            self.assertEqual(rows[primary]['eligibility'], 'ELIGIBLE')
+            self.assertEqual(rows[secondary]['job2'], 'EXCLUDED')
+            self.assertEqual(rows['exploratory-qwen3-14b']['eligibility'], 'BEHAVIOR_ONLY')
+
     def test_committed_configs_match_the_generator(self):
         configs = job2_configs.generate(ROOT)
         for name, value in configs.items():

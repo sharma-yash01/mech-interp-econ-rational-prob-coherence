@@ -12,11 +12,13 @@ from econ_interp.shared.guards import Blocked, frozen
 from econ_interp.shared.io import read_json
 from econ_interp.shared.paths import package_root
 from econ_interp.stage0.expansion_freeze import ROSTER
+from econ_mechanistic.shared.job2_configs import roster as job2_roster
 from econ_mechanistic.shared.study_job2 import expansion_handoff
 
 
 def status(root):
     roster = parse_data((root/ROSTER).read_bytes())['instructions']
+    cohort, _ = job2_roster(root)
     core = {}
     core_issue = None
     try:
@@ -29,15 +31,16 @@ def status(root):
                         ('behavior_only', roster['expansion_behavior_only'])):
         for name in names:
             model = name if role == 'core' else 'exploratory-'+name
-            row = {'model': model, 'role': role, 'eligibility': 'PENDING', 'job2': 'PENDING'}
+            row = {'model': model, 'role': 'job2_cohort' if model in cohort else role,
+                   'eligibility': 'PENDING', 'job2': 'PENDING'}
             try:
-                if role == 'core' and name in core:
-                    row.update(eligibility=core[name]['status'], reason=core[name].get('reason'))
-                elif role == 'core' and core_issue:
+                if model in core:
+                    row.update(eligibility=core[model]['status'], reason=core[model].get('reason'))
+                elif core_issue and (role == 'core' or model in cohort):
                     row.update(eligibility='UNVERIFIED', reason=core_issue)
-                elif role == 'behavior_only' or name == 'llama-3.1-8b-instruct':
+                elif (role == 'behavior_only' and model not in cohort) or name == 'llama-3.1-8b-instruct':
                     row.update(eligibility='BEHAVIOR_ONLY', job2='EXCLUDED')
-                elif role == 'expansion':
+                elif role == 'expansion' and model not in cohort:
                     path = f'prereg/expansion/{model}.json'
                     if (root/path).is_file():
                         eligibility = expansion_handoff(root, path, model)['eligibility']

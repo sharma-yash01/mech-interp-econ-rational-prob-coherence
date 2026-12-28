@@ -61,7 +61,10 @@ restore_qwen_inputs() {
 
 keep_prior() {
   local path="$1" previous="$logs/prior/$1"
-  if [ -e "$path" ] && [ ! -e "$previous" ]; then
+  if [ -e "$path" ]; then
+    if [ -e "$previous" ]; then
+      previous="$(mktemp -d "$logs/prior-attempt.XXXXXXXX")/$path"
+    fi
     mkdir -p "$(dirname "$previous")"
     mv "$path" "$previous"
   fi
@@ -88,6 +91,11 @@ shared_job1() {
     touch "$logs/prior-preserved"
   fi
   shared_step step02b_profile synthetic profile-acceptance
+  accepted_job1
+}
+
+accepted_job1() {
+  local model
   "$Y1_PYTHON" - <<'PY'
 import sys
 from pathlib import Path
@@ -99,7 +107,10 @@ from econ_interp.stage0.profile.power import require_afriat
 require_afriat(
     [read_json(Path("reports/gates/profile.power.afriat.json"))],
     parse_data(Path("config/scientific-spec.yaml").read_bytes()),
-    [read_json(Path("reports/profile.power.afriat.evidence.json"))],
+    [read_json(Path(name)) for name in (
+        "reports/profile.power.afriat.evidence.json",
+        "artifacts/job1-profile/shared-acceptance/synthetic.json",
+    )],
     parse_data(Path("config/gates.yaml").read_bytes()),
 )
 PY
@@ -158,33 +169,56 @@ parity() {
   local arch receipt rc=0
   for arch in qwen2 qwen3 gemma2; do
     receipt="reports/validation/job2-target-$arch.json"
-    if [ -f "$receipt" ] && ! current_receipt "$receipt"; then
+    if current_receipt "$receipt"; then
+      if ! current_receipt "$receipt" decision PASS; then rc=1; fi
+      printf 'Using recorded parity result: %s\n' "$receipt"
+    else
       keep_prior "$receipt"
+      "$Y1_PYTHON" scripts/accept_job2_target.py --config "job2-config/target-acceptance/$arch.yaml" || rc=1
     fi
-    "$Y1_PYTHON" scripts/accept_job2_target.py --config "job2-config/target-acceptance/$arch.yaml" || rc=1
   done
   return "$rc"
 }
 
 current_receipt() {
-  "$Y1_PYTHON" -c 'import json, sys; from pathlib import Path; sys.exit(json.loads(Path(sys.argv[1]).read_text()).get("git_commit") != sys.argv[2])' "$1" "$commit"
+  [ -f "$1" ] || return 1
+  "$Y1_PYTHON" - "$1" "$commit" "${2:-}" "${3:-}" <<'PY'
+import json, sys
+from pathlib import Path
+path, commit, field, expected = sys.argv[1:]
+value = json.loads(Path(path).read_text())
+sys.exit(value.get('git_commit') != commit or (bool(field) and value.get(field) != expected))
+PY
 }
 
 benchmark_estimate() {
-  shared_step step00_benchmark prepare benchmark-prepare
-  shared_step step00_benchmark estimate benchmark-qwen-72b-estimate
-  cat artifacts/job1-benchmark/qwen2.5-72b-estimate.json
+  local receipt=artifacts/job1-benchmark/qwen2.5-72b-estimate.json
+  if ! current_receipt "$receipt" status TIMING_SAMPLE; then
+    keep_prior "$receipt"
+    shared_step step00_benchmark prepare benchmark-prepare
+    shared_step step00_benchmark estimate benchmark-qwen-72b-estimate
+  fi
+  cat "$receipt"
+}
+
+full_model_timing() {
+  local receipt="artifacts/job1-benchmark/$2.json"
+  if ! current_receipt "$receipt" status TIMED; then
+    keep_prior "$receipt"
+    shared_step step00_benchmark run "$1"
+  fi
 }
 
 benchmark() {
-  if [ -f reports/gates/technical_benchmark.json ] && ! current_receipt reports/gates/technical_benchmark.json; then
+  logged human1-qwen72 full_model_timing benchmark-qwen-72b qwen2.5-72b
+  logged human1-gemma9 full_model_timing benchmark-gemma-9b gemma-2-9b-it
+  if ! current_receipt reports/gates/technical_benchmark.json; then
     keep_prior reports/gates/technical_benchmark.json
     keep_prior reports/technical-benchmark.evidence.json
     keep_prior decisions/HUMAN-1.json
   fi
-  logged human1-qwen72 full_model_timing benchmark-qwen-72b
-  logged human1-gemma9 full_model_timing benchmark-gemma-9b
-  shared_step step00_benchmark certify benchmark-certify
+  "$Y1_PYTHON" scripts/step00_benchmark.py --action certify --config job1-config/shared/benchmark-certify.yaml \
+    --run-directory "reports/analytical-runs/benchmark-certify-$commit"
 }
 
 logged() {
@@ -201,6 +235,16 @@ completed() {
   [ -f "$logs/$1.exit" ] && [ "$(cat "$logs/$1.exit")" = 0 ]
 }
 
+prepare_freeze() {
+  [ -f reports/environment_lock/linux-nvidia.json ] || die 'Missing Linux/NVIDIA environment lock.'
+  PYTHONPATH=src "$Y1_PYTHON" -c 'from pathlib import Path; from econ_interp.shared.guards import decision; decision(Path.cwd(), "HUMAN-1")'
+  if ! current_receipt prereg/frozen_candidate.json; then
+    keep_prior prereg/frozen_candidate.json
+  fi
+  shared_step step03_freeze selections freeze-selections
+  step step03_freeze prepare job1-config/cohort-freeze.yaml
+}
+
 prepare_if_ready() {
   (
     flock 8 || exit 2
@@ -211,7 +255,7 @@ prepare_if_ready() {
 }
 
 supervise() {
-  local index=0 technical_pid model pid
+  local index=0 technical_pid model pid shared_worker="$5"
   local -a pids=()
   (
     export CUDA_VISIBLE_DEVICES="$4"
@@ -219,15 +263,22 @@ supervise() {
     logged human1-estimate benchmark_estimate
   ) &
   technical_pid="$!"
-  if logged shared shared_job1; then
-    while [ "$index" -lt 3 ]; do
-      model="${models[$index]}"
-      CUDA_VISIBLE_DEVICES="$1" logged "$model" job1 "$model" &
-      pids+=("$!")
-      shift
-      index=$((index+1))
-    done
+  if ! logged shared "$shared_worker"; then
+    (
+      flock 8
+      printf 'BLOCKED_SHARED\n' >"$logs/job1-state"
+    ) 8>"$logs/freeze-candidate.lock"
+    wait "$technical_pid" || true
+    printf 'Shared acceptance did not clear. Review %s/shared.log\n' "$logs" >&2
+    return 2
   fi
+  while [ "$index" -lt 3 ]; do
+    model="${models[$index]}"
+    CUDA_VISIBLE_DEVICES="$1" logged "$model" job1 "$model" &
+    pids+=("$!")
+    shift
+    index=$((index+1))
+  done
   for pid in "${pids[@]}"; do wait "$pid" || true; done
   logged gate-table gate_table || true
   (
@@ -240,11 +291,19 @@ supervise() {
 }
 
 case "${1:-}" in
-  start)
+  start|resume-after-acceptance)
+    shared_worker=shared_job1
+    if [ "$1" = resume-after-acceptance ]; then shared_worker=accepted_job1; fi
     shift
     [ "$#" = 4 ] || die 'Specify four idle B300 GPU indices.'
     [ "$(printf '%s\n' "$@" | sort -u | wc -l)" -eq 4 ] || die 'Assign distinct GPUs.'
     preflight
+    if [ "$shared_worker" = accepted_job1 ]; then
+      for path in artifacts/job1-profile/shared-acceptance/synthetic.json \
+        reports/gates/profile.power.afriat.json reports/profile.power.afriat.evidence.json; do
+        [ -f "$path" ] || die "Missing shared acceptance checkpoint: $path"
+      done
+    fi
     mkdir -p "$logs"
     exec 9>"$logs/launch.lock"
     flock -n 9 || die 'The preparation launcher already owns this checkout.'
@@ -257,21 +316,51 @@ case "${1:-}" in
       flock 8
       printf 'RUNNING\n' >"$logs/job1-state"
     ) 8>"$logs/freeze-candidate.lock"
-    nohup bash scripts/launch_job2_prep.sh supervise "${devices[@]}" \
+    nohup bash scripts/launch_job2_prep.sh supervise "${devices[@]}" "$shared_worker" \
       >>"$logs/supervisor.log" 2>&1 </dev/null &
     printf 'Preparation submitted as PID %s. Logs: %s\n' "$!" "$logs"
     ;;
   finish-timing)
     [ "$#" = 2 ] || die 'Specify one idle B300 GPU index for the full timings.'
     preflight
-    completed human1-estimate && current_receipt artifacts/job1-benchmark/qwen2.5-72b-estimate.json \
-      || die 'Review the completed 72B timing estimate for this commit before starting the full timings.'
+    mkdir -p "$logs"
     exec 9>"$logs/timing.lock"
-    flock -n 9 || die 'Full HUMAN-1 timing is already running.'
+    flock -n 9 || die 'A technical lane is already running.'
+    if completed human1; then
+      printf 'HUMAN-1 timing already completed. Logs: %s\n' "$logs"
+      exit 0
+    fi
+    completed human1-estimate && current_receipt artifacts/job1-benchmark/qwen2.5-72b-estimate.json status TIMING_SAMPLE \
+      || die 'Review the completed 72B timing estimate for this commit before starting the full timings.'
     device=$(idle_gpu "$2")
     nohup bash scripts/launch_job2_prep.sh supervise-timing "$device" \
       >>"$logs/supervisor-timing.log" 2>&1 </dev/null &
     printf 'Full HUMAN-1 timings submitted as PID %s. Logs: %s\n' "$!" "$logs"
+    ;;
+  refresh-technical)
+    [ "$#" = 2 ] || die 'Specify one idle B300 GPU index for parity and the timing estimate.'
+    preflight
+    mkdir -p "$logs"
+    exec 8>"$logs/launch.lock" 9>"$logs/timing.lock"
+    flock -n 8 && flock -n 9 || die 'A preparation or technical lane is already running.'
+    if completed parity && completed human1-estimate; then
+      printf 'Parity and timing estimate already completed. Logs: %s\n' "$logs"
+      exit 0
+    fi
+    device=$(idle_gpu "$2")
+    nohup bash scripts/launch_job2_prep.sh supervise-technical "$device" \
+      >>"$logs/supervisor-technical.log" 2>&1 </dev/null &
+    printf 'Technical refresh submitted as PID %s. Logs: %s\n' "$!" "$logs"
+    ;;
+  prepare-freeze)
+    [ "$#" = 1 ] || die 'prepare-freeze takes no arguments.'
+    preflight
+    mkdir -p "$logs"
+    exec 8>"$logs/freeze-candidate.lock" 9>"$logs/launch.lock" 7>"$logs/timing.lock"
+    flock -n 9 && flock -n 7 && flock -n 8 || die 'A preparation, timing or freeze lane is already running.'
+    [ -f decisions/HUMAN-1.json ] && current_receipt reports/gates/technical_benchmark.json decision PASS \
+      || die 'Prepare a validated HUMAN-1 receipt for this commit first.'
+    logged freeze-candidate prepare_freeze
     ;;
   supervise)
     shift
@@ -282,18 +371,20 @@ case "${1:-}" in
     logged human1 benchmark
     prepare_if_ready
     ;;
+  supervise-technical)
+    export CUDA_VISIBLE_DEVICES="$2"
+    status=0
+    logged parity parity || status=$?
+    logged human1-estimate benchmark_estimate || status=$?
+    exit "$status"
+    ;;
   worker)
     shift
     case "$1" in
-      shared_job1|parity|benchmark_estimate|benchmark|job1) "$@" ;;
-      full_model_timing) shared_step step00_benchmark run "$2" ;;
+      shared_job1|accepted_job1|parity|benchmark_estimate|benchmark|job1|full_model_timing|prepare_freeze) "$@" ;;
       gate_table) shared_step step02_behavior gate-table gate-table ;;
-      prepare_freeze)
-        shared_step step03_freeze selections freeze-selections
-        step step03_freeze prepare job1-config/cohort-freeze.yaml
-        ;;
       *) die 'Unknown preparation task.' ;;
     esac
     ;;
-  *) die 'Usage: bash scripts/launch_job2_prep.sh start GPU_72B GPU_QWEN3 GPU_GEMMA GPU_TECHNICAL | finish-timing GPU' ;;
+  *) die 'Usage: bash scripts/launch_job2_prep.sh {start|resume-after-acceptance} GPU_72B GPU_QWEN3 GPU_GEMMA GPU_TECHNICAL | refresh-technical GPU | finish-timing GPU | prepare-freeze' ;;
 esac
