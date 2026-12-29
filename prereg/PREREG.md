@@ -96,6 +96,10 @@ Effects are changes in the choice logit gap. Intervals resample clusters of conn
   Report risk neutrality only when every fitted preference parameter interval includes 1.
 - **Coherence:** a model that always gives the same split can score 1.0 without responding to prices. Such a model is
   flagged as `constant_split` in the report.
+- **Close-call supply (D70):** report each model's development-calibrated expected close-call count after
+  repair. A count below the recorded planning reference produces a warning and pair assembly continues.
+  C3 and C7 govern eligibility. This amendment followed the first repaired-design supply reports and
+  preceded any held-out answers or activations.
 - **C3 or C7 fails:** collect more pilot data, redesign pairs or add independent problems. The bound is never widened.
 - **Dissociation set:** built from pilot predictions only. The utility branch balances utility against EV.
   On the EV branch, evaluate EV against maximum payoff, with the recorded cue and nuisance limits.

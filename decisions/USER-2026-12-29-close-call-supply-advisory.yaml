@@ -1,0 +1,20 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: >-
+  Workspace chat after the Hydra recipient-supply report. The user directed that a count below
+  85 should warn and be recorded while pair assembly proceeds.
+checkpoint_approval: false
+instructions:
+  D70_close_call_supply:
+    reference: analysis.job2.close_call_repair_rule.minimum_primary_problems
+    below_reference: warn_and_continue
+amends: >-
+  D54's minimum expected close-call count becomes an advisory planning reference for every
+  Job 2 cohort model before HUMAN-2. Report the expected count, reference and shortfall.
+disclosure: >-
+  Adopted after the repaired design estimates were reported on Hydra, with 74.27 for
+  Qwen2.5 72B, 72.58 for Gemma 2 9B and 113.34 for Qwen3 32B, before test answers or activations.
+preserved:
+  - The D54 calibration and repair, D68 two-gamble rule, 120 held-out problem IDs and 1.5-logit close-call criterion.
+  - The C3 and C7 gates, including the 80 percent C7 power requirement, and all other eligibility checks.

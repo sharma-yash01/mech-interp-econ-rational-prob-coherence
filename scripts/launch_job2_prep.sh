@@ -130,12 +130,16 @@ job1() {
       --capture off --model-config-path "config/models/$model.yaml" \
       --stimuli-path "$job/$1" --output-path "$job/$2"
   }
-  pairs certainty-design certainty-design
-  score certainty-stimuli certainty-scores
-  pairs evaluation-inputs certainty-evaluation-inputs
-  behavior certainty certainty
-  behavior build-cluster-manifest close-call-clusters
-  pairs close-call-repair close-call-repair
+  if [ "${2:-}" = pair-inputs ]; then
+    keep_prior "$job/pair-inputs/primary-recipient-supply.json"
+  else
+    pairs certainty-design certainty-design
+    score certainty-stimuli certainty-scores
+    pairs evaluation-inputs certainty-evaluation-inputs
+    behavior certainty certainty
+    behavior build-cluster-manifest close-call-clusters
+    pairs close-call-repair close-call-repair
+  fi
   pairs inputs pair-inputs
   pairs build pairs
   behavior build-cluster-manifest analysis-clusters
@@ -342,7 +346,7 @@ case "${1:-}" in
     preflight
     mkdir -p "$logs"
     exec 8>"$logs/launch.lock" 9>"$logs/timing.lock"
-    flock -n 8 && flock -n 9 || die 'A preparation or technical lane is already running.'
+    flock -sn 8 && flock -n 9 || die 'A preparation or technical lane is already running.'
     if completed parity && completed human1-estimate; then
       printf 'Parity and timing estimate already completed. Logs: %s\n' "$logs"
       exit 0
@@ -351,6 +355,26 @@ case "${1:-}" in
     nohup bash scripts/launch_job2_prep.sh supervise-technical "$device" \
       >>"$logs/supervisor-technical.log" 2>&1 </dev/null &
     printf 'Technical refresh submitted as PID %s. Logs: %s\n' "$!" "$logs"
+    ;;
+  resume-pair-inputs)
+    [ "$#" = 3 ] || die 'Specify a cohort model and an idle B300 GPU index.'
+    model="$2"
+    [[ "$model" != *[[:space:]]* && " ${models[*]} " = *" $model "* ]] || die "Unknown cohort model: $model"
+    preflight
+    mkdir -p "$logs"
+    exec 8>"$logs/launch.lock" 9>"$logs/$model.lock"
+    flock -sn 8 && flock -n 9 || die 'A preparation or model lane is already running.'
+    if completed "$model"; then
+      printf 'Model lane already completed. Logs: %s\n' "$logs"
+      exit 0
+    fi
+    job="artifacts/job1/$model"
+    [ -f "$job/close-call-repair/repair.json" ] || die "Missing saved close-call repair for $model."
+    [ ! -e "$job/pair-inputs/inputs.json" ] || die "Pair inputs already completed for $model. Review its current checkpoint."
+    device=$(idle_gpu "$3")
+    nohup bash scripts/launch_job2_prep.sh supervise-pair-inputs "$device" "$model" \
+      >>"$logs/supervisor-$model.log" 2>&1 </dev/null &
+    printf 'Pair-input continuation submitted as PID %s. Logs: %s\n' "$!" "$logs"
     ;;
   prepare-freeze)
     [ "$#" = 1 ] || die 'prepare-freeze takes no arguments.'
@@ -378,6 +402,10 @@ case "${1:-}" in
     logged human1-estimate benchmark_estimate || status=$?
     exit "$status"
     ;;
+  supervise-pair-inputs)
+    export CUDA_VISIBLE_DEVICES="$2"
+    logged "$3" job1 "$3" pair-inputs
+    ;;
   worker)
     shift
     case "$1" in
@@ -386,5 +414,5 @@ case "${1:-}" in
       *) die 'Unknown preparation task.' ;;
     esac
     ;;
-  *) die 'Usage: bash scripts/launch_job2_prep.sh {start|resume-after-acceptance} GPU_72B GPU_QWEN3 GPU_GEMMA GPU_TECHNICAL | refresh-technical GPU | finish-timing GPU | prepare-freeze' ;;
+  *) die 'Usage: bash scripts/launch_job2_prep.sh {start|resume-after-acceptance} GPU_72B GPU_QWEN3 GPU_GEMMA GPU_TECHNICAL | resume-pair-inputs MODEL GPU | refresh-technical GPU | finish-timing GPU | prepare-freeze' ;;
 esac

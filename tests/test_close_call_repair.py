@@ -1,4 +1,6 @@
 from copy import deepcopy
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -135,6 +137,26 @@ class CloseCall(unittest.TestCase):
                 rows = [design_row(r, 1) for r in gain_rows(primary, assignments)
                         if r["analysis"] == "primary" and r["split"] == "test"]
                 self.assertEqual({r["b_type"] for r in rows}, {"risky"})
-                with self.assertRaisesRegex(Blocked, "Too few primary recipients"):
+                with self.assertRaisesRegex(Blocked, "Formal primary test count does not match"):
                     check_primary_recipient_supply(root, config, gates,
                                                    [r for r in rows if r["problem_id"] < "p060"], report)
+                supply_path = root/config["output"]/"primary-recipient-supply.json"
+                for expected in (74.27, 85., 113.34):
+                    saved = {**report, "counts": {**report["counts"], "expected_close": expected}}
+                    output = StringIO()
+                    with redirect_stdout(output):
+                        check_primary_recipient_supply(root, config, gates, rows, saved)
+                    supply = read_json(supply_path)
+                    self.assertEqual(supply["status"], "PAIR_ASSEMBLY_ALLOWED")
+                    self.assertEqual(supply["expected_close"], expected)
+                    self.assertEqual(supply["planning_reference"], 85)
+                    self.assertAlmostEqual(supply["shortfall"], max(0, 85 - expected))
+                    if expected < 85:
+                        self.assertIn("74.27", supply["warning"])
+                        self.assertIn("WARNING:", output.getvalue())
+                    else:
+                        self.assertIsNone(supply["warning"])
+                        self.assertEqual(output.getvalue(), "")
+                saved["counts"]["expected_close"] = 121.
+                with self.assertRaisesRegex(Blocked, "Expected close-call count is invalid"):
+                    check_primary_recipient_supply(root, config, gates, rows, saved)

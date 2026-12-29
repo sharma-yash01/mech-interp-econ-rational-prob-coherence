@@ -50,6 +50,8 @@ def _stopped_before_final_fit(root, model):
 
 
 def cohort_authority_bindings(root, policy):
+    from econ_interp.stage0.stimuli.pair_inputs import SUPPLY_ADVISORY_AUTHORITY, recipient_supply_authority
+
     coverage = policy['coverage']
     amendment = coverage['primary_failure_authority']
     continuation = coverage['primary_continuation_authority']
@@ -64,7 +66,9 @@ def cohort_authority_bindings(root, policy):
             or approved['instructions'].get('D28_job2_roster') != coverage['models']
             or coverage['primary_candidate_ineligible'] != 'continue_eligible_models_as_secondary_keep_fixed_primary'):
         raise Blocked('Missing or inconsistent December 27 cohort authority')
-    return {PRIMARY_FAILURE_AUTHORITY, amendment, continuation, roster, *ROSTER_AND_METHOD_RECORDS}
+    recipient_supply_authority(root)
+    return {PRIMARY_FAILURE_AUTHORITY, amendment, continuation, roster, SUPPLY_ADVISORY_AUTHORITY,
+            *ROSTER_AND_METHOD_RECORDS}
 
 
 def build_selections(root, config):

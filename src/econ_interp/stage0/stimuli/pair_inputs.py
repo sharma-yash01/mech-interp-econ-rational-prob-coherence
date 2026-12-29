@@ -1,6 +1,7 @@
 """Build fit-dependent inputs from formal designs and explicitly eligible observations."""
 from collections import defaultdict
 from fractions import Fraction
+import math
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,23 @@ from econ_interp.stage0.stimuli.confounds import balanced_items
 from econ_interp.stage0.stimuli.label_swap import verify_supplement
 from econ_interp.stage0.stimuli.pairs import predicted_gap, recipient_gap
 from econ_interp.stage0.stimuli.splits import components
+
+
+SUPPLY_ADVISORY_AUTHORITY = 'decisions/USER-2026-12-29-close-call-supply-advisory.yaml'
+
+
+def recipient_supply_authority(root):
+    from econ_interp.shared.config_data import parse_data
+    from econ_interp.stage0.freeze import safe_path
+
+    path = safe_path(root, SUPPLY_ADVISORY_AUTHORITY)
+    record = parse_data(path.read_bytes())
+    if record.get('instructions', {}).get('D70_close_call_supply') != {
+        'reference': 'analysis.job2.close_call_repair_rule.minimum_primary_problems',
+        'below_reference': 'warn_and_continue',
+    }:
+        raise Blocked('Invalid close-call supply advisory authority')
+    return path
 
 
 def gain_rows(directory, assignments, *, pilot_only=False):
@@ -205,7 +223,7 @@ def pilot_fit(root, directory):
 
 
 def check_primary_recipient_supply(root, config, gates, recipients, repair=None):
-    """Gate pair assembly on calibrated test supply using development residuals."""
+    """Validate the formal design and report development-calibrated test supply."""
     from econ_interp.shared.config_data import parse_data
 
     policy = parse_data((root/'config/scientific-spec.yaml').read_bytes())
@@ -218,24 +236,32 @@ def check_primary_recipient_supply(root, config, gates, recipients, repair=None)
     first = 1 if primary['position'] == 'first_listed' else -1
     if repair is None:
         raise Blocked('Run the model-specific close-call repair before pair inputs')
+    authority = recipient_supply_authority(root)
     risky_only = repair["calibration"]["risky_only"]
     chosen = [r for r in recipients if (r['template'], r['frame'], r['a_first_sign']) ==
               (primary['template'], primary['frame'], first) and r.get("analysis") != "secondary"
               and (not risky_only or r["b_type"] == "risky")]
     counts = {split: len({r['problem_id'] for r in chosen if r['split'] == split})
               for split in ('pilot', 'train', 'validation', 'test')}
-    required = rule['minimum_primary_problems']
-    if not 0 < required <= gates['power']['clusters']:
+    reference = rule['minimum_primary_problems']
+    if not 0 < reference <= gates['power']['clusters']:
         raise Blocked('The close-call rule disagrees with the registered design size')
     expected = repair["counts"]["expected_close"]
-    formal = len({r["problem_id"] for r in chosen if r["split"] == "test"})
-    ready = required <= expected <= formal and formal == repair["counts"]["primary_problems"]
+    formal = counts['test']
+    if not formal or formal != repair['counts']['primary_problems']:
+        raise Blocked('Formal primary test count does not match the repaired stimulus design')
+    if type(expected) not in {int, float} or not math.isfinite(expected) or not 0 <= expected <= formal:
+        raise Blocked('Expected close-call count is invalid for the repaired stimulus design')
+    shortfall = max(0., reference - expected)
+    warning = (f"{config['model']}: expected close-call supply {expected:.2f} is below the "
+               f"planning reference of {reference} by {shortfall:.2f}; C7 will assess power.") if shortfall else None
     write_json(root/config['output']/'primary-recipient-supply.json', {
         'source': 'paired_validation_residuals_on_formal_test_design', 'model': config['model'], 'rule': rule,
         'primary': primary, 'formal_primary_problems': counts, **repair["counts"],
-        'status': 'PAIR_ASSEMBLY_ALLOWED' if ready else 'TARGETED_REPAIR_REQUIRED'})
-    if not ready:
-        raise Blocked('Too few primary recipients on the declared design; use the recorded targeted repair')
+        'status': 'PAIR_ASSEMBLY_ALLOWED', 'planning_reference': reference, 'shortfall': shortfall,
+        'warning': warning, 'authority': {'path': SUPPLY_ADVISORY_AUTHORITY, 'sha256': file_hash(authority)}})
+    if warning:
+        print(f'WARNING: {warning}', flush=True)
 
 
 def build(root, config, gates):
@@ -361,6 +387,8 @@ def build(root, config, gates):
     }
     if fixed_chance_manifest:
         manifest["files"][str(fixed_chance_manifest.relative_to(output))] = file_hash(fixed_chance_manifest)
+    if repair:
+        manifest['files']['primary-recipient-supply.json'] = file_hash(output/'primary-recipient-supply.json')
     write_json(output/"inputs.json", manifest)
     return manifest
 
