@@ -1,0 +1,21 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: User decision D76 recorded in plans/decisions.md and confirmed in the v2.8 build request.
+checkpoint_approval: false
+instructions:
+  D76_step6_packed_development_archive:
+    splits: [train, validation]
+    layers: all_transformer_block_outputs_including_layer_0
+    positions: [option_a_tokens, answer_token, D63_exploratory_sites]
+    dtype: bfloat16
+    format: safetensors
+    diagnostics: exploratory
+    alerts: sns_email_only
+amends: D35 full archive and the volume in D49.
+preserved:
+  - D75 exploratory status for pre-freeze Steps 4–6
+  - Sealed 120-problem test split
+  - Dependence of probe analysis on validated Step 5 site selection
+  - All probe target families and controls
+  - Existing thresholds, freeze requirements and human reviews

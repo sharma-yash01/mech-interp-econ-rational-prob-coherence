@@ -1,0 +1,12 @@
+scope: d76
+target_bytes: 1000000000
+upload:
+  workers_per_model: 4
+  watch_seconds: 60
+  reconnect_seconds: 300
+  pause_seconds: 900
+  alert_interval_seconds: 1800
+  alerts_per_day: 5
+attention_smoke:
+  prompts: 20
+  maximum_overhead: 0.05
