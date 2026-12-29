@@ -139,7 +139,8 @@ def presentation(row):
     return tuple(row[k] for k in ("split", "template", "frame", "a_first_sign", "a_label_sign"))
 
 
-def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance, iso_metric='raw', constructed=None):
+def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance, iso_metric='raw', constructed=None,
+           preferred_per_recipient=None):
     if fitted["fit_splits"] != ["pilot"]:
         raise ValueError("Pair design must use pilot-only fits")
     if iso_tolerance < 0 or count <= 0 or count % 2:
@@ -168,7 +169,7 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
         else:
             # A donor built for this recipient changes option A and nothing else.
             candidates = [{**recipient, **{k: d[k] for k in ("a", "option_a_token_length")},
-                           "id": digest([recipient["id"], d["a"]])}
+                           "id": digest([recipient["id"], d["a"]]), "rank": d.get("rank", 0)}
                           for d in own[recipient["split"], recipient["problem_id"]]]
         for donor in candidates:
             if abs(donor["option_a_token_length"]-recipient["option_a_token_length"]) > gates["stimuli"]["confounds"]["donor_recipient_token_len_diff_max"]:
@@ -184,7 +185,19 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
     if min(map(len, by_label.values())) < count//2:
         return {"status": "INSUFFICIENT", "required": count, "pairs": [], **summary}
     rng = np.random.default_rng(seed)
-    chosen = rng.permutation([i for v in by_label.values() for i in rng.choice(v, size=count//2, replace=False)])
+    picked = []
+    for available in by_label.values():
+        # D72: later donors only fill a label that the preferred donors leave short.
+        preferred = [i for i in available if constructed is None or preferred_per_recipient is None
+                     or accepted[i][1]["rank"] < preferred_per_recipient]
+        if len(preferred) >= count//2:
+            picked.extend(rng.choice(preferred, size=count//2, replace=False))
+        else:
+            extra = sorted(set(available)-set(preferred))
+            picked.extend([*preferred, *rng.choice(extra, size=count//2-len(preferred), replace=False)])
+    chosen = rng.permutation(picked)
+    if constructed is not None and preferred_per_recipient is not None:
+        summary["pairs_from_extra_donors"] = sum(accepted[int(i)][1]["rank"] >= preferred_per_recipient for i in chosen)
     return {"status": "CONSTRUCTED", "seed": seed, **summary, "pairs": [
         pair_record(*accepted[int(i)], fitted, gates, cell=cell, fit_sha256=fit_sha256, seed=seed,
                     iso_metric=iso_metric, donor_source="design" if constructed is None else "constructed")

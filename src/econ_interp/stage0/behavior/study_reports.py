@@ -5,7 +5,7 @@ import numpy as np
 
 from econ_interp.shared.analysis.bootstrap import interval
 from econ_interp.shared.config_data import parse_data
-from econ_interp.shared.guards import Blocked
+from econ_interp.shared.guards import Blocked, C7_UNRESOLVED
 from econ_interp.shared.io import atomic_bytes, digest, file_hash, read_json, write_json
 from econ_interp.stage0.behavior.choice_models import value
 from econ_interp.stage0.expansion_freeze import ROSTER
@@ -140,12 +140,16 @@ def gate_table(root, config):
         partial = "pass" in considered and any(state != "pass" for state in considered)
         support = "behavioral results"
         if model in policy["models"] and states["C2.valid_mass"]["status"] == states["C2.coherence"]["status"] == "pass":
-            if any(states[gate]["status"] != "pass" for gate in ("C3", "C3.confounds", "C7")):
+            unpowered = states["C7"]["status"] == "fail" and states["C7"]["branch"] == C7_UNRESOLVED
+            if (any(states[gate]["status"] != "pass" for gate in ("C3", "C3.confounds"))
+                    or states["C7"]["status"] != "pass" and not unpowered):
                 support = "behavioral results, mechanistic eligibility pending or blocked"
             elif states["C2.utility_gate"]["branch"] == "ev":
                 support = "behavioral results and EV branch subject to its remaining prerequisites"
             elif states["C2.utility_gate"]["branch"] == "utility":
                 support = "behavioral fit and utility branch subject to its remaining prerequisites"
+            if unpowered:
+                support += ". The causal headline is unresolved because C7 failed"
         cue_path = root/f"artifacts/job1/{model}/evaluation/cue-agreement.json"
         if cue_path.is_file():
             cue = read_json(cue_path)

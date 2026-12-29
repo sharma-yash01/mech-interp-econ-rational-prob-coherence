@@ -257,6 +257,8 @@ def run(root, config, output, *, step):
                     result['cross_label_diagnostic'] = screen.cross_label_diagnostic(
                         kernel, pairs, localized['result'], result['sites'], repetitions=context['repetitions'], seed=config['seed'])
         value = {'step': step, 'model': spec.name, 'identity_sha256': digest(identity), 'result': result}
+        if 'causal_headline' in entry:
+            value['causal_headline'] = entry['causal_headline']
         if step == 5:
             value['localization_sha256'] = file_hash(output/'step04.json')
         _publish(output/f'step{step:02d}.json', value)

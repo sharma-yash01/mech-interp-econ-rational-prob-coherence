@@ -64,6 +64,7 @@ def design_row(row, option_length):
         "b_type": "sure" if len(b["outcomes"]) == 1 else "risky",
         "analysis": row["analysis"],
         "option_a_token_length": option_length,
+        **({"pair_only": True} if row.get("pair_only") else {}),
     }
 
 
@@ -208,8 +209,8 @@ def constructed_donors(recipients, formal, fitted, draws, gates, *, policy, leve
                 altered = substitute(source, "a", option, templates[row["template"]], {})
                 lengths[digest(option)] = token_length(altered)
                 return abs(lengths[digest(option)]-row["option_a_token_length"]) <= limit
-            for option in alternate(options[problem], policy["per_recipient"], accept):
-                result.append({"problem_id": problem, "split": row["split"], "cell": cell, "a": option,
+            for rank, option in enumerate(alternate(options[problem], policy["per_recipient"], accept)):
+                result.append({"problem_id": problem, "split": row["split"], "cell": cell, "a": option, "rank": rank,
                                "option_a_token_length": lengths[digest(option)]})
     return result, screened
 
@@ -308,10 +309,14 @@ def build(root, config, gates):
     coefficients = repair["calibration"]["coefficients"] if repair else None
     risky_only = repair["calibration"]["risky_only"] if repair else False
     limit = gates["behavior"]["near_indifference_abs_gap_max"]
-    primary_rows = [r for r in rows if r["analysis"] != "secondary" and (not risky_only or r["b_type"] == "risky")]
+    # D72: a repaired validation menu replaces its original in pairs only. Scored analyses keep the original.
+    replaced = {r["problem_id"] for r in rows if r.get("pair_only")}
+    pair_rows = [r for r in rows if r.get("pair_only") or r["split"] != "validation" or r["problem_id"] not in replaced]
+    rows = [r for r in rows if not r.get("pair_only")]
+    primary_rows = [r for r in pair_rows if r["analysis"] != "secondary" and (not risky_only or r["b_type"] == "risky")]
     check_primary_recipient_supply(root, config, gates, primary_rows, repair)
     recipients, primary_recipients = [], []
-    for r in rows:
+    for r in pair_rows:
         if r["analysis"] == "secondary":
             continue
         raw = predicted_gap(r, fitted, gates)
@@ -366,7 +371,7 @@ def build(root, config, gates):
                                              length_for=donor_length, risky_only=risky_only)
         fixed_chance.write_inventories(output, model.name, inventories, method)
         fixed_chance_manifest = fixed_chance.manifest_path(output/"inputs.json")
-    artifacts = {"recipients": recipients, "donors": rows, "risky-b-pool": list(risky.values()),
+    artifacts = {"recipients": recipients, "donors": pair_rows, "risky-b-pool": list(risky.values()),
                  "dissociation": contrasts, "dissociation-ev": ev_contrasts,
                  "dissociation-candidates": candidates, "dissociation-legacy": legacy_contrasts,
                  "constructed-donors": constructed}
@@ -382,7 +387,8 @@ def build(root, config, gates):
         "uncertainty_screen": screened, "dissociation": regenerated, "dissociation_ev": ev_regenerated,
         "template_features": templates, "primary_condition_supply": cell_supply(primary_rows, fitted, gates),
         "close_call_repair": {"path": config["close_call_repair"], "sha256": file_hash(root/config["close_call_repair"]),
-                              "risky_only": risky_only, "test_cluster_edges": repair["test_cluster_edges"]} if repair else None,
+                              "risky_only": risky_only, "test_cluster_edges": repair["test_cluster_edges"],
+                              "validation_cluster_edges": repair["validation_cluster_edges"]} if repair else None,
         "certainty_state": "POOL_AVAILABLE" if risky else "NEEDS_DECLARED_95_PERCENT_RISKY_B_POOL",
     }
     if fixed_chance_manifest:
@@ -529,7 +535,7 @@ def swap_design(root, config, gates):
                                       policy=policy, levels=levels, seed=config["seed"])
     prompts, pairs = [], []
     for problem, items in sorted(groups.items()):
-        for option in alternate(options[problem], policy["per_recipient"]):
+        for option in alternate(options[problem], policy["preferred_per_recipient"]):
             for base in items:
                 original, swapped = sources[base["id"]]
                 derived = substitute(original, "a", option, templates[original["template"]], {"pilot_swap_binding": {

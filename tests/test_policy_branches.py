@@ -43,8 +43,87 @@ class Branches(unittest.TestCase):
         self.assertEqual(result["headline_branch"], "primary_ineligible")
         self.assertEqual(result["decision"], "TERMINAL")
 
-    def test_unrepaired_failure_blocks_and_exhausted_repair_is_per_model(self):
+    def test_c7_failure_continues_with_an_unresolved_causal_headline(self):
         p = self.policy()
+        losses = {"gemma-2-9b-it": .2}
+        primary = p["coverage"]["main_primary_candidate"]
+        for model, headline in (("exploratory-qwen3-32b", "eligible"), (primary, "primary_causal_headline_unresolved")):
+            reports = self.reports(p)
+            power = next(r for r in reports if r["model"] == model and r["gate_id"] == "C7")
+            power["decision"] = "FAIL"
+            result = cohort(reports, p, losses)
+            entry = result["models"][model]
+            self.assertEqual((entry["status"], entry["causal_headline"]), ("ELIGIBLE", "unresolved_C7_failed"))
+            self.assertEqual(result["headline_branch"], headline)
+            self.assertEqual(["causal_headline" in e for m, e in result["models"].items() if m != model], [False, False])
+            power["decision"] = "UNRESOLVED"
+            with self.assertRaises(Blocked):
+                cohort(reports, p, losses)
+            with self.assertRaises(Blocked):
+                cohort([r for r in reports if r is not power], p, losses)
+            power["decision"] = "FAIL"
+            next(r for r in reports if r["model"] == model and r["gate_id"] == "C3")["decision"] = "FAIL"
+            with self.assertRaises(Blocked):
+                cohort(reports, p, losses)
+
+    def test_recorded_amendment_clears_only_cohort_c7_stops(self):
+        from econ_interp.shared.guards import C7_CONTINUATION, c7_continuation
+
+        root = Path(__file__).parents[1]
+        self.assertEqual(c7_continuation(root), set(self.policy()["coverage"]["models"]))
+        def stopped(name, record, *, amended=True):
+            with tempfile.TemporaryDirectory() as directory:
+                target = Path(directory)
+                (target/"decisions").mkdir()
+                if amended:
+                    (target/C7_CONTINUATION).write_bytes((root/C7_CONTINUATION).read_bytes())
+                (target/"decisions"/name).write_text(yaml.safe_dump(record))
+                try:
+                    for scope in (("HUMAN-2", None), ("job2.step04", "exploratory-qwen3-32b")):
+                        with execution_scope(*scope):
+                            no_go(target)
+                except Blocked:
+                    return True
+                return False
+        record = {"gate_id": "C7", "model": "exploratory-qwen3-32b", "decision": "STOP", "signed_by": None}
+        name = "NOGO-C7.exploratory-qwen3-32b.yaml"
+        self.assertFalse(stopped(name, record))
+        self.assertTrue(stopped(name, record, amended=False))
+        self.assertTrue(stopped("NOGO-C7.yaml", {**record, "model": None}))
+        self.assertTrue(stopped("NOGO-C7.qwen2.5-3b-instruct.yaml", {**record, "model": "qwen2.5-3b-instruct"}))
+        self.assertTrue(stopped("NOGO-C3.exploratory-qwen3-32b.yaml", {**record, "gate_id": "C3"}))
+
+    def test_power_step_records_the_failure_and_stops_only_outside_the_amendment(self):
+        from unittest.mock import patch
+        from econ_interp.shared.io import read_json, write_json
+        from econ_interp.stage0 import runner
+
+        package = Path(__file__).parents[1]
+        gates = yaml.safe_load((package/"config/gates.yaml").read_text())
+        measured = {"decision": "FAIL", "results": [{"power": .254}]}
+        for model, branch in (("exploratory-qwen3-32b", "causal_headline_unresolved"),
+                              ("qwen2.5-3b-instruct", "redesign_before_freeze")):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory).resolve()
+                for folder in ("config", "decisions"):
+                    __import__("shutil").copytree(package/folder, root/folder)
+                write_json(root/"in.json", [])
+                config = {"pilot_pairs": "in.json", "uncertainty_shifts": "in.json", "cluster_layout": "in.json",
+                          "simulation_method": "m", "output": "power.json", "model": model, "seed": 1, "simulations": 2,
+                          "bootstrap_repetitions": 2}
+                with patch("econ_interp.stage0.power.simulate", return_value=dict(measured)):
+                    if branch == "causal_headline_unresolved":
+                        self.assertEqual(runner.power(root, config, gates)["decision"], "FAIL")
+                    else:
+                        with self.assertRaisesRegex(Blocked, "do not widen"):
+                            runner.power(root, config, gates)
+                report = read_json(root/f"reports/gates/{model}.C7.json")
+                self.assertEqual((report["decision"], report["branch_taken"]), ("FAIL", branch))
+                self.assertEqual((root/f"decisions/NOGO-C7.{model}.yaml").exists(), branch == "redesign_before_freeze")
+
+    def test_without_d73_unrepaired_failure_blocks_and_exhausted_repair_is_per_model(self):
+        p = self.policy()
+        del p["coverage"]["c7_failure"]
         reports = self.reports(p)
         primary = p["coverage"]["main_primary_candidate"]
         other = "exploratory-qwen3-32b"

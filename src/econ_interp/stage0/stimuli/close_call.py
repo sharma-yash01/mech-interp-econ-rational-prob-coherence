@@ -1,4 +1,4 @@
-"""D54 calibration and the model-specific D68 stimulus supplement."""
+"""D54 calibration and the model-specific D68 stimulus supplement, on test and (D72) validation menus."""
 from collections import Counter
 from fractions import Fraction
 from pathlib import Path
@@ -18,7 +18,7 @@ from econ_interp.shared.reports.review import _publish
 from econ_interp.shared.splits import validate_manifest
 from econ_interp.stage0.behavior.likelihood import GroupedLikelihood
 from econ_interp.stage0.gate_scope import bound_gate
-from econ_interp.stage0.stimuli.audit import audit_test_supplement
+from econ_interp.stage0.stimuli.audit import audit_repair
 from econ_interp.stage0.stimuli.design import reference
 from econ_interp.stage0.stimuli.label_swap import build as build_swap, verify_supplement
 from econ_interp.stage0.stimuli.pair_inputs import pilot_fit, substitute
@@ -139,29 +139,30 @@ def _predictions(a, options, fitted, gates, coeff):
     return raw.reshape(-1, 2), corrected.reshape(-1, 2)
 
 
-def plan_test(problems, assignments, fitted, gates, settings, calibration, maximum):
+def plan_split(problems, assignments, fitted, gates, settings, calibration, maximum, *, split="test", occupied=()):
+    """Titrate one split's formal menus. `occupied` holds menus another repaired split already uses."""
     if any(any(k.startswith(("observed", "readout", "label_logits")) for k in p) for p in problems):
-        raise Blocked("Test titration accepts formal stimulus designs only")
+        raise Blocked("Titration accepts formal stimulus designs only")
     menus = {p["id"]: tuple(Lottery.from_dict(option) for option in p["items"][0]["options"])
              for p in problems if p["family"] == "gain"}
-    test = sorted(pid for pid in menus if assignments.get(pid) == "test")
-    if len(test) != gates["stimuli"]["splits"]["test"]:
-        raise Blocked("Close-call repair needs every declared test problem")
-    used = set(menus.values())
+    chosen_split = sorted(pid for pid in menus if assignments.get(pid) == split)
+    if len(chosen_split) != gates["stimuli"]["splits"][split]:
+        raise Blocked(f"Close-call repair needs every declared {split} problem")
+    used = {*menus.values(), *occupied}
     risky_only = calibration["risky_only"]
     additions = {}
     if risky_only:
         cfg = settings["two_gamble_supply"]
-        sure = [(pid, *menus[pid]) for pid in test if len(menus[pid][1].outcomes) == 1]
-        if len(sure)*2 != len(test):
-            raise Blocked("D68 starts from the half-sure base test design")
+        sure = [(pid, *menus[pid]) for pid in chosen_split if len(menus[pid][1].outcomes) == 1]
+        if len(sure)*2 != len(chosen_split):
+            raise Blocked(f"D68 starts from the half-sure base {split} design")
         additions = _gamble_references(sure, used, probabilities=cfg["probability_high"], seed=cfg["seed"])
         used.update((menus[pid][0], b) for pid, b in additions.items())
     revised, expectations = {}, []
     raw_now, raw_after, corrected_after = 0, 0, 0
     cutoff = gates["behavior"]["near_indifference_abs_gap_max"]
     residuals = np.asarray(calibration["validation_residual_pairs"])
-    for pid in test:
+    for pid in chosen_split:
         a, original = menus[pid]
         start = additions.get(pid, original)
         choices = [start]
@@ -184,10 +185,10 @@ def plan_test(problems, assignments, fitted, gates, settings, calibration, maxim
                         "secondary_sure": pid in additions, "expected_close": expectations[-1]}
     counts = {"raw_predicted_before_titration": raw_now, "raw_predicted": raw_after,
               "corrected_predicted": corrected_after, "expected_close": sum(expectations),
-              "primary_problems": len(test), "added_two_gamble_problems": len(additions)}
+              "primary_problems": len(chosen_split), "added_two_gamble_problems": len(additions)}
     by_a, edges = {}, []
     if risky_only:
-        for pid in test:
+        for pid in chosen_split:
             a = menus[pid][0]
             first = by_a.setdefault(a, pid)
             if first != pid:
@@ -198,6 +199,10 @@ def plan_test(problems, assignments, fitted, gates, settings, calibration, maxim
 def _patched_problem(problem, value):
     if value["original"] == value["primary"]:
         return problem
+    if value.get("pair_only"):
+        first = problem["items"][0]
+        added = {**first, "options": [first["options"][0], value["primary"]], "pair_only": True}
+        return {**problem, "items": [*problem["items"], added]}
     a, b = problem["items"][0]["options"]
     replacement = {**problem["items"][0], "options": [a, value["primary"]]}
     outcomes = Lottery.from_dict(value["primary"]).outcomes
@@ -215,16 +220,25 @@ def _stimulus_files(source, output, design, revised, problems, templates, report
     updates = {"problems.json": [_patched_problem(p, changed[p["id"]]) if p["id"] in changed else p for p in problems]}
     for filename in design["prompt_files"]:
         old_rows = read_json(source/filename)
+        last_item = {}
+        for row in old_rows:
+            last_item[row["problem_id"]] = max(row["item_index"], last_item.get(row["problem_id"], 0))
         rendered = []
         for row in old_rows:
             value = changed.get(row["problem_id"])
             if value is None or row["formal"]["kind"] != "choice":
                 rendered.append(row)
                 continue
+            if value.get("pair_only"):
+                # The scored original keeps its identity; the repaired menu is an extra row for pairs.
+                rendered += [row, substitute(row, "b", value["primary"], templates[row["template"]],
+                                             {"split": "validation", "pair_only": True, "close_call_source_prompt": row["id"],
+                                              "item_index": last_item[row["problem_id"]]+1})]
+                continue
             rendered.append(substitute(row, "b", value["primary"], templates[row["template"]],
                                        {"split": "test", "close_call_source_prompt": row["id"]}))
             if value["secondary_sure"]:
-                index = 1+max(p["item_index"] for p in old_rows if p["problem_id"] == row["problem_id"])
+                index = 1+last_item[row["problem_id"]]
                 secondary = {k: v for k, v in row.items() if k != "id"}
                 secondary.update(analysis="secondary", split="test", item_index=index, d68_original_sure=True)
                 rendered.append({"id": digest(secondary), **secondary})
@@ -277,14 +291,23 @@ def run(root, config, gates):
     rows = observations(root, config, allowed_splits={"train", "validation"})
     calibration = calibrate(rows, fit, gates, rule, risky_only=certainty["risky_only"])
     maximum = max(policy["pairs"]["donor_construction"]["maximum_payoff"].values())
-    revised, counts, edges = plan_test(problems, split["assignments"], fit, gates, rule, calibration, maximum)
+    revised, counts, edges = plan_split(problems, split["assignments"], fit, gates, rule, calibration, maximum)
+    options = {p["id"]: Lottery.from_dict(p["items"][0]["options"][0]) for p in problems if p["family"] == "gain"}
+    occupied = {(options[pid], Lottery.from_dict(entry["primary"])) for pid, entry in revised.items()}
+    validation, validation_counts, validation_edges = plan_split(
+        problems, split["assignments"], fit, gates, rule, calibration, maximum, split="validation", occupied=occupied)
+    validation = {pid: {**entry, "pair_only": True} for pid, entry in validation.items()}
     templates = {t.id: t for t in load(root/config["stimuli_config"], StimuliConfig).templates}
-    acceptance = audit_test_supplement(problems, revised, split["assignments"], risky_only=certainty["risky_only"])
+    acceptance = audit_repair(problems, revised, split["assignments"], risky_only=certainty["risky_only"])
+    acceptance = {**acceptance, "validation": audit_repair(problems, validation, split["assignments"], split="validation",
+                                                           occupied=occupied, risky_only=certainty["risky_only"])}
     output = (root/config["output"]).resolve()
     if not output.is_relative_to(root) or any(output.is_relative_to(p.resolve()) for p in (source, supplement)):
         raise Blocked("Repair output must be a separate package-local directory")
     report = {"model": model, "calibration": calibration, "counts": counts, "test_cluster_edges": edges,
-              "authority": {name: file_hash(root/name) for name in (rule["authority"], rule["two_gamble_supply"]["authority"])},
+              "validation_counts": validation_counts, "validation_cluster_edges": validation_edges,
+              "authority": {name: file_hash(root/name) for name in (rule["authority"], rule["two_gamble_supply"]["authority"],
+                                                                    rule["validation_pairs"]["authority"])},
               "inputs": {"pilot_fit_sha256": digest(fit), "development_rows_sha256": digest(rows),
                          "certainty_sha256": certificate.inputs_sha256, "split_sha256": split["sha256"],
                          "rule_sha256": digest(rule)},
@@ -292,7 +315,7 @@ def run(root, config, gates):
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output, prefix=".design-") as folder:
         staged = Path(folder)
-        _stimulus_files(source, staged/"stimuli", design, revised, problems, templates, report, acceptance)
+        _stimulus_files(source, staged/"stimuli", design, {**revised, **validation}, problems, templates, report, acceptance)
         build_swap(staged/"stimuli", staged/"stimuli-label-swap")
         verify_supplement(staged/"stimuli", staged/"stimuli-label-swap")
         for name in ("stimuli", "stimuli-label-swap"):

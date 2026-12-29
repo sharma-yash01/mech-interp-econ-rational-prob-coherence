@@ -154,6 +154,21 @@ class BehaviorAmendments(unittest.TestCase):
             self.assertEqual(entry["gates"]["C2.utility_gate"]["failed_conditions"], ["dissociation_disagreement"])
             self.assertEqual(entry["gates"]["C7"]["status"], "not run")
 
+    def test_gate_table_names_the_unresolved_causal_headline_after_c7(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            for name in ("config", "decisions"):
+                shutil.copytree(ROOT/name, root/name)
+            for gate in ("C2.valid_mass", "C2.coherence", "C3", "C3.confounds"):
+                emit(root, gate, MODEL, "PASS", "accept", {"decision": "PASS"}, {}, step=2)
+            emit(root, "C2.utility_gate", MODEL, "FAIL", "ev", {"decision": "FAIL"}, {}, step=2)
+            for branch, expected in (("causal_headline_unresolved", "causal headline is unresolved because C7 failed"),
+                                     ("redesign_before_freeze", "pending or blocked")):
+                emit(root, "C7", MODEL, "FAIL", branch, {"decision": "FAIL"}, {}, step=3)
+                entry = next(r for r in gate_table(root, {"output": "table"})["models"] if r["model"] == MODEL)
+                self.assertEqual(entry["gates"]["C7"]["status"], "fail")
+                self.assertIn(expected, entry["support"])
+
     def test_gate_table_reads_completed_development_collections_for_behavior_only_models(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)

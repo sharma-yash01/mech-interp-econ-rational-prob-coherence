@@ -49,7 +49,9 @@ def cohort(reports, policy, validation_losses):
             matrix[model] = {'status': 'INELIGIBLE', 'reason': failed}
             continue
         power = reports.get((model, 'C7'))
-        if power and power.decision == 'FAIL' and power.branch_taken == 'repairs_exhausted':
+        # D73: a C7 failure no longer excludes the model, but its causal headline stays unresolved.
+        continues = coverage.get('c7_failure') == 'continue_with_causal_headline_unresolved'
+        if not continues and power and power.decision == 'FAIL' and power.branch_taken == 'repairs_exhausted':
             matrix[model] = {'status': 'INELIGIBLE', 'reason': 'C7'}
             continue
         utility = outcome(reports, model, 'C2.utility_gate').decision
@@ -59,11 +61,14 @@ def cohort(reports, policy, validation_losses):
         if confounds.decision == 'FAIL':
             matrix[model] = {'status': 'INELIGIBLE', 'reason': 'confounds'}
             continue
-        if confounds.decision != 'PASS' or outcome(reports, model, 'C7').decision != 'PASS':
+        allowed = {'PASS', 'FAIL'} if continues else {'PASS'}
+        if confounds.decision != 'PASS' or outcome(reports, model, 'C7').decision not in allowed:
             raise Blocked('NO-GO prerequisite requires human continuation: ' + model + '/C3.confounds or C7')
         matrix[model] = {'status': 'ELIGIBLE', 'target_branch': 'utility' if utility == 'PASS' else 'ev',
                          'interpretation': ('two_option_value_following' if model in coverage.get('two_option_only_models', [])
                                             else 'coherent')}
+        if power.decision == 'FAIL':
+            matrix[model]['causal_headline'] = 'unresolved_C7_failed'
     candidates = [m for m in coverage['cross_family_replication_candidates'] if matrix[m]['status']=='ELIGIBLE' and m != primary]
     if any(m not in validation_losses for m in candidates):
         raise Blocked('Replication ranking requires bound primary-condition validation losses')
@@ -73,7 +78,8 @@ def cohort(reports, policy, validation_losses):
     tie = coverage['replication_exact_tie_order']
     replication = min(candidates,key=lambda m:(validation_losses[m],tie.index(m))) if candidates else None
     return {'models':matrix,'primary':primary,'replication':replication,
-            'headline_branch':'eligible' if matrix[primary]['status'] == 'ELIGIBLE' else 'primary_ineligible',
+            'headline_branch': ('primary_ineligible' if matrix[primary]['status'] != 'ELIGIBLE' else
+                                'primary_causal_headline_unresolved' if 'causal_headline' in matrix[primary] else 'eligible'),
             'decision':'CONTINUE' if any(v['status']=='ELIGIBLE' for v in matrix.values()) else 'TERMINAL'}
 
 

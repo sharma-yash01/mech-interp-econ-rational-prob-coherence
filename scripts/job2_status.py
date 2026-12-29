@@ -35,7 +35,8 @@ def status(root):
                    'eligibility': 'PENDING', 'job2': 'PENDING'}
             try:
                 if model in core:
-                    row.update(eligibility=core[model]['status'], reason=core[model].get('reason'))
+                    row.update(eligibility=core[model]['status'], reason=core[model].get('reason'),
+                               causal_headline=core[model].get('causal_headline'))
                 elif core_issue and (role == 'core' or model in cohort):
                     row.update(eligibility='UNVERIFIED', reason=core_issue)
                 elif (role == 'behavior_only' and model not in cohort) or name == 'llama-3.1-8b-instruct':

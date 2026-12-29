@@ -25,6 +25,21 @@ class FitFailure(Blocked):
 _SCOPE = ContextVar('scientific_operation_scope', default=None)
 
 
+C7_CONTINUATION = 'decisions/USER-2026-12-29-pair-supply-and-c7-continuation.yaml'
+C7_UNRESOLVED = 'causal_headline_unresolved'
+
+
+def c7_continuation(root):
+    """Models that D73 lets continue after a C7 failure; none without the recorded amendment."""
+    path = Path(root)/C7_CONTINUATION
+    if not path.is_file():
+        return frozenset()
+    rule = ((yaml.safe_load(path.read_text()) or {}).get('instructions') or {}).get('D73_c7_continuation') or {}
+    if rule.get('on_c7_fail') != 'continue_with_causal_headline_unresolved' or not rule.get('models'):
+        raise Blocked('Invalid C7 continuation authority')
+    return frozenset(rule['models'])
+
+
 @contextmanager
 def execution_scope(operation, model=None):
     token = _SCOPE.set((operation, model))
@@ -35,7 +50,7 @@ def execution_scope(operation, model=None):
 
 
 def no_go(root):
-    """Only a signed human RESUME in the stop record can reopen a branch."""
+    """A signed human RESUME in the stop record, or the recorded D73 amendment for C7, can reopen a branch."""
     scope = _SCOPE.get()
     for path in sorted((Path(root)/"decisions").glob("NOGO-*.yaml")):
         record=yaml.safe_load(path.read_text()) or {}
@@ -44,6 +59,10 @@ def no_go(root):
             # checkpoints, so it cannot block them.
             later_model_stop = (record.get('gate_id') in {'C3.confounds', 'C2.localization', 'C2.routing'} and record.get('model')
                                 and path.name == f"NOGO-{record['gate_id']}.{record['model']}.yaml")
+            # D73 continues these models with an unresolved causal headline; the stop stays on file.
+            if (record.get('gate_id') == 'C7' and record.get('model') and path.name == f"NOGO-C7.{record['model']}.yaml"
+                    and record['model'] in c7_continuation(root)):
+                continue
             if later_model_stop and scope and scope[0] in {'HUMAN-1', 'HUMAN-2'}:
                 continue
             if (scope and scope[1] and record.get("gate_id") in {"C3", "C3.confounds", "C7", "C2.localization", "C2.routing"} and

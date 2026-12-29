@@ -41,8 +41,11 @@ coverage:
   primary_continuation_authority: decisions/USER-2026-12-27-step4-cells-and-ev-branch.yaml
   replication_ranking: D38_designated_Gemma_2_9B_with_separate_Gemma_3_27B_qualification
   replication_exact_tie_order: [gemma-2-9b-it]
-  eligibility: per_model_valid_mass_coherence_utility_or_EV_branch_C3_C7_and_instrument_power
-  require_power_for_each_causal_model: true
+  eligibility: per_model_valid_mass_coherence_utility_or_EV_branch_C3_and_instrument_power
+  require_power_for_each_causal_headline: true
+  # D73: a cohort model that fails C7 may enter Job 2. Its causal headline is unresolved whatever Job 2 finds.
+  c7_failure: continue_with_causal_headline_unresolved
+  c7_failure_authority: decisions/USER-2026-12-29-pair-supply-and-c7-continuation.yaml
   cohort_freeze_before_mechanistic_execution: true
   conditional_circuit_and_sae:
     circuit: after_own_C6_and_HUMAN_5_policy_transition
@@ -261,7 +264,11 @@ pairs:
   # its own option A, so its problem stays an independent resampling cluster.
   donor_construction:
     cells: [1, 2, 3, 4]
-    per_recipient: 2
+    # D72: up to four donors. The first two are used first; the others only fill a label that is still short.
+    # Pilot swaps for C7 use the preferred two.
+    per_recipient: 4
+    preferred_per_recipient: 2
+    supply_authority: decisions/USER-2026-12-29-pair-supply-and-c7-continuation.yaml
     directions: alternate_utility_sign_in_cells_1_and_3_and_maximum_payoff_sign_in_cells_2_and_4
     probabilities: levels_of_the_formal_gain_design
     payoffs: integer_dollars
@@ -422,6 +429,9 @@ analysis:
       tie_rule: retain_original_amount_when_optimal
       residuals: paired_validation_residuals_in_the_primary_B_scope
       recipient_gap: corrected_in_primary_condition_except_pilot_swap_and_das_pool
+      # D72: the same repair on validation. The repaired menus feed pairs only; the original scored
+      # validation menus still feed the fits, utility gate, confound sets and probes.
+      validation_pairs: {authority: decisions/USER-2026-12-29-pair-supply-and-c7-continuation.yaml, original_menus: retained_for_every_scored_analysis}
       two_gamble_supply:
         authority: decisions/USER-2026-12-28-two-gamble-supply-and-chance-rival.yaml
         probability_high: [0.2, 0.5, 0.8]

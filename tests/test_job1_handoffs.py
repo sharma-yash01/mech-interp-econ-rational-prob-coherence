@@ -20,7 +20,7 @@ from econ_interp.stage0 import joint_analysis, runner
 from econ_interp.stage0.behavior.likelihood import predicted_shifts
 from econ_interp.stage0.stimuli import pair_inputs
 from econ_interp.stage0.stimuli.label_swap import build as build_swap, swap_labels
-from econ_interp.stage0.stimuli.pairs import (DAS_POOL, cell_relation, construct_donors, constructed_options,
+from econ_interp.stage0.stimuli.pairs import (DAS_POOL, alternate, cell_relation, construct_donors, constructed_options,
                                               other_presentations, predicted_gap, select)
 from econ_interp.stage0.task_manifest import INPUT_FIELDS, OPTIONAL_INPUTS
 from test_label_swap import GATES, ROOT, SPECS, formal_rows, observed
@@ -217,6 +217,41 @@ class UncertaintyAndConfounds(unittest.TestCase):
         failed = audit(planted, GATES, **options)
         self.assertEqual(failed["decision"], "FAIL")
         self.assertEqual(failed["tiers"]["auroc"]["digit_count"], 0)
+
+
+class ExtraDonors(unittest.TestCase):
+    def pools(self, problems):
+        fit, policy = fitted(), yaml.safe_load((ROOT/"config/scientific-spec.yaml").read_text())["pairs"]["donor_construction"]
+        rows = [{"id": f"p{i}/{sign}", "problem_id": f"p{i}", "split": "validation", "template": "canonical", "frame": "canonical",
+                 "a_first_sign": 1, "a_label_sign": sign, "b_type": "risky", "corrected_gap": .1, "option_a_token_length": 9,
+                 "a": L.two(F(1, 2), 60+i, 10).as_dict(), "b": L.two(F(1, 2), 55, 12).as_dict()}
+                for i in range(problems) for sign in (1, -1)]
+        donors = {}
+        for count in (2, 4):
+            donors[count] = []
+            for row in rows[::2]:
+                options = constructed_options(row["a"], 1, fit, levels=LEVELS, maximum=100, iso_tolerance=.001,
+                                              rng=np.random.default_rng(3))
+                donors[count] += [{"problem_id": row["problem_id"], "split": "validation", "cell": 1, "a": option, "rank": rank,
+                                   "option_a_token_length": 9} for rank, option in enumerate(alternate(options, count))]
+        self.assertEqual((policy["per_recipient"], policy["preferred_per_recipient"]), (4, 2))
+        run = lambda donors, **extra: select(rows, [], fit, GATES, cell=1, count=40, seed=7, iso_tolerance=.001,
+                                             iso_metric="union_outcome_utility_range", constructed=donors, **extra)
+        return donors, run
+
+    def test_a_full_cell_keeps_the_same_pairs(self):
+        donors, run = self.pools(14)
+        before, after = run(donors[2]), run(donors[4], preferred_per_recipient=2)
+        self.assertEqual(after["pairs"], before["pairs"])
+        self.assertEqual(after["pairs_from_extra_donors"], 0)
+
+    def test_a_short_cell_uses_every_preferred_pair_before_extra_donors(self):
+        donors, run = self.pools(8)
+        short, filled = run(donors[2]), run(donors[4], preferred_per_recipient=2)
+        self.assertEqual((short["status"], filled["status"]), ("INSUFFICIENT", "CONSTRUCTED"))
+        self.assertEqual(filled["pairs_from_extra_donors"], 8)
+        self.assertEqual(len({p["id"] for p in filled["pairs"]}), 40)
+        self.assertEqual(sum(p["recipient"]["a_label_sign"] for p in filled["pairs"]), 0)
 
 
 class PilotSwaps(unittest.TestCase):

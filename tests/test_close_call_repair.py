@@ -50,15 +50,15 @@ def development():
 
 def problems():
     result = []
-    for i in range(123):
+    for i in range(134):
         parameters = {"a_p": "1/2", "a_hi": 52+(i//2)%35, "a_lo": 4+2*(i//70),
-                      "b_p": "1/2" if i < 120 and i % 2 else "1", "b_hi": 30+i//2, "b_lo": 1}
+                      "b_p": "1/2" if i % 2 else "1", "b_hi": 30+i//2, "b_lo": 1}
         items, relations = construct("gain", parameters)
         result.append({"id": f"p{i:03d}", "ledger_id": f"l{i:03d}", "family": "gain", "params": parameters,
-                       "relations": relations, "split": "unassigned" if i != 122 else "pilot", "items": items})
+                       "relations": relations, "split": "unassigned" if i != 133 else "pilot", "items": items})
     # Give the development fixtures distinct option A so they do not duplicate the test design.
     for offset, problem in enumerate(result[120:]):
-        problem["params"].update(a_hi=90+offset)
+        problem["params"].update(a_hi=78+offset)
         problem["items"], problem["relations"] = construct("gain", problem["params"])
     return result
 
@@ -80,19 +80,19 @@ class CloseCall(unittest.TestCase):
         formal = problems()[:120]
         split = {p["id"]: "test" for p in formal}
         calibration = close_call.calibrate(development(), FIT, GATES, RULE, risky_only=False)
-        revised, counts, edges = close_call.plan_test(formal, split, FIT, GATES, RULE, calibration, 100)
+        revised, counts, edges = close_call.plan_split(formal, split, FIT, GATES, RULE, calibration, 100)
         self.assertEqual((counts["added_two_gamble_problems"], edges), (0, []))
         self.assertTrue(any(r["original"] != r["primary"] for r in revised.values()))
         self.assertTrue(all(len(r["original"]["outcomes"]) == len(r["primary"]["outcomes"]) for r in revised.values()))
         fallback = {**calibration, "repair": "R3", "coefficients": None, "risky_only": True}
-        revised, counts, edges = close_call.plan_test(formal, split, FIT, GATES, RULE, fallback, 100)
+        revised, counts, edges = close_call.plan_split(formal, split, FIT, GATES, RULE, fallback, 100)
         self.assertEqual(counts["added_two_gamble_problems"], 60)
         self.assertTrue(all(r["reference"] == r["primary"] for r in revised.values()))
         self.assertEqual(len(edges), 60)
 
     def test_either_certainty_direction_adds_sixty_and_preserves_development_prompts(self):
         gates = deepcopy(GATES)
-        gates["stimuli"]["splits"] = {"train": 1, "validation": 1, "test": 120}
+        gates["stimuli"]["splits"] = {"train": 1, "validation": 12, "test": 120}
         gates["bootstrap"]["gate_B"] = 10
         for direction in (-1, 1):
             with self.subTest(direction=direction), TemporaryDirectory() as directory:
@@ -100,9 +100,8 @@ class CloseCall(unittest.TestCase):
                 shutil.copytree(ROOT/"config", root/"config")
                 shutil.copytree(ROOT/"decisions", root/"decisions")
                 formal = problems()
-                for model, split in (("p120", "train"), ("p121", "validation")):
-                    self.assertTrue(any(p["id"] == model for p in formal))
-                assignments = {p["id"]: "test" for p in formal[:120]} | {"p120": "train", "p121": "validation"}
+                assignments = {p["id"]: "test" for p in formal[:120]} | {p["id"]: "validation" for p in formal[120:132]}
+                assignments["p132"] = "train"
                 write_json(root/"splits.json", {"assignments": assignments, "sha256": digest(assignments)})
                 stimuli = load(root/"config/stimuli.yaml", StimuliConfig)
                 before = [row for problem in formal for row in variants(problem, stimuli)]
@@ -131,9 +130,20 @@ class CloseCall(unittest.TestCase):
                 primary = root/report["stimuli"]
                 alternate = root/report["swapped_stimuli"]
                 label_swap.verify_supplement(primary, alternate)
-                eligible = lambda rows: [canonical(r) for r in rows if assignments.get(r["problem_id"]) != "test"]
+                eligible = lambda rows: [canonical(r) for r in rows if assignments.get(r["problem_id"]) != "test"
+                                         and not r.get("pair_only")]
                 self.assertEqual(eligible(read_json(primary/"prompts.json")), eligible(before))
                 self.assertEqual(eligible(read_json(alternate/"prompts.json")), eligible(before_swapped))
+                added = [design_row(r, 1) for r in gain_rows(primary, assignments) if r.get("pair_only")]
+                self.assertEqual({(r["split"], r["b_type"], r["analysis"]) for r in added}, {("validation", "risky", "primary")})
+                sure = {p["id"] for p in formal[120:132] if len(p["items"][0]["options"][1]["outcomes"]) == 1}
+                self.assertLessEqual(sure, {r["problem_id"] for r in added})
+                self.assertEqual(report["validation_counts"]["added_two_gamble_problems"], 6)
+                menus = [(canonical(r["a"]), canonical(r["b"])) for r in
+                         {(d["problem_id"], d["item_index"]): d for d in map(lambda x: design_row(x, 1), gain_rows(primary, assignments))
+                          if d["analysis"] == "primary"}.values()]
+                self.assertEqual(len(menus), len(set(menus)))
+                self.assertEqual(sum(bool(r.get("pair_only")) for r in read_json(alternate/"prompts.json")), len(added))
                 rows = [design_row(r, 1) for r in gain_rows(primary, assignments)
                         if r["analysis"] == "primary" and r["split"] == "test"]
                 self.assertEqual({r["b_type"] for r in rows}, {"risky"})

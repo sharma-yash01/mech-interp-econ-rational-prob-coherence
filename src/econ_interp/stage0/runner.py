@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sys
 import yaml
-from econ_interp.shared.guards import Blocked
+from econ_interp.shared.guards import Blocked, C7_UNRESOLVED, c7_continuation
 from econ_interp.shared.config import require_step
 from econ_interp.shared.io import digest, file_hash, git_revision, read_json, read_parquet, write_json, write_parquet
 from econ_interp.shared.reports.gate_report import GateReport
@@ -666,6 +666,7 @@ def pairs(root, config, gates, action):
         if result["decision"] != "PASS":
             stop(root, "C3.confounds", "Confound acceptance failed for this model", model=model)
         return result
+    from econ_interp.stage0.stimuli.pair_inputs import pair_policy
     from econ_interp.stage0.stimuli.pairs import DAS_POOL, other_presentations
     optional = {"repair_record", "iso_metric", "constructed_donors", "pair_input_manifest"}
     exact({k: v for k, v in config.items() if k not in optional},
@@ -676,6 +677,7 @@ def pairs(root, config, gates, action):
     if gates["cell2_filter"].get("pair_tail_limit") is None:
         raise Blocked("G10: resolve cell2_filter.pair_tail_limit in gates.yaml before constructing pairs")
     constructed = read_json(root/config["constructed_donors"]) if "constructed_donors" in config else None
+    preferred = pair_policy(root)["donor_construction"]["preferred_per_recipient"] if constructed is not None else None
     fitted = read_json(root/config["pilot_fit"])
     recipients, donors = read_json(root/config["recipients"]), read_json(root/config["donors"])
     risky_only, extra_edges = False, []
@@ -689,7 +691,7 @@ def pairs(root, config, gates, action):
         binding = record["close_call_repair"]
         if not binding or file_hash(root/binding["path"]) != binding["sha256"]:
             raise Blocked("Pairs require the bound close-call repair")
-        risky_only, extra_edges = binding["risky_only"], binding["test_cluster_edges"]
+        risky_only, extra_edges = binding["risky_only"], [*binding["test_cluster_edges"], *binding["validation_cluster_edges"]]
     draws = list(read_parquet(root/config["bootstrap_draws"]))
     condition = gates["primary_analysis"]
     primary_key = (condition["template"], condition["frame"], 1 if condition["position"] == "first_listed" else -1)
@@ -707,10 +709,11 @@ def pairs(root, config, gates, action):
                  and (not risky_only or r["b_type"] == "risky")))]
         selection = select(pool, [r for r in donors if r["split"] == split], fitted, gates, cell=cell, count=request["count"],
                            seed=config["seed"], iso_tolerance=config["iso_tolerance"], iso_metric=iso_metric,
-                           constructed=None if cell == DAS_POOL else constructed)
+                           constructed=None if cell == DAS_POOL else constructed, preferred_per_recipient=preferred)
         name = f"cell{cell}-{split}"
         write_json(root/config["output"]/(name+".construction.json"), selection)
-        supply[name] = {k: selection[k] for k in ("status", "available", "available_recipient_problems")}
+        supply[name] = {k: selection[k] for k in ("status", "available", "available_by_label", "available_recipient_problems",
+                                             "pairs_from_extra_donors") if k in selection}
         result.extend(selection["pairs"])
         if cell != DAS_POOL:
             repeated.extend(other_presentations(selection["pairs"], [r for r in donors if r["split"] == split], fitted, gates))
@@ -751,10 +754,13 @@ def power(root, config, gates):
                       cluster_layout=read_json(root/config["cluster_layout"]), method=config["simulation_method"])
     repaired = repair_status(root, config, "C7", result)
     write_json(root/config["output"], result)
-    branch = "freeze_candidate" if result["decision"] == "PASS" else "repairs_exhausted" if repaired else "redesign_before_freeze"
+    # D73: the failure stands, and the model continues with its causal headline unresolved.
+    continues = config["model"] in c7_continuation(root)
+    branch = ("freeze_candidate" if result["decision"] == "PASS" else C7_UNRESOLVED if continues
+              else "repairs_exhausted" if repaired else "redesign_before_freeze")
     emit(root, "C7", config["model"], result["decision"], branch,
          result, gates["power"], step=3, statistic=result["results"][0]["power"])
-    if result["decision"] != "PASS" and not repaired:
+    if result["decision"] != "PASS" and not repaired and not continues:
         stop(root, "C7", "Power gate failed; do not widen equivalence bounds", model=config["model"])
     return result
 

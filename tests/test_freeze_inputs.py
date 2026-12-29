@@ -266,6 +266,21 @@ class FreezeFlow(unittest.TestCase):
         self.assertIn(f"{GEMMA}.C7.json", error)
         self.assertFalse((self.root/"prereg/frozen_candidate.json").exists())
 
+    def test_c7_failure_and_its_old_stop_freeze_with_an_unresolved_causal_headline(self):
+        from econ_interp.shared.guards import C7_CONTINUATION
+
+        isolated(self.root, failed={(SECONDARY, "C7")})
+        stop = {"gate_id": "C7", "model": SECONDARY, "decision": "STOP", "signed_by": None, "signed_at": None}
+        (self.root/f"decisions/NOGO-C7.{SECONDARY}.yaml").write_text(yaml.safe_dump(stop))
+        self.assertEqual(freeze(self.root, "selections", "job1-config/shared/freeze-selections.yaml"), (0, ""))
+        self.assertEqual(freeze(self.root, "prepare", "job1-config/cohort-freeze.yaml"), (0, ""))
+        self.assertEqual(freeze(self.root, "finalize"), (0, ""))
+        frozen = read_json(self.root/"prereg/frozen.json")
+        self.assertIn(C7_CONTINUATION, frozen["files"])
+        entry = frozen["selections"]["eligibility"]["models"][SECONDARY]
+        self.assertEqual((entry["status"], entry["causal_headline"]), ("ELIGIBLE", "unresolved_C7_failed"))
+        self.assertEqual(read_json(self.root/"decisions/HUMAN-2.json")["decision"], "CONTINUE")
+
     def test_primary_screening_failure_closes_its_branch_without_a_final_fit(self):
         isolated(self.root, failed={(PRIMARY, "C2.valid_mass")})
         for gate in (REQUIRED["HUMAN-2"] | {"C3.confounds"}) - {"C2.valid_mass"}:

@@ -1,0 +1,36 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: >-
+  Chat, December 28, 2026 local time. The assistant described two design changes, A and B, and asked for approval of both.
+  The user answered: "Yes i approve both; build & test both without commiting".
+checkpoint_approval: false
+instructions:
+  D72_pair_supply:
+    donors_per_recipient: 4
+    validation_close_call_repair: same_rule_as_test
+  D73_c7_continuation:
+    on_c7_fail: continue_with_causal_headline_unresolved
+    models: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+amends: >-
+  D72 raises the option A replacements per recipient from two to four and extends the D54 and D68 close-call repair from
+  test to validation. D73 replaces, for the Job 2 cohort, the rule that a C7 failure needs a repair or makes the model
+  ineligible. A cohort model that fails C7 may enter Job 2, and its causal headline is unresolved whatever Job 2 finds.
+assistant_interpretation:
+  D72_extra_donors: >-
+    The first two donors are used first. Donors three and four enter a cell only when the first two leave a label short, so a
+    cell that was already full keeps the same pairs. Pilot swaps for C7 keep two donors, so the scored pilot batch stays valid.
+  D72_validation: >-
+    Repaired validation menus feed pairs only. The original validation menus and their scores still feed the fits, utility
+    gate, confound sets and probes. All three cohort models get the repair.
+  D73_existing_stop: >-
+    A model-specific C7 stop record for a cohort model stays on file as history and no longer blocks the cohort freeze.
+disclosure: >-
+  Made after pilot, train and validation answers, the Hydra pair counts, and Qwen3 32B's C7 failure (25.4 percent power
+  against 80) had been seen. No test-split answer or activation was read. Extra donors add pairs, not independent problems.
+preserved:
+  - Thresholds in config/gates.yaml, including the 0.25-logit bound, 80 percent power and 200 test pairs per cell
+  - The recorded C7 decision, which stays FAIL when a model fails
+  - The 120 test problem IDs, the repaired test menus, the sealed test answers and every required control
+  - No scientific PASS, signature or launch authorization is granted by this record
+runtime_status: Built and tested locally. Not yet run on Hydra.

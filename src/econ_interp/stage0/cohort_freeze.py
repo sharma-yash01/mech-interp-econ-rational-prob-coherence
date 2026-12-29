@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 
 from econ_interp.shared.config_data import parse_data
-from econ_interp.shared.guards import Blocked
+from econ_interp.shared.guards import Blocked, C7_CONTINUATION, c7_continuation
 from econ_interp.shared.io import digest, file_hash, read_json, read_parquet, write_json
 from econ_interp.stage0.freeze import safe_path, tracking_files, write_candidate
 from econ_interp.stage0.gate_scope import resolve_report
@@ -21,6 +21,7 @@ ROSTER_AND_METHOD_RECORDS = {
     'decisions/USER-2026-12-28-tiers-and-exploratory-sites.yaml',
     'decisions/USER-2026-12-28-two-gamble-supply-and-chance-rival.yaml',
     'decisions/USER-2026-12-28-utility-gate-fixes.yaml',
+    C7_CONTINUATION,
 }
 ARTIFACTS = {'fits', 'bootstrap_draws', 'pairs', 'split_manifest', 'clusters',
              'profile', 'power', 'behavior_report', 'capture_inventory', 'model_selection'}
@@ -66,6 +67,9 @@ def cohort_authority_bindings(root, policy):
             or approved['instructions'].get('D28_job2_roster') != coverage['models']
             or coverage['primary_candidate_ineligible'] != 'continue_eligible_models_as_secondary_keep_fixed_primary'):
         raise Blocked('Missing or inconsistent December 27 cohort authority')
+    if coverage.get('c7_failure') and (coverage.get('c7_failure_authority') != C7_CONTINUATION
+                                       or c7_continuation(root) != set(coverage['models'])):
+        raise Blocked('Missing or inconsistent C7 continuation authority')
     recipient_supply_authority(root)
     return {PRIMARY_FAILURE_AUTHORITY, amendment, continuation, roster, SUPPLY_ADVISORY_AUTHORITY,
             *ROSTER_AND_METHOD_RECORDS}

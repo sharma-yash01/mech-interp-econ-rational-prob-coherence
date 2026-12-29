@@ -100,7 +100,12 @@ Effects are changes in the choice logit gap. Intervals resample clusters of conn
   repair. A count below the recorded planning reference produces a warning and pair assembly continues.
   C3 and C7 govern eligibility. This amendment followed the first repaired-design supply reports and
   preceded any held-out answers or activations.
-- **C3 or C7 fails:** collect more pilot data, redesign pairs or add independent problems. The bound is never widened.
+- **Pair supply (D72):** each recipient has up to four option A replacements. The first two are used first; the others only
+  fill a label that is still short. Validation gets the same close-call repair as test. Repaired validation menus feed pairs
+  only. Adopted after pilot, train and validation answers and the pair counts were seen, before any held-out answer.
+- **C3 fails:** collect more pilot data or redesign pairs.
+- **C7 fails (D73):** the failure is reported and the model may continue. Its causal headline is unresolved whatever the
+  later steps find. Adopted after one model's C7 failure was seen. The bound is never widened.
 - **Dissociation set:** built from pilot predictions only. The utility branch balances utility against EV.
   On the EV branch, evaluate EV against maximum payoff, with the recorded cue and nuisance limits.
 - **Gate and cue tables (D66, D67):** report each model's results gate by gate and describe agreement with

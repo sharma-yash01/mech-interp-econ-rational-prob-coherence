@@ -44,17 +44,21 @@ def audit(problems,gates,config=None):
             "coverage_checks":details,"scientific_gate_evidence":False}
 
 
-def audit_test_supplement(problems, revised, assignments, *, risky_only):
-    """Audit only the per-model test overlay, including the D68 exception."""
+def audit_repair(problems, revised, assignments, *, risky_only, split="test", occupied=()):
+    """Audit one split's per-model overlay, including the D68 exception.
+
+    Every original validation menu stays in the design, so a repaired one may not repeat any of them.
+    """
     original = {p["id"]: tuple(Lottery.from_dict(o) for o in p["items"][0]["options"])
                 for p in problems if p["family"] == "gain"}
-    test = {pid for pid in original if assignments.get(pid) == "test"}
-    if set(revised) != test:
-        raise ValueError("Test supplement must account for exactly the recorded test problems")
-    seen = {(a, b) for pid, (a, b) in original.items() if pid not in test}
+    audited = {pid for pid in original if assignments.get(pid) == split}
+    if set(revised) != audited:
+        raise ValueError(f"The repair must account for exactly the recorded {split} problems")
+    seen = {(a, b) for pid, (a, b) in original.items() if pid not in audited} | set(occupied)
+    retained = set(original.values()) if split != "test" else set()
     original_types, final_types, signs = Counter(), Counter(), Counter()
     added = 0
-    for pid in sorted(test):
+    for pid in sorted(audited):
         a, old_b = original[pid]
         entry = revised[pid]
         b = Lottery.from_dict(entry["primary"])
@@ -64,13 +68,14 @@ def audit_test_supplement(problems, revised, assignments, *, risky_only):
         expected_addition = risky_only and old_type == "sure"
         if (entry["original"] != old_b.as_dict() or entry["secondary_sure"] != expected_addition
                 or new_type != ("risky" if expected_addition else old_type)):
-            raise ValueError("Unexpected B-type change in the test supplement")
+            raise ValueError(f"Unexpected B-type change in the {split} repair")
         if (tuple(p for p, _ in reference.outcomes) != tuple(p for p, _ in b.outcomes)
                 or reference.outcomes[1:] != b.outcomes[1:]
                 or any(payoff < 0 or payoff.denominator != 1 for _, payoff in b.outcomes)):
-            raise ValueError("Test repair changed a fixed probability or low payoff")
-        if (a, b) in seen or (expected_addition and (a, old_b) in seen):
-            raise ValueError("Duplicate menu in the per-model test supplement")
+            raise ValueError(f"The {split} repair changed a fixed probability or low payoff")
+        if ((a, b) in seen or (expected_addition and (a, old_b) in seen)
+                or b != old_b and (a, b) in retained):
+            raise ValueError(f"Duplicate menu in the per-model {split} repair")
         seen.add((a, b))
         if expected_addition:
             if reference.ev != old_b.ev:
@@ -81,7 +86,7 @@ def audit_test_supplement(problems, revised, assignments, *, risky_only):
         final_types[new_type] += 1
         signs[f"{new_type}/{(a.ev > b.ev)-(a.ev < b.ev)}"] += 1
     if original_types["sure"] != original_types["risky"] or (not risky_only and original_types != final_types):
-        raise ValueError("Only D68 may unbalance the primary test B types")
+        raise ValueError(f"Only D68 may unbalance the primary {split} B types")
     return {"status": "PASS", "scientific_gate_evidence": False, "original_types": dict(original_types),
             "primary_types": dict(final_types), "primary_ev_signs_by_type": dict(signs),
             "secondary_sure_problems": added}

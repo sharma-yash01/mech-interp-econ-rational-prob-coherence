@@ -79,10 +79,11 @@ shared_job1() {
       keep_prior "$path"
     done
     for model in "${models[@]}"; do
-      for directory in certainty-measurements pair-inputs pairs analysis-clusters train-fit evaluation \
-        mixture confounds power-inputs power; do
+      for directory in certainty-measurements close-call-repair pair-inputs pairs analysis-clusters train-fit evaluation \
+        mixture confounds power-inputs power fit-recovery.json probe-selections probe-inputs; do
         keep_prior "artifacts/job1/$model/$directory"
       done
+      keep_prior "reports/validation/$model.close-call-repair.json"
       for gate in C2.certainty C3 C2.utility_gate C2.mixture C3.confounds C7; do
         keep_prior "reports/gates/$model.$gate.json"
         keep_prior "reports/$model./$gate.evidence.json"
@@ -120,9 +121,26 @@ PY
 }
 
 job1() {
-  local model="$1" config="job1-config/$1" job="artifacts/job1/$1" previous code
+  local model="$1" config="job1-config/$1" job="artifacts/job1/$1"
   pairs() { step step01b_pairs "$1" "$config/$2.yaml"; }
   behavior() { step step02_behavior "$1" "$config/$2.yaml"; }
+  # Run a step whose recorded FAIL has a prescribed continuation. Only a report written by this run counts.
+  or_branch() {
+    local report="reports/gates/$model.$1.json" branch="$2" previous code
+    shift 2
+    previous=$("$Y1_PYTHON" -c 'import os, sys; p=sys.argv[1]; print(os.stat(p).st_mtime_ns if os.path.isfile(p) else "")' "$report")
+    "$@" || {
+      code="$?"
+      [ "$code" -eq 2 ] && "$Y1_PYTHON" - "$report" "$previous" "$branch" <<'PY' || exit "$code"
+import json, os, sys
+path, previous, branch = sys.argv[1:]
+with open(path) as handle:
+    report = json.load(handle)
+sys.exit(str(os.stat(path).st_mtime_ns) == previous or
+         (report.get("decision"), report.get("branch_taken")) != ("FAIL", branch))
+PY
+    }
+  }
   score() {
     if [ -f "$job/$2/complete.json" ]; then return; fi
     "$Y1_PYTHON" scripts/step02_behavior.py --config config/experiment/stage0.yaml \
@@ -146,23 +164,12 @@ job1() {
   pairs swap-design pilot-swap-design
   score pilot-swap-stimuli pilot-swap-scores
   behavior train-fit train-fit
-  local utility_report="reports/gates/$model.C2.utility_gate.json"
-  previous=$("$Y1_PYTHON" -c 'import os, sys; p=sys.argv[1]; print(os.stat(p).st_mtime_ns if os.path.isfile(p) else "")' "$utility_report")
-  behavior evaluate evaluate || {
-    code="$?"
-    [ "$code" -eq 2 ] && "$Y1_PYTHON" - "$utility_report" "$previous" <<'PY' || exit "$code"
-import json, os, sys
-path, previous = sys.argv[1:]
-with open(path) as handle:
-    report = json.load(handle)
-sys.exit(str(os.stat(path).st_mtime_ns) == previous or
-         (report.get("decision"), report.get("branch_taken")) != ("FAIL", "ev"))
-PY
-  }
+  or_branch C2.utility_gate ev behavior evaluate evaluate
   behavior mixture mixture
   pairs confounds confounds
   pairs power-inputs power-inputs
-  step step03_freeze power "$config/power.yaml"
+  # D73: a C7 failure is recorded and the lane continues with the causal headline unresolved.
+  or_branch C7 causal_headline_unresolved step step03_freeze power "$config/power.yaml"
   behavior recovery fit-recovery
   "$Y1_PYTHON" scripts/prepare_job2_probe.py --config "$config/probe.yaml"
   "$Y1_PYTHON" scripts/prepare_job2_probe.py --config "$config/probe.yaml" --action plan-archive \
