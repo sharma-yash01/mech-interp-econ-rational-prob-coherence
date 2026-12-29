@@ -144,9 +144,12 @@ def localize(kernel, pairs, *, layers, primary, repetitions, seed, npe_min,
         for row in (recipient, donor):
             if row['id'] not in baselines:
                 baselines[row['id']] = float(kernel.baseline(row)['gap'])
+        ranks_sites = pair['cell'] in ranking_cells
+        inspect_extra = ranks_sites and pair['a_first_sign'] == 1
+        roles = tuple(role for role in ('a_final', 'a_span', 'answer_position', *(exploratory_roles if inspect_extra else ()))
+                      if role != 'a_span' or span_match)
+        sources = kernel.capture_sites(donor, [Site(module, role) for module in layers for role in roles])
         for layer, module in enumerate(layers):
-            ranks_sites = pair['cell'] in ranking_cells
-            inspect_extra = ranks_sites and pair['a_first_sign'] == 1
             zero_control = inspect_extra and layer in zero_layers
             if zero_control:
                 left = positions(recipient, 'before_a')[0]+1
@@ -156,12 +159,8 @@ def localize(kernel, pairs, *, layers, primary, repetitions, seed, npe_min,
                 patch = kernel.patch(recipient, donor, Site(module, 'before_a'))
                 key = pair['cell'], layer
                 zero_max[key] = max(zero_max[key], abs(float(patch['gap'])-baselines[recipient['id']]))
-            roles = ('a_final', 'a_span', 'answer_position', *exploratory_roles) if inspect_extra else (
-                'a_final', 'a_span', 'answer_position')
             for role in roles:
-                if role == 'a_span' and not span_match:
-                    continue
-                patch = kernel.patch(recipient, donor, Site(module, role))
+                patch = kernel.patch(recipient, donor, Site(module, role), source=sources[Site(module, role)])
                 record = {k: pair[k] for k in ('cluster_id', 'b_type', 'cell', 'a_first_sign', 'predicted_change')}
                 record.update(pair_id=pair['id'], layer=layer, role=role, module=module,
                               baseline_gap=baselines[recipient['id']], input_swap_gap=baselines[donor['id']],
@@ -226,11 +225,11 @@ def fixed_chance_effects(kernel, pairs, localization, *, layers, repetitions, se
         span_match = len(positions(recipient, 'a_span')) == len(positions(donor, 'a_span'))
         if not span_match:
             span_drops[pair['direction']] += 1
+        roles = ('a_final', *(('a_span',) if span_match else ()), 'answer_position')
+        sources = kernel.capture_sites(donor, [Site(module, role) for module in layers for role in roles])
         for layer, module in enumerate(layers):
-            for role in ('a_final', 'a_span', 'answer_position'):
-                if role == 'a_span' and not span_match:
-                    continue
-                patched = kernel.patch(recipient, donor, Site(module, role))
+            for role in roles:
+                patched = kernel.patch(recipient, donor, Site(module, role), source=sources[Site(module, role)])
                 by_site[pair['direction'], layer, role].append({
                     'cluster_id': pair['cluster_id'], 'b_type': pair['b_type'], 'baseline_gap': baseline,
                     'input_swap_gap': swapped, 'patched_gap': float(patched['gap']), 'valid_mass': float(patched['valid_mass'])})

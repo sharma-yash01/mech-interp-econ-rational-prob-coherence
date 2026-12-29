@@ -232,10 +232,11 @@ class ScreenAmendments(unittest.TestCase):
                               "predicted_change": 1., "template": "canonical", "frame": "canonical",
                               "recipient": {**row, "id": tag+"a", "gap": 1.},
                               "donor": {**row, "id": tag+"b", "gap": 3. if cell in (1, 3) else 1.}})
-        def patch_at(recipient, donor, site):
+        def patch_at(recipient, donor, site, source=None):
             effect = 0. if site.role == "before_a" else .8*(donor["gap"]-1.)+.5
             return {"gap": recipient["gap"]+effect, "valid_mass": .99}
         kernel = SimpleNamespace(fixture=True, revision="fixture", check=lambda _: None, patch=patch_at,
+                                 capture_sites=lambda row, sites: dict.fromkeys(sites),
                                  baseline=lambda row: {"gap": row["gap"]})
         condition = GATES["primary_analysis"]
         kwargs = dict(layers=["layer.0"], repetitions=12, seed=2, npe_min=.5)

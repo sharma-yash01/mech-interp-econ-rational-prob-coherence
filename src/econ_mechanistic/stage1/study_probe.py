@@ -25,11 +25,11 @@ def authorizer(assignments, clusters, spec):
     return authorized
 
 
-def load_design(root, config, spec, gates):
+def load_design(root, config, spec, gates, *, freeze=None):
     """Verify the frozen Step 6 bundle before any model is loaded."""
     probe = config['probe']
-    freeze_path = config['expansion_freeze'] or 'prereg/frozen.json'
-    freeze = read_json(safe_path(root, freeze_path))['files']
+    if freeze is None:
+        freeze = read_json(safe_path(root, config['expansion_freeze'] or 'prereg/frozen.json'))['files']
     design_path = safe_path(root, probe['design'])
     if freeze.get(probe['design']) != file_hash(design_path):
         raise Blocked('Probe analysis design is outside the model freeze')
@@ -64,21 +64,26 @@ def load_design(root, config, spec, gates):
             'geometry_draws': geometry_draws, 'profiles': expected_profiles, 'authorized': authorized}
 
 
-def run(root, output, config, spec, methods, gates, settings):
+def run(root, output, config, spec, methods, gates, settings, *, pre_freeze=False):
     probe = config.get('probe')
     if ('probe_profiles_and_number_geometry' in methods['pending_study_rules']
             or methods.get('probe_design') != 'frozen_development_targets_v1'
             or not isinstance(probe, dict) or set(probe) != {'design', 'archive'}):
         raise Blocked('Step 6 requires the resolved frozen probe design and archive settings')
-    transition = decision(root, 'HUMAN-3', spec.name)
-    sites_path = (output/'frozen-sites.json').relative_to(root).as_posix()
-    bound_path = safe_path(root, sites_path)
-    if transition['outputs'].get(sites_path) != file_hash(bound_path):
-        raise Blocked('Probe run is outside the model-specific frozen site inventory')
-    sites = read_json(bound_path)['sites']
-    if not sites or transition['evaluation']['branch'] != 'sites_frozen':
-        raise Blocked('Step 6 needs at least one routed site')
-    bundle = load_design(root, config, spec, gates)
+    if pre_freeze:
+        from econ_mechanistic.shared import pre_freeze as early
+        bound_path, sites = early.sites(root, output, spec.name)
+        bundle = load_design(root, config, spec, gates, freeze=early.seal_probe(root, spec.name, step=6)['files'])
+    else:
+        transition = decision(root, 'HUMAN-3', spec.name)
+        sites_path = (output/'frozen-sites.json').relative_to(root).as_posix()
+        bound_path = safe_path(root, sites_path)
+        if transition['outputs'].get(sites_path) != file_hash(bound_path):
+            raise Blocked('Probe run is outside the model-specific frozen site inventory')
+        sites = read_json(bound_path)['sites']
+        if not sites or transition['evaluation']['branch'] != 'sites_frozen':
+            raise Blocked('Step 6 needs at least one routed site')
+        bundle = load_design(root, config, spec, gates)
     design, rows, train, validation = (bundle[k] for k in ('design', 'rows', 'train', 'validation'))
     geometry_draws, expected_profiles, authorized = (bundle[k] for k in ('geometry_draws', 'profiles', 'authorized'))
     policy = policy_from_env()

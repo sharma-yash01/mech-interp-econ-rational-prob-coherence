@@ -127,15 +127,18 @@ def freeze_bindings(root, manifest_name, model, settings):
     return names
 
 
-def read_pairs(root, model, manifest_name, *, step, split):
-    """A protected inventory can only feed an authorized Step 8."""
+def read_pairs(root, model, manifest_name, *, step, split, bound_files=None):
+    """A protected inventory can only feed an authorized Step 8. bound_files is a D75 pre-freeze snapshot, Step 4 only."""
     if (step, split) not in {(4, "train"), (8, "test")}:
         raise Blocked("Fixed-chance pairs are train-only at Step 4 and test-only at Step 8")
     if step == 8:
         decision(root, "HUMAN-4", model)
-    if not frozen(root):
-        raise Blocked("Fixed-chance measurement requires the cohort freeze")
-    names = read_json(safe_path(root, "prereg/frozen.json"))["files"]
+    if step == 4 and bound_files is not None:
+        names = bound_files
+    else:
+        if not frozen(root):
+            raise Blocked("Fixed-chance measurement requires the cohort freeze")
+        names = read_json(safe_path(root, "prereg/frozen.json"))["files"]
     path = str(Path(manifest_name).parent/f"{split}.json")
     for name in (str(manifest_name), path):
         if names.get(name) != file_hash(safe_path(root, name)):

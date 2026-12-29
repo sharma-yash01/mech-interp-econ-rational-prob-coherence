@@ -346,6 +346,9 @@ def main(step):
     parser = argparse.ArgumentParser(description=f"Run synthetic Step {step} apparatus and report checks.")
     parser.add_argument("--config", type=Path, required=step != 6)
     parser.add_argument("--output", type=Path, required=step != 6)
+    if step in {4, 5, 6}:
+        parser.add_argument("--pre-freeze", action="store_true",
+                            help="Exploratory study run before the cohort freeze (D75)")
     if step == 6:
         parser.add_argument("--upload-service", action="store_true", help="Run one shared uploader for Step 6 jobs")
     args = parser.parse_args()
@@ -363,12 +366,14 @@ def main(step):
     if step in {4, 5, 6} and config.get('purpose') == 'study':
         from econ_mechanistic.shared.study_job2 import run
         try:
-            result = run(root, config, output, step=step)
+            result = run(root, config, output, step=step, pre_freeze=args.pre_freeze)
         except (Blocked, OSError, ValueError, KeyError) as exc:
             print(f'BLOCKED: {exc}', file=sys.stderr)
             return 2
         print({'step': step, 'decision': result['decision']})
         return 2 if result['decision'] == 'UNRESOLVED' else 0
+    if getattr(args, 'pre_freeze', False):
+        parser.error('--pre-freeze needs a study config')
     context = Fixture(config, output, root)
     from econ_mechanistic.shared import fixture_followup
     operation = {4: localize, 5: route, 6: probe, 7: train_das, 8: measure_once,

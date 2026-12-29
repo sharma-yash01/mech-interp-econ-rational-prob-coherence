@@ -161,7 +161,10 @@ class Job2Fixtures(unittest.TestCase):
             def baseline(self, row):
                 return {'gap': row['gap']}
 
-            def patch(self, recipient, donor, site):
+            def capture_sites(self, row, sites):
+                return dict.fromkeys(sites)
+
+            def patch(self, recipient, donor, site, source=None):
                 fraction = {'a_final': .65, 'a_span': .9, 'answer_position': .1}[site.role]
                 if site.module == 'layer.1':
                     fraction = .1

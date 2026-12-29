@@ -80,7 +80,8 @@ class FixedChance(TestCase):
             pair.update(cluster_id=str(i), b_type="risky", recipient={**row, "gap": value(option, "ev", {})},
                         donor={**row, "gap": value(pair["donor_a"], "ev", {})})
         kernel = SimpleNamespace(fixture=True, check=lambda _: None, baseline=lambda row: row,
-                                 patch=lambda recipient, donor, site: {"gap": donor["gap"], "valid_mass": .99})
+                                 capture_sites=lambda row, sites: {site: row["gap"] for site in sites},
+                                 patch=lambda recipient, donor, site, source: {"gap": source, "valid_mass": .99})
         reference = {"supplementary_cells": [], "measurements": [], "order": 1}
         result = fixed_chance_effects(kernel, pairs, reference, layers=["layer.0", "layer.1"], repetitions=20, seed=2)
         self.assertEqual(len(result["sites"]), 12)

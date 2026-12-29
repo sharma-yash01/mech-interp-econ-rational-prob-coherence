@@ -13,6 +13,7 @@ from econ_interp.shared.io import read_json
 from econ_interp.shared.paths import package_root
 from econ_interp.stage0.expansion_freeze import ROSTER
 from econ_mechanistic.shared.job2_configs import roster as job2_roster
+from econ_mechanistic.shared.pre_freeze import NAME
 from econ_mechanistic.shared.study_job2 import expansion_handoff
 
 
@@ -65,7 +66,11 @@ def status(root):
                     row.update(job2='UNVERIFIED', reason=str(exc))
             row['stops'] = [str(path.relative_to(root)) for path in sorted((root/'decisions').glob(f'NOGO-*.{model}.yaml'))]
             row['probe_reports'] = [str(path.relative_to(root)) for path in
-                                    sorted((root/f'artifacts/job2/{model}').glob('**/step06.json'))]
+                                    sorted((root/f'artifacts/job2/{model}').glob('**/step06.json')) if NAME not in path.parts]
+            early = root/f'artifacts/job2/{model}'/NAME
+            row['exploratory_pre_freeze'] = {f'step{step:02d}': (value.get('result') or value)['decision'] for step in (4, 5, 6)
+                                             if (early/f'step{step:02d}.json').is_file()
+                                             for value in [read_json(early/f'step{step:02d}.json')]}
             row['archive_restore_receipts'] = [str(path.relative_to(root)) for path in
                                                sorted((root/f'artifacts/job2/{model}').glob('**/archive-restore.json'))]
             rows.append(row)

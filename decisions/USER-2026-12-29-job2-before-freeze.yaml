@@ -1,0 +1,37 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: >-
+  Chat, December 29, 2026. After fit recovery failed for all three cohort models and blocked the freeze, the user
+  wrote: "Lets be able to start job 2 WITHOUT the freeze. Build that necessary unblock."
+checkpoint_approval: false
+instructions:
+  D75_job2_before_freeze:
+    steps: [4, 5, 6]
+    analysis: exploratory
+    splits: [train, validation]
+    models: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+amends: >-
+  Job 2 required HUMAN-2 and prereg/frozen.json. The listed models may now run Steps 4 to 6 before the freeze. The frozen
+  Job 2 route is unchanged.
+assistant_interpretation:
+  eligibility: >-
+    The measured Job 1 gates still decide whether a model may run and on which branch. Label mass, coherence, family,
+    certainty, C3, mixture and confounds must be resolved. D73 still governs a C7 failure.
+  fit_recovery: The recorded decision is copied into every output. It does not block a pre-freeze run, whatever it is.
+  human1: Not required. It accepts the Step 7 timing. The same-commit B300 parity receipt is still required.
+  snapshot: >-
+    Step 4 hashes its inputs, gates and settings before it measures anything, and Steps 5 and 6 refuse changed files.
+    This is a record of what was used. It is not a preregistration.
+  separation: >-
+    Outputs, gate reports, stops and archives use exploratory-pre-freeze locations. No HUMAN-2 or HUMAN-3 record is written,
+    so nothing here can authorize Steps 7 to 15 or block a later frozen run.
+disclosure: >-
+  Site selection before the freeze must be disclosed. Later design choices made after seeing these results are not
+  preregistered with respect to them. Treating these outputs as the primary analysis needs a separate recorded decision.
+preserved:
+  - Thresholds in config/gates.yaml and the 120 sealed test problems, which Steps 4 to 6 never open
+  - The freeze, HUMAN-3 and HUMAN-4 requirements for Steps 7 to 15
+  - Every recorded Job 1 decision, including the fit-recovery and C7 failures
+  - No scientific PASS or signature is granted by this record
+runtime_status: Built and tested locally. Not yet run on Hydra.

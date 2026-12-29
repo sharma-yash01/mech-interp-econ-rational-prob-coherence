@@ -20,7 +20,7 @@ from econ_interp.shared.models.registry import ARCHITECTURES, boundaries
 from econ_mechanistic.shared.encoding import encode_pair
 from econ_mechanistic.shared.fixture_drivers import Fixture, main
 from econ_mechanistic.shared.fixture_job2 import FixtureTokenizer
-from econ_mechanistic.shared.interventions import LiveInterventions
+from econ_mechanistic.shared.interventions import LiveInterventions, Site
 from econ_mechanistic.shared.target_acceptance import fixture_readout, parity, tolerances
 from econ_mechanistic.stage1 import screen
 from test_job2_fixtures import TEMPLATE, bundle
@@ -117,8 +117,22 @@ class Architectures(unittest.TestCase):
                                      assignments=inputs['assignments'], clusters=inputs['clusters'],
                                      allowed_splits={'fixture'}) for pair in inputs['pairs']]
                 layers = ['model.layers.0', 'model.layers.1']
-                localized = screen.localize(kernel, pairs, layers=layers, primary=gates['primary_analysis'],
-                                            repetitions=20, seed=4, npe_min=gates['localization']['npe_min'])
+                # One donor pass must give exactly the values of one pass per site.
+                for pair in pairs:
+                    recipient, donor = pair['recipient'], pair['donor']
+                    matched = len(recipient['sites']['a']['span']) == len(donor['sites']['a']['span'])
+                    sites = [Site(module, role) for module in layers
+                             for role in ('a_final', 'a_span', 'answer_position') if role != 'a_span' or matched]
+                    sources = kernel.capture_sites(donor, sites)
+                    self.assertEqual(set(sources), set(sites))
+                    for site in sites:
+                        self.assertTrue(torch.equal(sources[site], kernel.capture(donor, site)))
+                        reused = kernel.patch(recipient, donor, site, source=sources[site])
+                        for key, expected in kernel.patch(recipient, donor, site).items():
+                            self.assertTrue(torch.equal(reused[key], expected))
+                with patch.object(kernel, 'capture', side_effect=AssertionError('repeated donor pass')):
+                    localized = screen.localize(kernel, pairs, layers=layers, primary=gates['primary_analysis'],
+                                                repetitions=20, seed=4, npe_min=gates['localization']['npe_min'])
                 self.assertIn(localized['decision'], {'PASS', 'FAIL', 'UNRESOLVED'})
                 patched = {(m['layer'], m['role']) for m in localized['measurements']}
                 self.assertEqual(patched, {(layer, role) for layer in (0, 1) for role in ('a_final', 'answer_position')} |

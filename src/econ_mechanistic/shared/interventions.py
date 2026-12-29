@@ -181,11 +181,37 @@ class LiveInterventions:
             raise ValueError('Residual collection must execute exactly once')
         return values[0].detach().clone()
 
-    def patch(self, recipient, donor, site, *, instrument=None, gradients=False):
+    def capture_sites(self, row, sites):
+        """Collect several sites from one clean forward; each value equals `capture` at that site."""
+        from pyvene import CollectIntervention
+
+        self.check([row])
+        by_module = {}
+        for site in sites:
+            by_module.setdefault(site.module, {})[site] = positions(row, site.role)
+        if not by_module:
+            raise ValueError('Explicit capture sites required')
+        units = [sorted({p for selected in roles.values() for p in selected}) for roles in by_module.values()]
+        if any(not selected for roles in by_module.values() for selected in roles.values()) or any(
+                min(u) < 0 or max(u) >= len(row['input_ids']) for u in units):
+            raise ValueError('Capture positions outside encoded input')
+        with torch.no_grad():
+            result = pyvene_apply(self.model, [
+                {'component': module+'.output', 'unit': 'pos', 'max_number_of_units': len(u),
+                 'intervention': CollectIntervention(keep_last_dim=True)} for module, u in zip(by_module, units)],
+                self.inputs(row), locations={'sources->base': (None, [[u] for u in units])})
+        values = result.collected_activations
+        if not values or len(values) != len(units):
+            raise ValueError('Residual collection must execute exactly once per module')
+        return {site: value[:, [u.index(p) for p in selected]].detach().clone()
+                for roles, u, value in zip(by_module.values(), units, values) for site, selected in roles.items()}
+
+    def patch(self, recipient, donor, site, *, instrument=None, gradients=False, source=None):
+        """`source` reuses this donor's value from `capture_sites` instead of running the donor again."""
         self.check([recipient, donor])
         if recipient['split'] != donor['split']:
             raise Blocked('Donor and recipient must share split')
-        return self._patch_source(recipient, site, self.capture(donor, site),
+        return self._patch_source(recipient, site, self.capture(donor, site) if source is None else source,
                                  instrument=instrument, gradients=gradients)
 
     def _patch_source(self, recipient, site, source, *, instrument=None, gradients=False):

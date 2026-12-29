@@ -28,26 +28,30 @@ def expansion_handoff(root, name, model):
     return value
 
 
-def admission(root, config):
+def admission(root, config, *, pre_freeze=False, step=None):
     required = {'purpose', 'model_config', 'model', 'device', 'target_receipt', 'pairs', 'clusters', 'split_manifest',
                 'stimuli', 'swapped_stimuli', 'score_directories', 'seed', 'expansion_freeze'}
     if not required <= set(config) <= required | {'probe'} or config['purpose'] != 'study':
         raise ValueError('Declare the exact study run inputs, runtime, and freeze scope')
-    root = Path(root).resolve()
-    decision(root, 'HUMAN-2')
-    if not frozen(root):
-        raise Blocked('Job 2 needs the frozen core cohort')
-    core = read_json(root/'prereg/frozen.json')
-    eligibility = core['selections']['eligibility']
-    if eligibility['decision'] != 'CONTINUE':
-        raise Blocked('The frozen cohort has no eligible continuation')
-    model = config['model']
-    if config['expansion_freeze']:
-        closure = expansion_handoff(root, config['expansion_freeze'], model)
+    root, model = Path(root).resolve(), config['model']
+    if pre_freeze:
+        from econ_mechanistic.shared.pre_freeze import handoff
+        closure = handoff(root, config, create=step == 4)
         entry = closure['eligibility']
     else:
-        closure = core
-        entry = eligibility['models'].get(model, {})
+        decision(root, 'HUMAN-2')
+        if not frozen(root):
+            raise Blocked('Job 2 needs the frozen core cohort')
+        core = read_json(root/'prereg/frozen.json')
+        eligibility = core['selections']['eligibility']
+        if eligibility['decision'] != 'CONTINUE':
+            raise Blocked('The frozen cohort has no eligible continuation')
+        if config['expansion_freeze']:
+            closure = expansion_handoff(root, config['expansion_freeze'], model)
+            entry = closure['eligibility']
+        else:
+            closure = core
+            entry = eligibility['models'].get(model, {})
     if entry.get('status') != 'ELIGIBLE':
         raise Blocked(f'Model is ineligible for Job 2: {model}')
     files = closure['files']
@@ -118,7 +122,7 @@ def _selected_collected(root, directories, ids, spec):
     return result
 
 
-def _pairs(root, config, spec, entry, methods, *, include_fixed_chance=False):
+def _pairs(root, config, spec, entry, methods, *, include_fixed_chance=False, bound_files=None):
     if entry['target_branch'] == 'ev' and methods.get('ev_branch') != 'cell_1_orient_by_ev_change':
         raise Blocked('EV branch needs its own frozen pair and sign rule')
     certainty = read_json(safe_path(root, f"reports/{spec.name}./C2.certainty.evidence.json"))
@@ -134,7 +138,7 @@ def _pairs(root, config, spec, entry, methods, *, include_fixed_chance=False):
         from econ_interp.stage0.stimuli.fixed_chance import manifest_path, read_pairs
 
         name = manifest_path(f'artifacts/job1/{spec.name}/pair-inputs/inputs.json')
-        pairs.extend(read_pairs(root, spec.name, name, step=4, split='train'))
+        pairs.extend(read_pairs(root, spec.name, name, step=4, split='train', bound_files=bound_files))
     if certainty['risky_only'] and any(p['recipient']['b_type'] != 'risky' for p in pairs):
         raise Blocked('The constructed train cells must already follow the frozen certainty scope')
     ranking_cells = methods['site_selection_cells'][entry['target_branch']]
@@ -178,18 +182,21 @@ def _publish(path, value):
         write_json(path, value)
 
 
-def run(root, config, output, *, step):
+def run(root, config, output, *, step, pre_freeze=False):
     from importlib.metadata import version
     import torch
 
+    from econ_mechanistic.shared import pre_freeze as early
     from econ_mechanistic.shared.study_job2_reports import publish
 
     root, output = Path(root).resolve(), Path(output).resolve()
     if not output.is_relative_to(root/'artifacts/job2'/config['model']):
         raise Blocked('Study outputs require an isolated model directory under artifacts/job2')
+    if (output == root/'artifacts/job2'/config['model']/early.NAME) != pre_freeze:
+        raise Blocked(f'Pre-freeze runs, and only those, write to artifacts/job2/<model>/{early.NAME}')
     with execution_scope(f'job2.step{step:02d}', config['model']):
         no_go(root)
-        entry, spec, methods, receipt = admission(root, config)
+        entry, spec, methods, receipt = admission(root, config, pre_freeze=pre_freeze, step=step)
         if (not config['device'].startswith('cuda:') or not torch.cuda.is_available()
                 or torch.cuda.get_device_capability(config['device']) != (10, 3)
                 or torch.__version__ != receipt['target']['torch'] or torch.version.cuda != receipt['target']['cuda']
@@ -197,14 +204,23 @@ def run(root, config, output, *, step):
                 or version('pyvene') != receipt['backend']['version']):
             raise Blocked('Job 2 runtime does not match its B300 acceptance')
         identity = {'config': config, 'source_sha256': source_hash(), 'target_sha256': digest(receipt),
-                    'core_freeze_sha256': file_hash(root/'prereg/frozen.json'),
+                    'core_freeze_sha256': None if pre_freeze else file_hash(root/'prereg/frozen.json'),
                     'expansion_freeze_sha256': file_hash(root/config['expansion_freeze']) if config['expansion_freeze'] else None}
+        scope, bound_files = {}, None
+        if pre_freeze:
+            snapshot = root/early.snapshot_path(spec.name)
+            identity['pre_freeze_sha256'] = file_hash(snapshot)
+            recorded = read_json(snapshot)
+            bound_files = recorded['files']
+            scope = {'analysis': 'exploratory', 'before_freeze': True, 'fit_recovery': recorded['fit_recovery']['decision']}
         _publish(output/'run-config.json', identity)
+        if pre_freeze and step == 4:
+            early.seal_probe(root, spec.name, step=4)
         gates = parse_data(safe_path(root, 'config/gates.yaml').read_bytes())
         if step == 6:
             from econ_mechanistic.stage1.study_probe import run as probe
             settings = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())['analysis']['probes']
-            result = probe(root, output, config, spec, methods, gates, settings)
+            result = {**probe(root, output, config, spec, methods, gates, settings, pre_freeze=pre_freeze), **scope}
             _publish(output/'step06.json', result)
             return result
         localized = read_json(safe_path(root, str((output/'step04.json').relative_to(root)))) if step == 5 else None
@@ -216,7 +232,8 @@ def run(root, config, output, *, step):
         if step == 5 and localized['result']['decision'] != 'PASS':
             result = {'decision': 'UNRESOLVED', 'sites': [], 'knockouts': []}
         else:
-            pairs, tokenizer = _pairs(root, config, spec, entry, methods, include_fixed_chance=step == 4)
+            pairs, tokenizer = _pairs(root, config, spec, entry, methods, include_fixed_chance=step == 4,
+                                      bound_files=bound_files)
             model, _ = load_model(spec, config['device'], tokenizer=tokenizer)
 
             def train_only(row):
@@ -256,10 +273,10 @@ def run(root, config, output, *, step):
                 if methods['label_swap_site_check'] == 'paired_descriptive_report':
                     result['cross_label_diagnostic'] = screen.cross_label_diagnostic(
                         kernel, pairs, localized['result'], result['sites'], repetitions=context['repetitions'], seed=config['seed'])
-        value = {'step': step, 'model': spec.name, 'identity_sha256': digest(identity), 'result': result}
+        value = {'step': step, 'model': spec.name, 'identity_sha256': digest(identity), 'result': result, **scope}
         if 'causal_headline' in entry:
             value['causal_headline'] = entry['causal_headline']
         if step == 5:
             value['localization_sha256'] = file_hash(output/'step04.json')
         _publish(output/f'step{step:02d}.json', value)
-        return publish(root, output, config, value, gates)
+        return publish(root, output, config, value, gates, pre_freeze=pre_freeze)

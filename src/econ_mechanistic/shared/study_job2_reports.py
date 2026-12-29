@@ -6,12 +6,15 @@ from econ_interp.shared.io import atomic_bytes, digest, file_hash, git_revision,
 from econ_interp.shared.reports.gate_report import GateReport
 from econ_mechanistic.shared.branches import stage
 from econ_mechanistic.shared.policy import produce_transition
+from econ_mechanistic.shared.pre_freeze import NAME as PRE_FREEZE
 
 
-def publish(root, output, config, value, gates):
+def publish(root, output, config, value, gates, *, pre_freeze=False):
     step, model, result = value['step'], value['model'], value['result']
     expansion = config['expansion_freeze']
-    analysis = 'exploratory' if expansion else 'primary'
+    analysis = 'exploratory' if expansion or pre_freeze else 'primary'
+    # A pre-freeze run keeps its reports and stops where no gate or stop check reads them.
+    reports_root = root/'reports'/PRE_FREEZE if pre_freeze else root/'reports'
     name, threshold = ('C2.localization', gates['localization']) if step == 4 else ('C2.routing', gates['routing'])
     if step == 4:
         values = result['candidates']
@@ -20,8 +23,8 @@ def publish(root, output, config, value, gates):
         selected = result['sites']
         best = next((r['numbers'] for r in result['knockouts']
                      if selected and r['candidate']['layer'] == selected[0]['layer']), {})
-    path = root/f'reports/gates/{model}.{name}.json'
-    evidence_path = root/f'reports/{model}./{name}.evidence.json'
+    path = reports_root/f'gates/{model}.{name}.json'
+    evidence_path = reports_root/f'{model}./{name}.evidence.json'
     report = GateReport(gate_id=name, step=step, model=model, analysis=analysis, inputs_sha256=digest(value),
                         statistic=best.get('estimate'), ci95=best.get('ci95'), threshold=threshold, permuted_p95=None,
                         decision=result['decision'], branch_taken=result.get('branch_taken', 'routing'),
@@ -39,7 +42,7 @@ def publish(root, output, config, value, gates):
     if step == 4 and result['decision'] != 'UNRESOLVED':
         return {'decision': result['decision'], 'report': path.relative_to(root).as_posix()}
     if step == 5:
-        local_path = root/f'reports/gates/{model}.C2.localization.json'
+        local_path = reports_root/f'gates/{model}.C2.localization.json'
         local_report = read_json(local_path)
         if (local_report['model'] != model or local_report['analysis'] != analysis
                 or local_report['inputs_sha256'] != digest(read_json(output/'step04.json'))):
@@ -50,7 +53,7 @@ def publish(root, output, config, value, gates):
         except Blocked:
             branch = None
         if branch is not None:
-            site_path = output/'frozen-sites.json'
+            site_path = output/('exploratory-sites.json' if pre_freeze else 'frozen-sites.json')
             sites = {'model': model, 'analysis': analysis, 'evaluation': branch, 'sites': result['sites'],
                      'label_swap_site_check': 'required_for_DAS', 'localization_sha256': value['localization_sha256'],
                      'routing_sha256': file_hash(output/'step05.json')}
@@ -58,6 +61,9 @@ def publish(root, output, config, value, gates):
                 raise Blocked('Frozen site inventory changed')
             if not site_path.exists():
                 write_json(site_path, sites)
+            if pre_freeze:
+                return {'decision': branch['decision'], 'branch': branch['branch'],
+                        'sites': site_path.relative_to(root).as_posix()}
             rel = lambda p: p.relative_to(root).as_posix()
             inputs = [rel(output/file) for file in ('step04.json', 'step05.json', 'run-config.json')]
             inputs.append(config['target_receipt'])
@@ -71,7 +77,7 @@ def publish(root, output, config, value, gates):
                                       outputs=[rel(site_path)], gate_reports=[rel(local_path), rel(path)],
                                       evaluation=branch, run_directory=output, run_id=value['identity_sha256'],
                                       predecessor='decisions/HUMAN-2.json', expansion_freeze=expansion)
-    stop = root/f'decisions/NOGO-{name}.{model}.yaml'
+    stop = (reports_root/'stops' if pre_freeze else root/'decisions')/f'NOGO-{name}.{model}.yaml'
     if not stop.exists():
         import yaml
         atomic_bytes(stop, yaml.safe_dump({'gate_id': name, 'model': model, 'decision': 'STOP',
