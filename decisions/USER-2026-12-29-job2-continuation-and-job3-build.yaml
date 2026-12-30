@@ -1,0 +1,30 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: User direction after the v2.17 Job 2 decision review.
+checkpoint_approval: false
+instructions:
+  O28_handoff_bands:
+    analysis: exploratory
+    measure: Every layer from the Option A span falling below the threshold through the answer position exceeding it.
+    thresholds: [0.50, 0.70]
+    splits: [train, validation]
+  D52_boundless_handoff_extension:
+    decision: extend_exploratory_grid_across_handoff_bands
+    device: Place the frozen model and DAS intervention on the same GPU for each fit, subject to live memory acceptance.
+    coverage: Include every eligible layer and site in the two handoff bands. Retain the original D52 comparisons and deduplicate overlaps.
+    schedule: Benchmark Boundless DAS and project the full grid cost. If it is slow, run the middle of the band first and keep the other layers in the resumable queue.
+    preserved: Fixed-rank primary selection, required controls, and the train/validation boundary. Boundless results do not feed HUMAN-4 or Step 8.
+  O29_exploratory_continuation:
+    decision: approved
+    scope: D75 exploratory Job 2, train and validation
+    failed_scientific_checks: Preserve the verdict and its limits alongside downstream exploratory results. Continue every eligible operation with usable inputs.
+    hard_prerequisites: Stop only the work that needs the missing or invalid prerequisite. Examples include missing data or a required site, insufficient storage, invalid provenance or numerics, failed runtime parity, and existing model eligibility requirements.
+    d40: Retain the drop limit and rebuild requirement.
+  O30_job3:
+    decision: build_before_freeze_hold_launch_by_default
+    launch: Operator decides whether Job 2 evidence is sufficient. The default is to wait for the freeze.
+    early_launch: Requires a separate operator decision and recorded authority for any pre-freeze study run.
+    held_out: Existing freeze, winner binding and one-time Step 8 requirements apply.
+runtime_status: O28 and O29 have local runtime wiring. The primary site rule follows the existing protocol.
+  D52 has fixture training and grid scheduling support. Hydra acceptance and the admitted Job 3 study driver are pending.

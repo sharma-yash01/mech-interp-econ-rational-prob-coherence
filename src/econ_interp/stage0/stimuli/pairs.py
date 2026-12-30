@@ -140,7 +140,7 @@ def presentation(row):
 
 
 def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance, iso_metric='raw', constructed=None,
-           preferred_per_recipient=None):
+           preferred_per_recipient=None, exact_splits=()):
     if fitted["fit_splits"] != ["pilot"]:
         raise ValueError("Pair design must use pilot-only fits")
     if iso_tolerance < 0 or count <= 0 or count % 2:
@@ -163,16 +163,22 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
         if recipient["split"] == "train" and (recipient["frame"] != "canonical" or recipient["a_first_sign"] != 1):
             rejected["DEF-13_training_condition"] += 1
             continue
+        exact = cell != DAS_POOL and recipient["split"] in exact_splits
         if constructed is None:
+            if exact:
+                raise ValueError("Exact span selection requires fully rendered constructed donors")
             candidates = by_presentation[presentation(recipient)]
             rejected["split_presentation_position_or_label_mismatch"] += len(donors)-len(candidates)
         else:
             # A donor built for this recipient changes option A and nothing else.
-            candidates = [{**recipient, **{k: d[k] for k in ("a", "option_a_token_length")},
+            candidates = [{**recipient, "a": d["a"],
+                           "option_a_token_length": recipient["option_a_token_length"] if exact else d["option_a_token_length"],
                            "id": digest([recipient["id"], d["a"]]), "rank": d.get("rank", 0)}
-                          for d in own[recipient["split"], recipient["problem_id"]]]
+                          for d in own[recipient["split"], recipient["problem_id"]]
+                          if not exact or d.get("all_presentations_equal") is True]
+        token_limit = 0 if exact else gates["stimuli"]["confounds"]["donor_recipient_token_len_diff_max"]
         for donor in candidates:
-            if abs(donor["option_a_token_length"]-recipient["option_a_token_length"]) > gates["stimuli"]["confounds"]["donor_recipient_token_len_diff_max"]:
+            if abs(donor["option_a_token_length"]-recipient["option_a_token_length"]) > token_limit:
                 rejected["token_length"] += 1
             elif not cell_relation(recipient["a"], donor["a"], cell, fitted["spec"]["family"], fitted["params"], iso_tolerance=iso_tolerance, iso_metric=iso_metric):
                 rejected["cell_relation"] += 1
@@ -213,7 +219,7 @@ def pair_record(recipient, donor, fitted, gates, *, cell, fit_sha256, **evidence
             "pilot_fit_sha256": fit_sha256, **evidence}
 
 
-def other_presentations(pairs, rows, fitted, gates):
+def other_presentations(pairs, rows, fitted, gates, *, exact_splits=()):
     """Repeat selected pairs in the remaining templates and listing orders for secondary reporting."""
     def key(row):
         return row["problem_id"], row["item_index"], row["a_label_sign"]
@@ -231,7 +237,8 @@ def other_presentations(pairs, rows, fitted, gates):
             if abs(predicted_gap(row, fitted, gates)) > gates["behavior"]["near_indifference_abs_gap_max"]:
                 continue
             change = predicted_gap({**row, "a": pair["donor_a"]}, fitted, gates)-predicted_gap(row, fitted, gates)
-            result.append({**pair, "id": digest([pair["id"], row["id"]]), "analysis": "secondary",
+            lengths = {"donor_token_length": row["option_a_token_length"]} if row["split"] in exact_splits else {}
+            result.append({**pair, **lengths, "id": digest([pair["id"], row["id"]]), "analysis": "secondary",
                            "primary_pair_id": pair["id"], "recipient": row, "predicted_change": change})
     return result
 

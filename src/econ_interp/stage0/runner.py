@@ -666,7 +666,7 @@ def pairs(root, config, gates, action):
         if result["decision"] != "PASS":
             stop(root, "C3.confounds", "Confound acceptance failed for this model", model=model)
         return result
-    from econ_interp.stage0.stimuli.pair_inputs import pair_policy
+    from econ_interp.stage0.stimuli.pair_inputs import exact_span_rule, pair_policy
     from econ_interp.stage0.stimuli.pairs import DAS_POOL, other_presentations
     optional = {"repair_record", "iso_metric", "constructed_donors", "pair_input_manifest"}
     exact({k: v for k, v in config.items() if k not in optional},
@@ -677,7 +677,12 @@ def pairs(root, config, gates, action):
     if gates["cell2_filter"].get("pair_tail_limit") is None:
         raise Blocked("G10: resolve cell2_filter.pair_tail_limit in gates.yaml before constructing pairs")
     constructed = read_json(root/config["constructed_donors"]) if "constructed_donors" in config else None
-    preferred = pair_policy(root)["donor_construction"]["preferred_per_recipient"] if constructed is not None else None
+    policy = pair_policy(root)
+    preferred = policy["donor_construction"]["preferred_per_recipient"] if constructed is not None else None
+    rebuild = exact_span_rule(policy, config["model"])
+    exact_splits = rebuild["splits"] if rebuild else ()
+    if rebuild and (constructed is None or "pair_input_manifest" not in config):
+        raise Blocked("D40 requires the bound equal-length pair inputs")
     fitted = read_json(root/config["pilot_fit"])
     recipients, donors = read_json(root/config["recipients"]), read_json(root/config["donors"])
     risky_only, extra_edges = False, []
@@ -685,6 +690,9 @@ def pairs(root, config, gates, action):
         record = read_json(root/config["pair_input_manifest"])
         if record["model"] != config["model"] or record["inputs_sha256"]["fit"] != digest(fitted):
             raise Blocked("Pair inputs differ from their model or pilot-fit binding")
+        if rebuild and record.get("exact_option_a_span_rebuild") != {
+                "policy": rebuild, "authority_sha256": file_hash(root/rebuild["authority"])}:
+            raise Blocked("Run pair inputs again under the D40 equal-length policy")
         expected = {"recipients": "recipients.json", "donors": "donors.json", "constructed_donors": "constructed-donors.json"}
         if any(file_hash(root/config[key]) != record["files"][name] for key, name in expected.items()):
             raise Blocked("Pair inputs changed after construction")
@@ -709,14 +717,16 @@ def pairs(root, config, gates, action):
                  and (not risky_only or r["b_type"] == "risky")))]
         selection = select(pool, [r for r in donors if r["split"] == split], fitted, gates, cell=cell, count=request["count"],
                            seed=config["seed"], iso_tolerance=config["iso_tolerance"], iso_metric=iso_metric,
-                           constructed=None if cell == DAS_POOL else constructed, preferred_per_recipient=preferred)
+                           constructed=None if cell == DAS_POOL else constructed, preferred_per_recipient=preferred,
+                           exact_splits=exact_splits)
         name = f"cell{cell}-{split}"
         write_json(root/config["output"]/(name+".construction.json"), selection)
         supply[name] = {k: selection[k] for k in ("status", "available", "available_by_label", "available_recipient_problems",
                                              "pairs_from_extra_donors") if k in selection}
         result.extend(selection["pairs"])
         if cell != DAS_POOL:
-            repeated.extend(other_presentations(selection["pairs"], [r for r in donors if r["split"] == split], fitted, gates))
+            repeated.extend(other_presentations(selection["pairs"], [r for r in donors if r["split"] == split], fitted, gates,
+                                                 exact_splits=exact_splits))
     write_json(root/config["output"]/"supply.json", supply)
     short = sorted(name for name, value in supply.items() if value["status"] != "CONSTRUCTED")
     if short:
@@ -741,6 +751,13 @@ def pairs(root, config, gates, action):
                sorted({edge[1:] for edge in links if edge[0] != "test" and edge[1] != edge[2]}))
     write_parquet(root/config["output"]/"pairs.parquet",
                   [{**p, "cluster_id": cluster_map[p["recipient"]["problem_id"]]} for p in result+repeated])
+    if rebuild:
+        output = root/config["output"]
+        write_json(output/"manifest.json", {
+            "model": config["model"], "exact_option_a_span_rebuild": record["exact_option_a_span_rebuild"],
+            "pair_input_manifest_sha256": file_hash(root/config["pair_input_manifest"]),
+            "files": {name: file_hash(output/name) for name in ("pairs.parquet", "clusters.json", "supply.json")},
+        })
     return {"status": "PAIRS_VALIDATED" if acceptance["decision"] == "PASS" else "CAUSAL_INELIGIBLE",
             "pairs": len(result), "secondary_pairs": len(repeated), "C3": acceptance}
 

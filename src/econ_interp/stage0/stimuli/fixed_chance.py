@@ -28,7 +28,7 @@ def movement(recipient, donor):
     return "raise" if other_lower[1] > lower[1] else "lower"
 
 
-def construct(recipients, fitted, gates, settings, *, length_for, risky_only):
+def construct(recipients, fitted, gates, settings, *, length_for, risky_only, exact_splits=(), exact_match=None):
     """Use the main recipient and token limits and sample equally by label."""
     rng = Random(settings["seed"])
     limit = gates["behavior"]["near_indifference_abs_gap_max"]
@@ -50,6 +50,7 @@ def construct(recipients, fitted, gates, settings, *, length_for, risky_only):
         if high.denominator != 1 or low.denominator != 1 or low < 0:
             raise Blocked("Fixed-chance construction requires the gain-domain dollar grid")
         base_value = value(base, family, params)
+        allowed_delta = 0 if row["split"] in exact_splits else token_limit
         for direction, amounts in zip(DIRECTIONS, (range(int(low)+1, int(high)), range(int(low)))):
             candidates = list(amounts)
             rng.shuffle(candidates)
@@ -61,7 +62,8 @@ def construct(recipients, fitted, gates, settings, *, length_for, risky_only):
                     continue
                 donor_a = option.as_dict()
                 length = length_for(row, donor_a)
-                if abs(length-row["option_a_token_length"]) > token_limit:
+                if (abs(length-row["option_a_token_length"]) > allowed_delta
+                        or (row["split"] in exact_splits and not exact_match(row, donor_a))):
                     continue
                 donor = {**row, "a": donor_a, "option_a_token_length": length, "id": digest([row["id"], donor_a])}
                 pair = pair_record(row, donor, fitted, gates, cell=NAME, fit_sha256=digest(fitted),
@@ -109,7 +111,7 @@ def write_inventories(output, model, inventories, settings):
     return manifest
 
 
-def freeze_bindings(root, manifest_name, model, settings):
+def freeze_bindings(root, manifest_name, model, settings, *, splits=SPLITS, require_complete=True):
     name = Path(manifest_name)
     manifest = read_json(safe_path(root, str(name)))
     if (manifest.get("schema_version"), manifest.get("analysis"), manifest.get("model"),
@@ -118,10 +120,11 @@ def freeze_bindings(root, manifest_name, model, settings):
     if set(manifest["splits"]) != set(SPLITS):
         raise Blocked("Fixed-chance inventories require train, validation and test")
     names = [str(name)]
-    for split in SPLITS:
+    for split in splits:
         path = str(name.parent/f"{split}.json")
         item = manifest["splits"][split]
-        if item["count"] != settings["counts"][split] or item["sha256"] != file_hash(safe_path(root, path)):
+        if ((require_complete and item["count"] != settings["counts"][split])
+                or item["sha256"] != file_hash(safe_path(root, path))):
             raise Blocked(f"{model} requires a complete, verified D69 {split} inventory")
         names.append(path)
     return names

@@ -260,6 +260,12 @@ pairs:
   split_counts_ref: stimuli.splits
   split_seed: 2026120905
   donor_pool: same_model_same_split_generated_from_frozen_formal_design_and_pilot_fit
+  # D40 rebuild after exploratory Step 4. The formal test design and the separate DAS training pool
+  # continue to use the registered construction gate.
+  exact_option_a_span_rebuild:
+    authority: decisions/USER-2026-12-27-job2-scope-and-rules.yaml
+    models: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+    splits: [train, validation]
   # PLAN Section 4 (construct contrasts after the pilot fit), DEF-14 and DEF-21. Each recipient gets
   # its own option A, so its problem stays an independent resampling cluster.
   donor_construction:

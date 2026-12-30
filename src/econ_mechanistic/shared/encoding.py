@@ -2,7 +2,7 @@
 from econ_interp.shared.guards import Blocked
 from econ_interp.shared.models.adapters import tokenize
 from econ_interp.stage0.stimuli.label_swap import swap_labels
-from econ_interp.stage0.stimuli.pair_inputs import substitute
+from econ_interp.stage0.stimuli.pair_inputs import option_a_replacements
 
 
 def encode_pair(pair, prompts, templates, tokenizer, config, *, revision, assignments, clusters,
@@ -20,9 +20,8 @@ def encode_pair(pair, prompts, templates, tokenizer, config, *, revision, assign
     original = prompts[recipient['unswapped_prompt_id']] if recipient.get('label_assignment') == 'swapped' else recipient
     if recipient is not original and recipient != swap_labels(original):
         raise Blocked('Pair uses a changed label-swapped prompt')
-    donor_original = substitute(original, 'a', pair['donor_a'], templates[original['template']],
-                                {'patch_pair_id': pair['id']})
-    donor_swapped = swap_labels(donor_original)
+    donor_original, donor_swapped = option_a_replacements(recipient, pair['donor_a'], prompts, templates,
+                                                          {'patch_pair_id': pair['id']})
     donor, counter_label_donor = ((donor_original, donor_swapped) if recipient is original else
                                   (donor_swapped, donor_original))
     order = 1 if recipient['listing_order'][0] == 'a' else -1

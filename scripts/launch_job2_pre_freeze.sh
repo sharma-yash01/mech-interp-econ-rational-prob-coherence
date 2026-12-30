@@ -69,8 +69,13 @@ worker() {
       "$Y1_PYTHON" scripts/prepare_job2_probe.py --config "$config" --action plan-archive \
         --operator "job2-config/operator/$model.yaml"; } || printf 'WARNING: Step 6 inputs failed. Step 6 stays blocked.\n' >&2
   fi
-  [ -f "$out/step04.json" ] || step 4 step04_localize
-  [ -f "$out/exploratory-sites.json" ] || step 5 step05_route
+  if [ -f decisions/USER-2026-12-29-job2-continuation-and-job3-build.yaml ]; then
+    step 4 step04_localize
+    step 5 step05_route
+  else
+    [ -f "$out/step04.json" ] || step 4 step04_localize
+    [ -f "$out/exploratory-sites.json" ] || step 5 step05_route
+  fi
   printf '== %s Steps 4 and 5 finished\n' "$(date -u +%FT%TZ)"
 }
 
@@ -89,7 +94,9 @@ case "${1:-}" in
     ;;
   worker)
     [ "$#" = 3 ] || die 'Internal use only.'
-    trap 'printf "%s\n" "$?" >"$logs/$3.$2.exit"' EXIT
+    # errexit can fire while a nested function's positional arguments are active.
+    receipt="$logs/$3.$2.exit"
+    trap 'rc=$?; printf "%s\n" "$rc" >"$receipt.partial" && mv "$receipt.partial" "$receipt"' EXIT
     worker "$2" "$3"
     ;;
   *) die 'Usage: bash scripts/launch_job2_pre_freeze.sh {run|archive} MODEL GPU | status' ;;

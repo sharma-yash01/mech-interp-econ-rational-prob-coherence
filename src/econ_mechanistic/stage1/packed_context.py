@@ -19,7 +19,7 @@ DECISIONS = (
 JOB1_GATES = ('C2.valid_mass', 'C2.family', 'C2.coherence', 'C2.certainty', 'C2.utility_gate',
               'C2.mixture', 'C3', 'C3.confounds', 'C7')
 STEP45_FILES = ('step04.json', 'step05.json', 'exploratory-sites.json',
-                'step04-exploratory-sites.json', 'step04-exploratory-fixed-chance.json')
+                'step04-exploratory-sites.json', 'step04-exploratory-fixed-chance.json', 'exploratory-continuation.json')
 HEX_SHA = re.compile(r'[0-9a-f]{64}')
 
 
@@ -82,6 +82,9 @@ def context_pack(path, root, *, model, identity, rows, positions, design, receip
     for name in decisions:
         repo = code_root if name == 'USER-2026-12-29-packed-step6.yaml' else root
         entries[f'decisions/{name}'] = safe_path(repo, f'decisions/{name}')
+    if identity.get('steps45_binding'):
+        from econ_mechanistic.shared.pre_freeze import CONTINUATION_AUTHORITY
+        entries[f'decisions/{CONTINUATION_AUTHORITY.split("/")[-1]}'] = safe_path(root, CONTINUATION_AUTHORITY)
     for gate in gates:
         from econ_interp.stage0.gate_scope import resolve_report
         name, _ = resolve_report(root, f'reports/gates/{model}.{gate}.json')

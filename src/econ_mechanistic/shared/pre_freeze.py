@@ -17,6 +17,8 @@ from econ_mechanistic.shared.policy import REQUIRED
 
 AUTHORITY = 'decisions/USER-2026-12-29-job2-before-freeze.yaml'
 NAME = 'exploratory-pre-freeze'
+CONTINUATION_AUTHORITY = 'decisions/USER-2026-12-29-job2-continuation-and-job3-build.yaml'
+CONTINUATION = 'exploratory-continuation.json'
 GATES = sorted(REQUIRED['HUMAN-2'] | {'C3.confounds'})
 
 
@@ -27,6 +29,62 @@ def authorize(root, model):
         raise Blocked('Invalid pre-freeze Job 2 authority')
     if model not in rule.get('models', []):
         raise Blocked(f'Pre-freeze Job 2 is not authorized for {model}')
+
+
+def continuation_authority(root):
+    path = safe_path(root, CONTINUATION_AUTHORITY)
+    record = parse_data(path.read_bytes())
+    rules = record.get('instructions', {})
+    continuation = rules.get('O29_exploratory_continuation', {})
+    band = rules.get('O28_handoff_bands', {})
+    if (record.get('checkpoint_approval') is not False or continuation.get('decision') != 'approved'
+            or band.get('analysis') != 'exploratory' or band.get('splits') != ['train', 'validation']
+            or band.get('thresholds') != [0.50, 0.70]):
+        raise Blocked('Invalid O28/O29 exploratory authority')
+    return {'authority_sha256': file_hash(path), 'thresholds': band['thresholds']}
+
+
+def continuation_record(root, output, model, steps, reports):
+    authority = continuation_authority(root)
+    scope = steps[0].get('continuation_authority')
+    if authority != scope or steps[1].get('continuation_authority') != scope:
+        raise Blocked('Steps 4 and 5 require the same O29 authority')
+    files = {'step04.json': file_hash(output/'step04.json'), 'step05.json': file_hash(output/'step05.json')}
+    for name in ('step04-exploratory-sites.json', 'step04-exploratory-fixed-chance.json'):
+        expected = steps[0]['result'].get({'step04-exploratory-sites.json': 'exploratory_sites_sha256',
+                                          'step04-exploratory-fixed-chance.json': 'fixed_chance_sha256'}[name])
+        if expected:
+            if file_hash(safe_path(output, name)) != expected:
+                raise Blocked(f'Changed localization evidence: {name}')
+            files[name] = expected
+    sites = steps[1]['result']['exploratory_routing']['sites']
+    return {'analysis': 'exploratory', 'model': model, **authority, 'files': files,
+            'verdicts': {r['gate_id']: {key: r[key] for key in ('decision', 'branch_taken', 'inputs_sha256')}
+                         for r in reports},
+            'probe': 'eligible' if sites else 'blocked_missing_site', 'sites': sites,
+            'limitations': steps[0]['result']['scientific_checks'],
+            'fit_recovery': steps[0].get('fit_recovery'), 'causal_headline': steps[0].get('causal_headline')}
+
+
+def verify_continuation(root, output, model):
+    steps = [read_json(safe_path(output, f'step{n:02}.json')) for n in (4, 5)]
+    reports = [read_json(safe_path(root, f'reports/{NAME}/gates/{model}.{gate}.json'))
+               for gate in ('C2.localization', 'C2.routing')]
+    for number, (step, report) in enumerate(zip(steps, reports), 4):
+        if ((step.get('model'), step.get('step'), step.get('analysis'), step.get('before_freeze'))
+                != (model, number, 'exploratory', True)
+                or (report['model'], report['analysis'], report['inputs_sha256'], report['decision'], report['branch_taken'])
+                != (model, 'exploratory', digest(step), step['result']['decision'],
+                    step['result'].get('branch_taken', 'routing'))):
+            raise Blocked(f'Unbound exploratory Step {number} verdict')
+    if (steps[1]['localization_sha256'] != file_hash(output/'step04.json')
+            or steps[1]['identity_sha256'] != steps[0]['identity_sha256']):
+        raise Blocked('Exploratory routing does not bind localization')
+    path = safe_path(output, CONTINUATION)
+    value = read_json(path)
+    if value != continuation_record(root, output, model, steps, reports):
+        raise Blocked('Exploratory continuation differs from the bound reports')
+    return path, value
 
 
 def snapshot_path(model):
@@ -88,7 +146,10 @@ def handoff(root, config, *, create):
         raise Blocked('Pre-freeze Job 2 covers the cohort models only')
     target = snapshot_path(model)
     if (root/target).is_file():
-        return _verified(root, target, model)
+        snapshot = _verified(root, target, model)
+        if (root/CONTINUATION_AUTHORITY).is_file() and snapshot.get('continuation') != continuation_authority(root):
+            raise Blocked('Start O29 in a fresh checkout with a rebuilt D40 inventory')
+        return snapshot
     if not create:
         raise Blocked('Run the pre-freeze Step 4 first')
     if (root/'prereg/frozen.json').exists():
@@ -106,10 +167,38 @@ def handoff(root, config, *, create):
     names += repaired_stimulus_bindings(root, model, {'close_call_repair': f'{job}/close-call-repair/repair.json',
                                                       'pair_input_manifest': inputs})
     settings = policy['analysis']['job2'].get('exploratory_fixed_chance')
+    continuation = None
+    fixed_chance = None
+    if (root/CONTINUATION_AUTHORITY).is_file():
+        from econ_interp.stage0.stimuli.pair_inputs import exact_span_rule
+
+        continuation = continuation_authority(root)
+        rebuild = exact_span_rule(policy['pairs'], model)
+        binding = read_json(safe_path(root, inputs)).get('exact_option_a_span_rebuild')
+        if not rebuild or binding != {'policy': rebuild, 'authority_sha256': file_hash(safe_path(root, rebuild['authority']))}:
+            raise Blocked('D40 requires rebuilt equal-length pair inputs for O29')
+        pairs_manifest = safe_path(root, str(Path(config['pairs']).with_name('manifest.json')))
+        built = read_json(pairs_manifest)
+        if (built.get('model') != model or built.get('exact_option_a_span_rebuild') != binding
+                or built.get('pair_input_manifest_sha256') != file_hash(root/inputs)
+                or set(built.get('files', {})) != {'pairs.parquet', 'clusters.json', 'supply.json'}
+                or any(file_hash(safe_path(pairs_manifest.parent, name)) != checksum
+                       for name, checksum in built['files'].items())):
+            raise Blocked('O29 requires pairs built from the D40 equal-length inventory')
+        names += [CONTINUATION_AUTHORITY, rebuild['authority'], pairs_manifest.relative_to(root).as_posix(),
+                  inputs, (pairs_manifest.parent/'supply.json').relative_to(root).as_posix()]
     if settings:
-        names += freeze_bindings(root, manifest_path(inputs), model, settings)
+        inventory = manifest_path(inputs)
+        if continuation:
+            names += freeze_bindings(root, inventory, model, settings, splits=('train', 'validation'),
+                                     require_complete=False)
+            counts = read_json(safe_path(root, str(inventory)))['splits']
+            fixed_chance = {split: {'count': counts[split]['count'], 'required': settings['counts'][split]}
+                            for split in ('train', 'validation')}
+        else:
+            names += freeze_bindings(root, inventory, model, settings)
     write_json(root/target, {'schema_version': 1, 'status': 'PRE_FREEZE', 'analysis': 'exploratory', 'model': model,
-                             'eligibility': entry, 'fit_recovery': fit_recovery(root, model), 'files': _hashes(root, names)})
+                             'eligibility': entry, 'continuation': continuation, 'fixed_chance': fixed_chance, 'fit_recovery': fit_recovery(root, model), 'files': _hashes(root, names)})
     return _verified(root, target, model)
 
 
@@ -129,6 +218,11 @@ def seal_probe(root, model, *, step):
 
 def sites(root, output, model):
     """Step 5's site list, only while it still matches the Step 4 and Step 5 results."""
+    if (root/CONTINUATION_AUTHORITY).is_file():
+        path, value = verify_continuation(root, output, model)
+        if not value['sites']:
+            raise Blocked('Step 6 probe needs at least one routed site')
+        return path, value['sites']
     path = safe_path(root, (output/'exploratory-sites.json').relative_to(root).as_posix())
     value = read_json(path)
     if (value.get('model') != model or value.get('localization_sha256') != file_hash(output/'step04.json')

@@ -77,7 +77,7 @@ class FixedChance(TestCase):
         for i, pair in enumerate(pairs):
             option = pair["recipient"]["a"]
             row = {"split": "fixture", "answer_position": 2, "sites": {"a": {"final": 1, "span": [0, 1]}}}
-            pair.update(cluster_id=str(i), b_type="risky", recipient={**row, "gap": value(option, "ev", {})},
+            pair.update(cluster_id=str(i), b_type="risky", a_first_sign=1, recipient={**row, "gap": value(option, "ev", {})},
                         donor={**row, "gap": value(pair["donor_a"], "ev", {})})
         kernel = SimpleNamespace(fixture=True, check=lambda _: None, baseline=lambda row: row,
                                  capture_sites=lambda row, sites: {site: row["gap"] for site in sites},
@@ -85,6 +85,9 @@ class FixedChance(TestCase):
         reference = {"supplementary_cells": [], "measurements": [], "order": 1}
         result = fixed_chance_effects(kernel, pairs, reference, layers=["layer.0", "layer.1"], repetitions=20, seed=2)
         self.assertEqual(len(result["sites"]), 12)
+        self.assertEqual(len(result["measurements"]), 24)
+        self.assertTrue(all(row["signed_patch_effect"] == row["signed_input_swap_effect"]
+                            for row in result["measurements"]))
         for site in result["sites"]:
             self.assertEqual(site["analysis"], "exploratory")
             self.assertEqual(site["fixed_chance"]["patch_minus_input_swap"]["mean"], 0.)

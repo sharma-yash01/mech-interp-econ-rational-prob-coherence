@@ -1,6 +1,7 @@
 """Build fit-dependent inputs from formal designs and explicitly eligible observations."""
 from collections import defaultdict
 from fractions import Fraction
+from itertools import islice
 import math
 from pathlib import Path
 
@@ -98,7 +99,7 @@ def dissociation(rows, fitted, cluster_map, gates, *, minimum_probability_family
     return result, [f"template_{template}" for template in templates]
 
 
-def cell_supply(rows, fitted, gates):
+def cell_supply(rows, fitted, gates, *, exact_splits=()):
     """Construction-only count of what each cell can draw on in the primary condition."""
     from econ_interp.stage0.stimuli.pairs import cell_relation
 
@@ -114,7 +115,7 @@ def cell_supply(rows, fitted, gates):
             matches = [(r["problem_id"], r["a_label_sign"]) for r in rows if r["split"] == split and
                        abs(recipient_gap(r, fitted, gates)) <= gates["behavior"]["near_indifference_abs_gap_max"]
                        for d in rows if d["split"] == split and d["a_label_sign"] == r["a_label_sign"] and
-                       abs(d["option_a_token_length"]-r["option_a_token_length"]) <= limit and
+                       abs(d["option_a_token_length"]-r["option_a_token_length"]) <= (0 if split in exact_splits else limit) and
                        cell_relation(r["a"], d["a"], cell, fitted["spec"]["family"], fitted["params"],
                                      iso_tolerance=gates["cell2_filter"]["iso_utility_range_tolerance"],
                                      iso_metric="union_outcome_utility_range")]
@@ -127,6 +128,15 @@ def pair_policy(root):
     from econ_interp.shared.config_data import parse_data
 
     return parse_data((root/"config/scientific-spec.yaml").read_bytes())["pairs"]
+
+
+def exact_span_rule(policy, model):
+    rule = policy.get("exact_option_a_span_rebuild")
+    if rule is None or model not in rule["models"]:
+        return None
+    if rule["splits"] != ["train", "validation"]:
+        raise Blocked("The D40 rebuild is limited to train and validation")
+    return rule
 
 
 def probability_levels(rows):
@@ -148,7 +158,7 @@ def shift_tails(pairs, fitted, draws, gates, *, block=2000):
     return np.concatenate(tails) if tails else np.empty(0)
 
 
-def donor_options(groups, cell, fitted, draws, gates, *, policy, levels, seed):
+def donor_options(groups, cell, fitted, draws, gates, *, policy, levels, seed, exact_match=None):
     """Seeded option A replacements for each problem, by direction.
 
     Cell 2 also has to stay iso-utility across the pilot's joint bootstrap draws
@@ -168,9 +178,15 @@ def donor_options(groups, cell, fitted, draws, gates, *, policy, levels, seed):
     screen, limit = policy["uncertainty_screen"], gates["cell2_filter"]["pair_tail_limit"]
     step = max(1, len(draws)//screen["preview_draws"])
     # Cheap preview on evenly spaced draws, then every draw for the options that could be chosen.
-    for stage, used, keep in (("preview", draws[::step], None), ("all_draws", draws, screen["shortlist_per_direction"])):
-        listed = [(problem, sign, option) for problem, signs in options.items() for sign, values in signs.items()
-                  for option in values[:keep]]
+    for stage, used in (("preview", draws[::step]), ("all_draws", draws)):
+        listed = []
+        for problem, signs in options.items():
+            for sign, candidates in signs.items():
+                if stage == "all_draws":
+                    if exact_match is not None:
+                        candidates = (option for option in candidates if exact_match(groups[problem][0], option))
+                    candidates = islice(candidates, screen["shortlist_per_direction"])
+                listed.extend((problem, sign, option) for option in candidates)
         menus = [((row, {**row, "a": option}), i) for i, (problem, _, option) in enumerate(listed) for row in groups[problem]]
         worst = np.zeros(len(listed))
         np.maximum.at(worst, [i for _, i in menus], shift_tails([pair for pair, _ in menus], fitted, used, gates))
@@ -186,7 +202,8 @@ def donor_options(groups, cell, fitted, draws, gates, *, policy, levels, seed):
     return options, counts
 
 
-def constructed_donors(recipients, formal, fitted, draws, gates, *, policy, levels, seed, templates, token_length):
+def constructed_donors(recipients, formal, fitted, draws, gates, *, policy, levels, seed, templates, token_length,
+                       exact_splits=(), exact_match=None):
     """Give every near-indifferent recipient its own option A for each cell, keeping problems independent."""
     from econ_interp.stage0.stimuli.pairs import alternate
 
@@ -199,11 +216,18 @@ def constructed_donors(recipients, formal, fitted, draws, gates, *, policy, leve
             groups[row["problem_id"]].append(row)
     result, screened = [], {}
     for cell in policy["cells"]:
-        options, counts = donor_options(groups, cell, fitted, draws, gates, policy=policy, levels=levels, seed=seed)
+        options, counts = donor_options(groups, cell, fitted, draws, gates, policy=policy, levels=levels, seed=seed,
+                                        exact_match=exact_match)
         if counts:
             screened[f"cell{cell}"] = counts
         for problem, rows in sorted(groups.items()):
             row, lengths = rows[0], {}
+            if row["split"] in exact_splits:
+                accept = (lambda option: exact_match(row, option)) if cell != 2 else (lambda option: True)
+                for rank, option in enumerate(alternate(options[problem], policy["per_recipient"], accept)):
+                    result.append({"problem_id": problem, "split": row["split"], "cell": cell, "a": option, "rank": rank,
+                                   "option_a_token_length": row["option_a_token_length"], "all_presentations_equal": True})
+                continue
             source = formal[row["problem_id"], row["item_index"], row["template"], row["frame"], row["a_first_sign"]]
             def accept(option):
                 altered = substitute(source, "a", option, templates[row["template"]], {})
@@ -344,31 +368,32 @@ def build(root, config, gates):
     risky = {digest(r["b"]): r["b"] for r in rows if r["split"] != "test"
              and len(r["b"]["outcomes"]) == 2 and Fraction(r["b"]["outcomes"][0][0]) == required_p}
     templates_by_id = {t.id: t for t in load(root/config["stimuli_config"], StimuliConfig).templates}
+    rebuild = exact_span_rule(spec, config["model"])
+    exact_splits = rebuild["splits"] if rebuild else ()
+    prompts = {row["id"]: row for row in formal_rows}
+
+    def donor_length(recipient, option):
+        prompt = prompts[recipient["formal_prompt_id"]]
+        original, swapped = option_a_replacements(prompt, option, prompts, templates_by_id)
+        return token_length(swapped if prompt.get("label_assignment") == "swapped" else original)
+
+    exact_match = presentation_span_match(pair_rows, fitted, gates, exact_splits, donor_length) if rebuild else None
     # Both label assignments share one option A, so rendering reads the original half only.
     formal = {(r["problem_id"], r["item_index"], r["template"], r["frame"], 1 if r["listing_order"][0] == "a" else -1): r
               for r in originals}
     constructed, screened = constructed_donors(primary_recipients, formal, fitted, pilot_draws(root, config["pilot_output"], gates), gates,
                                                policy=spec["donor_construction"], levels=probability_levels(rows),
-                                               seed=config["seed"], templates=templates_by_id, token_length=token_length)
+                                               seed=config["seed"], templates=templates_by_id, token_length=token_length,
+                                               exact_splits=exact_splits, exact_match=exact_match)
     output = root/config["output"]
     fixed_chance_manifest = None
     if repair:
         from econ_interp.shared.config_data import parse_data
         from econ_interp.stage0.stimuli import fixed_chance
-        from econ_interp.stage0.stimuli.label_swap import swap_labels
-
         method = parse_data((root/"config/scientific-spec.yaml").read_bytes())["analysis"]["job2"][fixed_chance.NAME]
-        prompts = {row["id"]: row for row in formal_rows}
-
-        def donor_length(recipient, option):
-            prompt = prompts[recipient["formal_prompt_id"]]
-            swapped = prompt.get("label_assignment") == "swapped"
-            original = prompts[prompt["unswapped_prompt_id"]] if swapped else prompt
-            donor = substitute(original, "a", option, templates_by_id[original["template"]], {})
-            return token_length(swap_labels(donor) if swapped else donor)
-
         inventories = fixed_chance.construct(primary_recipients, fitted, gates, method,
-                                             length_for=donor_length, risky_only=risky_only)
+                                             length_for=donor_length, risky_only=risky_only, exact_splits=exact_splits,
+                                             exact_match=exact_match)
         fixed_chance.write_inventories(output, model.name, inventories, method)
         fixed_chance_manifest = fixed_chance.manifest_path(output/"inputs.json")
     artifacts = {"recipients": recipients, "donors": pair_rows, "risky-b-pool": list(risky.values()),
@@ -385,12 +410,15 @@ def build(root, config, gates):
         "files": {name+".json": file_hash(output/(name+".json")) for name in artifacts},
         "counts": {name: len(value) for name, value in artifacts.items()},
         "uncertainty_screen": screened, "dissociation": regenerated, "dissociation_ev": ev_regenerated,
-        "template_features": templates, "primary_condition_supply": cell_supply(primary_rows, fitted, gates),
+        "template_features": templates, "primary_condition_supply": cell_supply(primary_rows, fitted, gates,
+                                                                                  exact_splits=exact_splits),
         "close_call_repair": {"path": config["close_call_repair"], "sha256": file_hash(root/config["close_call_repair"]),
                               "risky_only": risky_only, "test_cluster_edges": repair["test_cluster_edges"],
                               "validation_cluster_edges": repair["validation_cluster_edges"]} if repair else None,
         "certainty_state": "POOL_AVAILABLE" if risky else "NEEDS_DECLARED_95_PERCENT_RISKY_B_POOL",
     }
+    if rebuild:
+        manifest["exact_option_a_span_rebuild"] = {"policy": rebuild, "authority_sha256": file_hash(root/rebuild["authority"])}
     if fixed_chance_manifest:
         manifest["files"][str(fixed_chance_manifest.relative_to(output))] = file_hash(fixed_chance_manifest)
     if repair:
@@ -452,6 +480,50 @@ def substitute(row, role, lottery, template, binding):
                **binding, "ledger_id": digest([row["ledger_id"], binding, lottery])}
     derived.pop("id")
     return {"id": digest(derived), **derived}
+
+
+def option_a_replacements(prompt, option, prompts, templates, binding=None):
+    from econ_interp.stage0.stimuli.label_swap import swap_labels
+
+    original = prompts[prompt["unswapped_prompt_id"]] if prompt.get("label_assignment") == "swapped" else prompt
+    donor = substitute(original, "a", option, templates[original["template"]], binding or {})
+    return donor, swap_labels(donor)
+
+
+def presentation_span_match(rows, fitted, gates, exact_splits, donor_length):
+    """Check both primary label assignments and every presentation eligible for repetition."""
+    variants = defaultdict(list)
+    primary = gates["primary_analysis"]
+    order = 1 if primary["position"] == "first_listed" else -1
+    for row in rows:
+        if row["split"] in exact_splits and row["frame"] == primary["frame"]:
+            variants[row["split"], row["problem_id"]].append(row)
+    checks = defaultdict(list)
+    for key, group in variants.items():
+        presentations = defaultdict(list)
+        for row in group:
+            presentations[row["item_index"], row["template"], row["a_first_sign"]].append(row)
+        for (_, template, listing), assignment in presentations.items():
+            if ((template, listing) == (primary["template"], order)
+                    or any(abs(predicted_gap(row, fitted, gates)) <= gates["behavior"]["near_indifference_abs_gap_max"]
+                           for row in assignment)):
+                checks[key].append(assignment)
+
+    def matches(row, option):
+        if row["split"] not in exact_splits:
+            return True
+        groups = checks[row["split"], row["problem_id"]]
+        if not groups:
+            return False
+        for group in groups:
+            if {r["a_label_sign"] for r in group} != {-1, 1}:
+                raise Blocked("D40 needs both formal label assignments")
+            lengths = {r["option_a_token_length"] for r in group}
+            if len(lengths) != 1 or any(donor_length(r, option) not in lengths for r in group):
+                return False
+        return True
+
+    return matches
 
 
 def publish_supplement(output, source, config, kind, fitted, prompts, pairs, **evidence):

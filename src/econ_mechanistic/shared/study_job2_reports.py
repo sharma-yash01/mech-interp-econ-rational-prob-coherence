@@ -6,7 +6,7 @@ from econ_interp.shared.io import atomic_bytes, digest, file_hash, git_revision,
 from econ_interp.shared.reports.gate_report import GateReport
 from econ_mechanistic.shared.branches import stage
 from econ_mechanistic.shared.policy import produce_transition
-from econ_mechanistic.shared.pre_freeze import NAME as PRE_FREEZE
+from econ_mechanistic.shared.pre_freeze import CONTINUATION, NAME as PRE_FREEZE, continuation_record
 
 
 def publish(root, output, config, value, gates, *, pre_freeze=False):
@@ -47,6 +47,18 @@ def publish(root, output, config, value, gates, *, pre_freeze=False):
         if (local_report['model'] != model or local_report['analysis'] != analysis
                 or local_report['inputs_sha256'] != digest(read_json(output/'step04.json'))):
             raise Blocked('Step 5 requires the bound Step 4 report')
+        if pre_freeze and value.get('continuation_authority'):
+            handoff = continuation_record(root, output, model, [read_json(output/'step04.json'), value],
+                                          [local_report, report])
+            binding = output/CONTINUATION
+            if binding.exists() and read_json(binding) != handoff:
+                raise Blocked('Exploratory continuation changed')
+            if not binding.exists():
+                write_json(binding, handoff)
+            if result['decision'] != 'PASS':
+                record_stop(reports_root, root, model, name, path, pre_freeze)
+            return {'decision': result['decision'], 'completed': True, 'probe': handoff['probe'],
+                    'report': path.relative_to(root).as_posix(), 'continuation': binding.relative_to(root).as_posix()}
         reports = [{**item, 'analysis': 'primary'} for item in (local_report, report)]
         try:
             branch = stage('HUMAN-3', model, reports)
@@ -77,9 +89,14 @@ def publish(root, output, config, value, gates, *, pre_freeze=False):
                                       outputs=[rel(site_path)], gate_reports=[rel(local_path), rel(path)],
                                       evaluation=branch, run_directory=output, run_id=value['identity_sha256'],
                                       predecessor='decisions/HUMAN-2.json', expansion_freeze=expansion)
+    record_stop(reports_root, root, model, name, path, pre_freeze)
+    return {'decision': 'UNRESOLVED', 'report': path.relative_to(root).as_posix(),
+            'completed': bool(pre_freeze and step == 4 and value.get('continuation_authority'))}
+
+
+def record_stop(reports_root, root, model, name, path, pre_freeze):
     stop = (reports_root/'stops' if pre_freeze else root/'decisions')/f'NOGO-{name}.{model}.yaml'
     if not stop.exists():
         import yaml
         atomic_bytes(stop, yaml.safe_dump({'gate_id': name, 'model': model, 'decision': 'STOP',
                                           'reason': 'Unresolved Job 2 evidence', 'report': path.relative_to(root).as_posix()}).encode())
-    return {'decision': 'UNRESOLVED', 'report': path.relative_to(root).as_posix()}

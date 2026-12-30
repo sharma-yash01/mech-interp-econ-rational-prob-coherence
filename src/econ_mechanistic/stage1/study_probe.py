@@ -72,7 +72,11 @@ def run(root, output, config, spec, methods, gates, settings, *, pre_freeze=Fals
         raise Blocked('Step 6 requires the resolved frozen probe design and archive settings')
     if pre_freeze:
         from econ_mechanistic.shared import pre_freeze as early
-        bound_path, sites = early.sites(root, output, spec.name)
+        if (root/early.CONTINUATION_AUTHORITY).is_file():
+            bound_path, record = early.verify_continuation(root, output, spec.name)
+            sites = record['sites']
+        else:
+            bound_path, sites = early.sites(root, output, spec.name)
         bundle = load_design(root, config, spec, gates, freeze=early.seal_probe(root, spec.name, step=6)['files'])
     else:
         transition = decision(root, 'HUMAN-3', spec.name)
@@ -165,7 +169,7 @@ def run(root, output, config, spec, methods, gates, settings, *, pre_freeze=Fals
                         'target_aliases': {'chance_of_winning': {'target': 'probability_of_minimum',
                                                                'offset_from_signed_target': 1}},
                         'span_archive': span_archive})
-    return {'decision': 'WRITTEN', 'analysis': 'exploratory' if config['expansion_freeze'] else 'primary',
+    return {'decision': 'WRITTEN', 'analysis': 'exploratory' if pre_freeze or config['expansion_freeze'] else 'primary',
             'interpretation': 'correlational', 'frozen_sites_sha256': file_hash(bound_path),
             'archive_index': str(index_file.relative_to(root)), 'archive_index_sha256': file_hash(index_file),
             'archive_index_object': index_ref, 'probe_downloads': downloads, 'records': len(records),

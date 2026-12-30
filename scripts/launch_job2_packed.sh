@@ -32,8 +32,12 @@ check_workflow_deployment() {
     die 'Deploy the Steps 4–5 checkout before launching Job 2.'
   [ -z "$(git -C "$Y1_STEPS45_ROOT" status --porcelain --untracked-files=no)" ] ||
     die 'Steps 4–5 needs a clean pinned checkout.'
-  [ "$(cat "$Y1_LOG_DIR/job2-prep-$upstream_commit/parity.exit" 2>/dev/null)" = 0 ] ||
-    die 'Complete Steps 4–5 parity before launching Job 2.'
+  if [ -f decisions/USER-2026-12-29-job2-continuation-and-job3-build.yaml ]; then
+    [ "$upstream_commit" = "$(git rev-parse HEAD)" ] || die 'O29 requires the same deployed commit in both checkouts.'
+  else
+    [ "$(cat "$Y1_LOG_DIR/job2-prep-$upstream_commit/parity.exit" 2>/dev/null)" = 0 ] ||
+      die 'Complete Steps 4–5 parity before launching Job 2.'
+  fi
   PYTHONPATH="$Y1_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$Y1_PYTHON" - "$model" <<'PY_PARITY'
 from pathlib import Path
 import sys
@@ -102,7 +106,6 @@ job2_lane() (
   smoke="artifacts/job2/$model/exploratory-packed-smoke"
   full="artifacts/job2/$model/exploratory-packed"
 
-  test "$(cat "$Y1_LOG_DIR/job2-prep-$steps45_commit/parity.exit")" = 0
   cd -P "$Y1_STEPS45_ROOT"
   [ "$PWD" != "$Y1_ROOT" ] || die 'Packed Step 6 needs its own checkout.'
   test "$(git rev-parse HEAD)" = "$steps45_commit"
@@ -131,14 +134,29 @@ for gate, directory in (('C7', 'reports/gates'), ('C2.localization', 'reports/ex
     fields = {key: record.get(key) for key in ('decision', 'branch_taken', 'statistic', 'ci95', 'threshold')}
     print(f'{gate}: {json.dumps(fields, sort_keys=True)} | {report}', flush=True)
 PY_GATE_SUMMARY
-  [ "$steps45_rc" = 0 ] || return "$steps45_rc"
+  if [ "$steps45_rc" != 0 ]; then
+    if [ -f decisions/USER-2026-12-29-job2-continuation-and-job3-build.yaml ] &&
+       [ -s "$earlier/step04.json" ] && [ ! -e "$earlier/step05.json" ]; then
+      route=blocked_missing_routing
+    else
+      return "$steps45_rc"
+    fi
+  elif [ -f decisions/USER-2026-12-29-job2-continuation-and-job3-build.yaml ]; then
+    route=$(PYTHONPATH=src "$Y1_PYTHON" - "$earlier" "$model" <<'PY_CONTINUATION'
+from pathlib import Path
+import sys
+from econ_mechanistic.shared.pre_freeze import verify_continuation
 
-  [ -s "$earlier/exploratory-sites.json" ] ||
-    die "Unresolved Step 5 routing for $model. Review the saved gate reports and worker log."
-  route=$("$Y1_PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["evaluation"]["branch"])' "$earlier/exploratory-sites.json")
+_, record = verify_continuation(Path.cwd(), Path(sys.argv[1]), sys.argv[2])
+print(record['probe'])
+PY_CONTINUATION
+)
+  else
+    route=$("$Y1_PYTHON" -c 'import json, sys; print(json.load(open(sys.argv[1]))["evaluation"]["branch"])' "$earlier/exploratory-sites.json")
+  fi
   case "$route" in
-    sites_frozen|behavioral_only) ;;
-    *) printf 'Unresolved Step 5 outcome for %s\n' "$model" >&2; exit 2 ;;
+    eligible|blocked_missing_site|blocked_missing_routing|sites_frozen|behavioral_only) ;;
+    *) die "Invalid exploratory handoff for $model" ;;
   esac
 
   printf '[%s] Step 5 branch: %s. Starting packed Step 6.\n' "$model" "$route"
@@ -162,15 +180,16 @@ PY_GATE_SUMMARY
   wait_job2_exit "$full/exploratory-capture.exit"
 
   printf '[%s] Capture verified.\n' "$model"
-  if [ "$route" = sites_frozen ]; then
+  if [[ "$route" = eligible || "$route" = sites_frozen ]]; then
     bash "$launcher" probe "$model"
     wait_job2_exit "$full/exploratory-probe.exit"
   else
-    printf '[%s] Behavioral-only route. Closing the archive without a probe.\n' "$model"
+    printf '[%s] No routed probe site. Closing the verified capture.\n' "$model"
   fi
   bash "$launcher" close "$model"
   wait_job2_exit "$full/exploratory-close.exit"
   cat "$full/exploratory-upload-complete.json"
+  [ "$steps45_rc" = 0 ] || return "$steps45_rc"
   return "$backup_rc"
 )
 
@@ -298,11 +317,12 @@ case "$action" in
   parity)
     [ "$#" = 2 ] || die 'Specify an idle B300 GPU index.'
     device=$(idle_gpu "$2")
+    rc=0
     for arch in qwen2 qwen3 gemma2; do
       CUDA_VISIBLE_DEVICES="$device" "$Y1_PYTHON" scripts/accept_job2_target.py \
-        --config "job2-config/target-acceptance/$arch.yaml"
+        --config "job2-config/target-acceptance/$arch.yaml" || rc=$?
     done
-    exit
+    exit "$rc"
     ;;
 esac
 

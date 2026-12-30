@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 from tempfile import TemporaryDirectory
 import unittest
 
@@ -10,6 +11,7 @@ from econ_mechanistic.shared.packed_handoff import bind_steps
 
 MODEL = 'fixture'
 EARLIER, CURRENT = 'a'*40, 'b'*40
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def upstream_fixture(root):
@@ -36,6 +38,36 @@ def upstream_fixture(root):
     return out
 
 
+def o29_fixture(root, *, sites=None):
+    out = upstream_fixture(root)
+    if sites is None:
+        sites = [{'layer': 0, 'role': 'a_span'}, {'layer': 1, 'role': 'answer_position'}]
+    authority = root/pre_freeze.CONTINUATION_AUTHORITY
+    authority.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT/pre_freeze.CONTINUATION_AUTHORITY, authority)
+    steps, reports = [], []
+    for number, gate in ((4, 'C2.localization'), (5, 'C2.routing')):
+        step = out/f'step{number:02d}.json'
+        path = root/f'reports/{pre_freeze.NAME}/gates/{MODEL}.{gate}.json'
+        value = read_json(step)
+        value['continuation_authority'] = pre_freeze.continuation_authority(root)
+        value['result'] = {'decision': 'UNRESOLVED', 'branch_taken': 'registered_prerequisite_unresolved', 'sites': []}
+        if number == 4:
+            value['result']['scientific_checks'] = {'D40': {}, 'pre_option_zero_control': {'decision': 'UNRESOLVED'}}
+        else:
+            value['localization_sha256'] = file_hash(out/'step04.json')
+            value['result']['exploratory_routing'] = {'sites': sites}
+        write_json(step, value)
+        steps.append(value)
+        report = {**read_json(path), 'inputs_sha256': digest(value), 'decision': value['result']['decision'],
+                  'branch_taken': value['result']['branch_taken']}
+        write_json(path, report)
+        reports.append(report)
+    (out/'exploratory-sites.json').unlink()
+    write_json(out/pre_freeze.CONTINUATION, pre_freeze.continuation_record(root, out, MODEL, steps, reports))
+    return out
+
+
 class PackedHandoffTests(unittest.TestCase):
     def test_accepts_earlier_commit_and_binds_both_outputs(self):
         with TemporaryDirectory() as tmp:
@@ -53,6 +85,20 @@ class PackedHandoffTests(unittest.TestCase):
             write_json(upstream/'step05.json', changed)
             with self.assertRaises(Blocked):
                 bind_steps(root, MODEL, producer_commit=EARLIER, step6_commit=CURRENT, output=output)
+
+    def test_o29_can_bind_capture_with_localization_only_after_a_routing_stop(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            upstream = o29_fixture(root)
+            (upstream/'step05.json').unlink()
+            binding, sites = bind_steps(root, MODEL, producer_commit=EARLIER, step6_commit=EARLIER,
+                                        output=root/'step6', localization_only=True)
+            self.assertEqual(sites, [])
+            self.assertEqual(binding['probe'], 'blocked_missing_routing')
+            self.assertEqual(binding['verdicts']['C2.localization']['decision'], 'UNRESOLVED')
+            self.assertNotIn('C2.routing', binding['verdicts'])
+            with self.assertRaises(Blocked):
+                bind_steps(root, MODEL, producer_commit=EARLIER, step6_commit=EARLIER, output=root/'step6')
 
     def test_missing_step5_refuses_binding(self):
         with TemporaryDirectory() as tmp:

@@ -42,7 +42,7 @@ def checked_bundle(root, upstream, config):
         raise Blocked('Packed capture needs a Job 1 model eligible under D75')
     snapshot_hash = file_hash(safe_path(upstream, pre_freeze.snapshot_path(model)))
     design_name = pre_freeze.probe_path(model)
-    design_seal = pre_freeze._verified(upstream, design_name, model)
+    design_seal = pre_freeze.seal_probe(upstream, model, step=6)
     for name in ('config/gates.yaml', 'config/scientific-spec.yaml', config['model_config']):
         if file_hash(safe_path(root, name)) != snapshot['files'].get(name):
             raise Blocked('Step 6 and Steps 4–5 use different scientific inputs')
@@ -83,6 +83,17 @@ def checked_gpu(root, config, spec):
 
 def capture(root, upstream, output, config, storage, settings, ledger, *, smoke):
     spec, bundle, identity, _, _ = checked_bundle(root, upstream, config)
+    if (upstream/pre_freeze.CONTINUATION_AUTHORITY).is_file():
+        if file_hash(safe_path(root, pre_freeze.CONTINUATION_AUTHORITY)) != file_hash(safe_path(upstream, pre_freeze.CONTINUATION_AUTHORITY)):
+            raise Blocked('Step 6 requires matching O29 authority')
+        source = upstream/f'artifacts/job2/{config["model"]}/{pre_freeze.NAME}'
+        smoke_binding = output.parent/'exploratory-packed-smoke/exploratory-step06-binding.json'
+        localization_only = (not (source/'step05.json').is_file() if smoke or not smoke_binding.is_file()
+                             else read_json(smoke_binding)['probe'] == 'blocked_missing_routing')
+        binding, _ = bind_steps(upstream, config['model'], producer_commit=identity['steps45_commit'],
+                                step6_commit=identity['step6_commit'], output=output,
+                                localization_only=localization_only)
+        identity['steps45_binding'] = binding
     receipt, runtime = checked_gpu(root, config, spec)
     size = settings['attention_smoke']['prompts']
     selected = packed_capture.select_rows(bundle, size if smoke else None)
@@ -101,8 +112,16 @@ def capture(root, upstream, output, config, storage, settings, ledger, *, smoke)
         if (timing['run_sha256'] != digest([identity, settings, selected_ids])
                 or timing['prompt_count'] != size):
             raise Blocked('Run the same-commit twenty-prompt check before full capture')
-        smoke_receipt = read_json(output.parent/'exploratory-packed-smoke/exploratory-restore-check.json')
-        if smoke_receipt['status'] != 'RESTORE_MATCH' or smoke_receipt['prompts'] != size:
+        smoke_output = output.parent/'exploratory-packed-smoke'
+        smoke_receipt = read_json(smoke_output/'exploratory-restore-check.json')
+        smoke_capture = read_json(smoke_output/'exploratory-capture-complete.json')
+        smoke_config = read_json(smoke_output/'exploratory-capture-config.json')
+        expected = {**identity, 'attention_timing': timing}
+        if (smoke_receipt['status'] != 'RESTORE_MATCH' or smoke_receipt['prompts'] != size
+                or smoke_capture['status'] != 'CAPTURE_VERIFIED'
+                or smoke_receipt['run_sha256'] != smoke_capture['run_sha256']
+                or smoke_capture['run_sha256'] != digest(smoke_config)
+                or any(smoke_config.get(key) != val for key, val in expected.items())):
             raise Blocked('The twenty-prompt smoke restore has not passed')
     identity['attention_timing'] = timing
     private = [storage.bucket, storage.owner, os.environ.get('Y1_STEP6_SNS_TOPIC'),
@@ -127,7 +146,11 @@ def probe(root, upstream, output, config, storage, ledger=None):
     model = config['model']
     binding, sites = bind_steps(upstream, model, producer_commit=git_revision(upstream),
                                 step6_commit=git_revision(root), output=output)
+    if not sites:
+        raise Blocked('Step 6 probe needs at least one routed site')
     spec, bundle, identity, gates, settings = checked_bundle(root, upstream, config)
+    if 'verdicts' in binding:
+        identity['steps45_binding'] = binding
     recorded = read_json(output/'exploratory-capture-config.json')
     capture = read_json(output/'exploratory-capture-complete.json')
     if (capture['status'] != 'CAPTURE_VERIFIED' or capture['run_sha256'] != digest(recorded)
@@ -182,10 +205,29 @@ def close(upstream, output, config, storage, ledger):
     recorded = read_json(output/'exploratory-capture-config.json')
     if git_revision(upstream) != recorded['steps45_commit']:
         raise Blocked('Closing pack requires the original Steps 4–5 checkout')
-    if set(('step04.json', 'step05.json')) - current.keys():
-        raise Blocked('Closing pack waits for Step 5 to finish')
-    if read_json(current['step05.json'])['result']['sites'] and not (output/'exploratory-step06.json').is_file():
-        raise Blocked('Closing pack waits for the routed Step 6 probe')
+    binding = recorded.get('steps45_binding')
+    localization_only = bool(binding and binding['probe'] == 'blocked_missing_routing')
+    if localization_only:
+        current = {name: path for name, path in current.items() if str(path.relative_to(upstream)) in binding['files']}
+    required = {'step04.json'} if localization_only else {'step04.json', 'step05.json'}
+    if required - current.keys():
+        raise Blocked('Closing pack is missing its bound localization or routing result')
+    if binding:
+        checked, sites = bind_steps(upstream, config['model'], producer_commit=recorded['steps45_commit'],
+                                    step6_commit=recorded['step6_commit'], output=output,
+                                    localization_only=localization_only)
+        if checked != binding:
+            raise Blocked('Closing pack requires the original O29 binding')
+    else:
+        sites = read_json(current['step05.json'])['result']['sites']
+    if sites:
+        probe_path = output/'exploratory-step06.json'
+        if not probe_path.is_file():
+            raise Blocked('Closing pack waits for the routed Step 6 probe')
+        if binding and (read_json(probe_path).get('binding') != binding
+                        or read_json(probe_path).get('capture_sha256') != digest(capture)):
+            raise Blocked('Closing pack requires the probe from this capture')
+
     probes = {name: output/name for name in ('exploratory-step06.json', 'exploratory-step06-binding.json')
               if (output/name).is_file()}
     logs = {action: output/f'exploratory-{action}.log' for action in ('capture', 'probe', 'upload')
@@ -207,6 +249,8 @@ def close(upstream, output, config, storage, ledger):
     ledger.wait(scope=output)
     result = {'analysis': 'exploratory', 'status': 'ALL_FILES_VERIFIED',
               'run_sha256': capture['run_sha256'], 'closing': refs}
+    if binding:
+        result.update(binding_sha256=digest(binding), verdicts=binding['verdicts'], probe=binding['probe'])
     _publish(output/'exploratory-upload-complete.json', canonical(result)+b'\n')
     return result
 
@@ -241,7 +285,10 @@ def main():
     storage = policy_from_env()
     if storage.backend != 's3':
         raise Blocked('Packed development capture requires the private S3 destination')
-    storage = storage.model_copy(update={'prefix': f'{storage.prefix}/{args.model}/{leaf}',
+    prefix = storage.prefix
+    if (root/pre_freeze.CONTINUATION_AUTHORITY).is_file():
+        prefix = f'{prefix}/{git_revision(root)}'
+    storage = storage.model_copy(update={'prefix': f'{prefix}/{args.model}/{leaf}',
                                          'transfer_interval_seconds': None})
     ledger = UploadLedger(root/options()['ledger_path'])
     output.mkdir(parents=True, exist_ok=True)

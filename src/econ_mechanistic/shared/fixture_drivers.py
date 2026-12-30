@@ -371,7 +371,7 @@ def main(step):
             print(f'BLOCKED: {exc}', file=sys.stderr)
             return 2
         print({'step': step, 'decision': result['decision']})
-        return 2 if result['decision'] == 'UNRESOLVED' else 0
+        return 2 if result['decision'] == 'UNRESOLVED' and not result.get('completed') else 0
     if getattr(args, 'pre_freeze', False):
         parser.error('--pre-freeze needs a study config')
     context = Fixture(config, output, root)

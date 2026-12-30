@@ -213,26 +213,42 @@ def run(root, config, output, *, step, pre_freeze=False):
             recorded = read_json(snapshot)
             bound_files = recorded['files']
             scope = {'analysis': 'exploratory', 'before_freeze': True, 'fit_recovery': recorded['fit_recovery']['decision']}
+            if recorded.get('continuation'):
+                scope['continuation_authority'] = recorded['continuation']
         _publish(output/'run-config.json', identity)
-        if pre_freeze and step == 4:
+        if pre_freeze and step == 4 and not scope.get('continuation_authority'):
             early.seal_probe(root, spec.name, step=4)
         gates = parse_data(safe_path(root, 'config/gates.yaml').read_bytes())
         if step == 6:
             from econ_mechanistic.stage1.study_probe import run as probe
             settings = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())['analysis']['probes']
             result = {**probe(root, output, config, spec, methods, gates, settings, pre_freeze=pre_freeze), **scope}
+            if scope.get('continuation_authority'):
+                path, binding = early.verify_continuation(root, output, spec.name)
+                result.update(continuation_sha256=file_hash(path), verdicts=binding['verdicts'],
+                              limitations=binding['limitations'])
             _publish(output/'step06.json', result)
             return result
+        existing = output/f'step{step:02d}.json'
+        if scope.get('continuation_authority') and existing.is_file():
+            value = read_json(existing)
+            if (value.get('identity_sha256'), value.get('model'), value.get('step')) != (digest(identity), spec.name, step):
+                raise Blocked('Existing Job 2 checkpoint belongs to a different run')
+            return publish(root, output, config, value, gates, pre_freeze=True)
         localized = read_json(safe_path(root, str((output/'step04.json').relative_to(root)))) if step == 5 else None
         if localized and (localized.get('model') != spec.name or localized.get('identity_sha256') != digest(identity)):
             raise Blocked('Localization run identity changed')
         context = {'layers': [f'{spec.layer_module_path}.{i}' for i in range(spec.n_layers)],
                    'repetitions': gates['bootstrap']['gate_B'], 'seed': config['seed'],
                    'npe_min': gates['localization']['npe_min'], 'basis': methods['threshold_comparison']}
-        if step == 5 and localized['result']['decision'] != 'PASS':
+        continuation = scope.get('continuation_authority')
+        if step == 5 and localized['result']['decision'] != 'PASS' and not continuation:
             result = {'decision': 'UNRESOLVED', 'sites': [], 'knockouts': []}
         else:
-            pairs, tokenizer = _pairs(root, config, spec, entry, methods, include_fixed_chance=step == 4,
+            fixed_chance_supply = recorded.get('fixed_chance') if continuation else None
+            counts = fixed_chance_supply['train'] if fixed_chance_supply else None
+            use_fixed_chance = step == 4 and (counts is None or counts['count'] == counts['required'])
+            pairs, tokenizer = _pairs(root, config, spec, entry, methods, include_fixed_chance=use_fixed_chance,
                                       bound_files=bound_files)
             model, _ = load_model(spec, config['device'], tokenizer=tokenizer)
 
@@ -242,13 +258,16 @@ def run(root, config, output, *, step, pre_freeze=False):
 
             kernel = LiveInterventions(model, spec.revision, authorize=train_only)
             if step == 4:
+                if continuation:
+                    print('O28 exploratory bands', continuation['thresholds'], screen.BAND_RULE, flush=True)
                 last = len(context['layers'])-1
                 layer_ids = {'first': 0, 'middle': last//2, 'last': last}
                 result = screen.localize(
                     kernel, pairs, primary=gates['primary_analysis'], ranking_cells=methods['site_selection_cells'][entry['target_branch']],
                     screen_cells=methods['screen_cells'], exploratory_roles=methods['exploratory_sites'],
                     zero_layers={layer_ids[key] for key in methods['zero_control_layers']},
-                    zero_atol=receipt['tolerances']['gap_atol'], **context)
+                    zero_atol=receipt['tolerances']['gap_atol'],
+                    handoff_thresholds=continuation['thresholds'] if continuation else (), **context)
                 exploratory = result.pop('exploratory_sites')
                 _publish(output/'step04-exploratory-sites.json', {'analysis': 'exploratory', 'model': spec.name,
                                                                  **exploratory})
@@ -260,16 +279,44 @@ def run(root, config, output, *, step, pre_freeze=False):
                     contrast = screen.fixed_chance_effects(
                         kernel, fixed_chance, result, layers=context['layers'],
                         repetitions=gates['bootstrap']['descriptive_B'], seed=config['seed'])
-                    _publish(output/'step04-exploratory-fixed-chance.json', {'model': spec.name, **contrast})
+                    path = output/'step04-exploratory-fixed-chance.json'
+                    _publish(path, {'model': spec.name, **contrast})
+                    result['fixed_chance_sha256'] = file_hash(path)
+                span_checks = {}
                 for cell, dropped in result['span_drops_by_cell'].items():
                     assigned = sum(p['cell'] == int(cell) and p['frame'] == gates['primary_analysis']['frame']
                                    and p['template'] == gates['primary_analysis']['template'] for p in pairs)
-                    if assigned and dropped/assigned > methods['max_span_drop_fraction']:
+                    fraction = dropped/assigned if assigned else None
+                    limit = methods['max_span_drop_fraction']
+                    span_checks[cell] = {'dropped': dropped, 'assigned': assigned, 'fraction': fraction,
+                                         'limit': limit, 'decision': 'UNRESOLVED' if fraction is None else
+                                         'PASS' if fraction <= limit else 'FAIL'}
+                    if span_checks[cell]['decision'] == 'FAIL':
                         result.update(decision='UNRESOLVED', branch_taken='span_drop_limit_exceeded', candidates=[])
+                if continuation:
+                    controls = exploratory['zero_effect_controls']
+                    result['scientific_checks'] = {'D40': span_checks, 'D69_fixed_chance': {
+                        'decision': 'MEASURED' if fixed_chance else 'UNRESOLVED', 'supply': fixed_chance_supply},
+                        'pre_option_zero_control': {
+                        'decision': 'PASS' if controls and all(row['pass'] for row in controls) else 'UNRESOLVED',
+                        'errors': controls}}
             else:
-                result = screen.route(kernel, pairs, localized['result'], attention_path=spec.attn_module_path,
-                                      cost_max=gates['routing']['knockout_cost_max'], count=gates['das']['n_sites'],
-                                      report_cells=methods['screen_cells'], **context)
+                routing = {'attention_path': spec.attn_module_path, 'cost_max': gates['routing']['knockout_cost_max'],
+                           'count': gates['das']['n_sites'], **context}
+                result = (screen.route(kernel, pairs, localized['result'], report_cells=methods['screen_cells'], **routing)
+                          if localized['result']['decision'] == 'PASS'
+                          else {'decision': 'UNRESOLVED', 'sites': [], 'knockouts': [],
+                                'branch_taken': 'localization_prerequisite_unresolved'})
+                if continuation:
+                    extra = safe_path(output, 'step04-exploratory-sites.json')
+                    if file_hash(extra) != localized['result']['exploratory_sites_sha256']:
+                        raise Blocked('Changed O28 localization evidence')
+                    result['exploratory_routing'] = screen.route_handoff(
+                        kernel, pairs, read_json(extra), localized['result'], **routing)
+                    exploratory_sites = result['exploratory_routing']['sites']
+                    seen = {(site['layer'], site['role']) for site in exploratory_sites}
+                    exploratory_sites.extend({**site, 'analysis': 'exploratory', 'bands': []}
+                                             for site in result['sites'] if (site['layer'], site['role']) not in seen)
                 if methods['label_swap_site_check'] == 'paired_descriptive_report':
                     result['cross_label_diagnostic'] = screen.cross_label_diagnostic(
                         kernel, pairs, localized['result'], result['sites'], repetitions=context['repetitions'], seed=config['seed'])

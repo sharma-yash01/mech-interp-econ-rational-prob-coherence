@@ -28,7 +28,7 @@ class PreFreeze(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve()
         for name in ('config', 'decisions'):
-            shutil.copytree(ROOT/name, self.root/name, ignore=shutil.ignore_patterns('NOGO-*', 'HUMAN-*'))
+            shutil.copytree(ROOT/name, self.root/name, ignore=shutil.ignore_patterns('NOGO-*', 'HUMAN-*', Path(pre_freeze.CONTINUATION_AUTHORITY).name))
         self.config = parse_data((ROOT/f'job2-config/{MODEL}.yaml').read_bytes())
         names = [self.config[k] for k in ('pairs', 'clusters', 'split_manifest')]
         names += [f'{d}/complete.json' for d in self.config['score_directories']]
@@ -103,7 +103,8 @@ class PreFreeze(unittest.TestCase):
         receipt = {'target': {'torch': torch.__version__, 'cuda': torch.version.cuda, 'transformers': 'v'},
                    'backend': {'version': 'v'}, 'tolerances': {'gap_atol': 1e-3}}
         write_json(self.root/self.config['target_receipt'], receipt)
-        localized = {**result, 'exploratory_sites': {}, 'span_drops_by_cell': {}}
+        localized = {**result, 'exploratory_sites': {'zero_effect_controls': [{'pass': False}]},
+                     'span_drops_by_cell': {}}
         with (patch.object(study_job2, 'check_receipt'),
               patch.object(study_job2, '_pairs', return_value=([], None)) as pairs,
               patch.object(study_job2, 'load_model', return_value=(None, None)),
@@ -111,6 +112,7 @@ class PreFreeze(unittest.TestCase):
               patch.object(study_job2.screen, 'localize', return_value=localized),
               patch.object(study_job2.screen, 'route', return_value=dict(result)),
               patch.object(study_job2.screen, 'cross_label_diagnostic', return_value={}),
+              patch.object(study_job2.screen, 'route_handoff', return_value={'sites': result.get('exploratory', [])}),
               patch('importlib.metadata.version', return_value='v'),
               patch.object(torch.cuda, 'is_available', return_value=True),
               patch.object(torch.cuda, 'get_device_capability', return_value=(10, 3))):
@@ -151,6 +153,35 @@ class PreFreeze(unittest.TestCase):
         self.assertEqual(self.run_step(5, {})['decision'], 'UNRESOLVED')
         with self.assertRaises(Blocked):
             pre_freeze.sites(self.root, self.root/OUT, MODEL)
+
+    def test_o29_binds_unresolved_verdicts_and_keeps_the_probe_prerequisite_local(self):
+        source = ROOT/pre_freeze.CONTINUATION_AUTHORITY
+        shutil.copyfile(source, self.root/pre_freeze.CONTINUATION_AUTHORITY)
+        with self.assertRaisesRegex(Blocked, 'inputs.json'):
+            self.handoff()
+        spec = parse_data((self.root/'config/scientific-spec.yaml').read_bytes())
+        rule = spec['pairs']['exact_option_a_span_rebuild']
+        binding = {'policy': rule, 'authority_sha256': file_hash(self.root/rule['authority'])}
+        inputs = self.root/f'artifacts/job1/{MODEL}/pair-inputs/inputs.json'
+        write_json(inputs, {'exact_option_a_span_rebuild': binding})
+        write_json(self.root/fixed_chance.manifest_path(inputs.relative_to(self.root)),
+                   {'splits': {split: {'count': 200} for split in ('train', 'validation')}})
+        pairs = (self.root/self.config['pairs']).parent
+        write_json(pairs/'supply.json', {})
+        write_json(pairs/'manifest.json', {'model': MODEL, 'exact_option_a_span_rebuild': binding,
+            'pair_input_manifest_sha256': file_hash(inputs),
+            'files': {name: file_hash(pairs/name) for name in ('pairs.parquet', 'clusters.json', 'supply.json')}})
+        self.assertTrue(self.run_step(4, {'decision': 'UNRESOLVED', 'candidates': []})['completed'])
+        routed = self.run_step(5, {})
+        self.assertEqual((routed['decision'], routed['completed'], routed['probe']),
+                         ('UNRESOLVED', True, 'blocked_missing_site'))
+        path, record = pre_freeze.verify_continuation(self.root, self.root/OUT, MODEL)
+        self.assertEqual({r['decision'] for r in record['verdicts'].values()}, {'UNRESOLVED'})
+        with self.assertRaisesRegex(Blocked, 'routed site'):
+            pre_freeze.sites(self.root, self.root/OUT, MODEL)
+        write_json(path, {**record, 'sites': [{'layer': 0, 'role': 'answer_position'}]})
+        with self.assertRaisesRegex(Blocked, 'differs'):
+            pre_freeze.verify_continuation(self.root, self.root/OUT, MODEL)
 
     def test_a_localization_fail_ends_behavior_only(self):
         self.assertEqual(self.run_step(4, {'decision': 'FAIL', 'candidates': []})['decision'], 'FAIL')

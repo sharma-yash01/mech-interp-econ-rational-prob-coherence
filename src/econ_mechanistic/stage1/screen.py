@@ -9,6 +9,9 @@ from econ_mechanistic.shared.interventions import Site, positions
 from econ_mechanistic.stage1.routing import knockout
 
 
+BAND_RULE = 'last downward span crossing through first upward answer crossing (strict, inclusive layers)'
+
+
 def pooled_ratio(rows, numerator, denominator, *, repetitions, seed):
     """Cluster bootstrap the entire ratio, preserving repeated prompt occurrences."""
     first = np.asarray(numerator, dtype=float)
@@ -118,9 +121,73 @@ def _effect_table(rows, *, repetitions, seed, analysis):
             for (cell, layer, role, order), bucket in sorted(by_site.items())]
 
 
+def signed_record(pair, *, layer, role, module, baseline, swapped, patched, valid_mass):
+    raw_patch, raw_swap = patched-baseline, swapped-baseline
+    direction = float(np.sign(pair['predicted_change']))
+    if not np.isfinite([baseline, swapped, patched, valid_mass, direction, pair['predicted_change']]).all():
+        raise Blocked('Nonfinite localization measurement')
+    return {**{k: pair[k] for k in ('cluster_id', 'b_type', 'cell', 'a_first_sign', 'predicted_change')},
+            'pair_id': pair['id'], 'layer': layer, 'role': role, 'module': module,
+            'baseline_gap': baseline, 'input_swap_gap': swapped, 'patched_gap': patched, 'valid_mass': valid_mass,
+            'orientation': direction, 'patch_effect': raw_patch, 'input_swap_effect': raw_swap,
+            'signed_patch_effect': direction*raw_patch, 'signed_input_swap_effect': direction*raw_swap}
+
+
+def handoff_bands(rows, control_rows, *, layers, thresholds, repetitions, seed):
+    roles = ('a_span', 'answer_position')
+    by_site = defaultdict(dict)
+    for row in rows:
+        if row['cell'] == 1 and row['a_first_sign'] == 1 and row['role'] in roles:
+            key = row['layer'], row['role']
+            if row['pair_id'] in by_site[key]:
+                raise Blocked('Duplicate pair measurement in the O28 handoff curves')
+            by_site[key][row['pair_id']] = row
+    ids = sorted(by_site[0, 'a_span'])
+    curve = []
+    for layer, module in enumerate(layers):
+        entry = {'layer': layer, 'module': module}
+        for role in roles:
+            bucket = by_site[layer, role]
+            if not set(ids) <= bucket.keys() or (role == 'a_span' and set(ids) != bucket.keys()):
+                raise Blocked('O28 curves do not use the same equal-length pairs at every layer')
+            matched = [bucket[key] for key in ids]
+            entry[role] = pooled_ratio(matched, [r['signed_patch_effect'] for r in matched],
+                                       [r['signed_input_swap_effect'] for r in matched],
+                                       repetitions=repetitions, seed=seed)
+        curve.append(entry)
+    result = {'analysis': 'exploratory', 'cell': 1, 'listing_order': 'first_listed',
+              'boundary_rule': BAND_RULE,
+              'equal_length_pairs': len(ids), 'curve': curve, 'control_errors': control_rows, 'bands': []}
+    for threshold in thresholds:
+        crossings = {}
+        for role in roles:
+            values = [row[role]['estimate'] for row in curve]
+            crossings[role] = {
+                'below': [i for i, (a, b) in enumerate(zip(values, values[1:]), 1)
+                          if a is not None and b is not None and a >= threshold > b],
+                'above': [i for i, (a, b) in enumerate(zip(values, values[1:]), 1)
+                          if a is not None and b is not None and a <= threshold < b],
+                'undefined_layers': [i for i, value in enumerate(values) if value is None],
+                'undefined_interval_layers': [i for i, row in enumerate(curve) if row[role]['ci95'] is None],
+            }
+        start = next(iter(reversed(crossings['a_span']['below'])), None)
+        end = next(iter(crossings['answer_position']['above']), None)
+        missing = start is None or end is None
+        overlap = not missing and start > end
+        covered = [] if missing or overlap else list(range(start, end+1))
+        incomplete = any(details['undefined_layers'] for details in crossings.values())
+        result['bands'].append({
+            'threshold': threshold, 'status': 'UNRESOLVED' if missing or overlap or incomplete else 'MEASURED',
+            'missing_crossing': missing, 'overlapping_crossings': overlap, 'crossings': crossings,
+            'span_endpoint': curve[start] if start is not None else None,
+            'answer_endpoint': curve[end] if end is not None else None,
+            'layers': covered})
+    return result
+
+
 def localize(kernel, pairs, *, layers, primary, repetitions, seed, npe_min,
              basis='point_estimate_with_cluster_ci', ranking_cells=(1, 3), screen_cells=(1, 3),
-             exploratory_roles=(), zero_layers=(), zero_atol=None):
+             exploratory_roles=(), zero_layers=(), zero_atol=None, handoff_thresholds=()):
     order = {'first_listed': 1, 'second_listed': -1}[primary['position']]
     chosen = [p for p in pairs if p['cell'] in screen_cells and p['template'] == primary['template']
               and p['frame'] == primary['frame']]
@@ -133,8 +200,8 @@ def localize(kernel, pairs, *, layers, primary, repetitions, seed, npe_min,
     cutoffs = {listed: float(np.quantile(changes, .75)) for listed in {-1, 1}
                if (changes := [abs(p['predicted_change']) for p in chosen
                                if p['cell'] in ranking_cells and p['a_first_sign'] == listed])}
-    measurements, supplementary, exploratory = [], [], []
-    drops, zero_max = Counter(), defaultdict(float)
+    measurements, supplementary, exploratory, signed, control_rows = [], [], [], [], []
+    drops, zero_max, bad_prefixes = Counter(), defaultdict(float), Counter()
     baselines = {}
     for pair in chosen:
         recipient, donor = pair['recipient'], pair['donor']
@@ -154,17 +221,30 @@ def localize(kernel, pairs, *, layers, primary, repetitions, seed, npe_min,
             if zero_control:
                 left = positions(recipient, 'before_a')[0]+1
                 right = positions(donor, 'before_a')[0]+1
-                if recipient['input_ids'][:left] != donor['input_ids'][:right]:
-                    raise Blocked('The pre-option zero-effect control requires identical token prefixes')
-                patch = kernel.patch(recipient, donor, Site(module, 'before_a'))
                 key = pair['cell'], layer
-                zero_max[key] = max(zero_max[key], abs(float(patch['gap'])-baselines[recipient['id']]))
+                if recipient['input_ids'][:left] != donor['input_ids'][:right]:
+                    if not handoff_thresholds:
+                        raise Blocked('The pre-option zero-effect control requires identical token prefixes')
+                    bad_prefixes[key] += 1
+                    control_rows.append({'pair_id': pair['id'], 'cluster_id': pair['cluster_id'], 'cell': pair['cell'],
+                                         'layer': layer, 'module': module, 'error': None,
+                                         'reason': 'token_prefix_mismatch'})
+                else:
+                    patch = kernel.patch(recipient, donor, Site(module, 'before_a'))
+                    error = float(patch['gap'])-baselines[recipient['id']]
+                    if not np.isfinite(error):
+                        raise Blocked('Nonfinite pre-option control')
+                    zero_max[key] = max(zero_max[key], abs(error))
+                    if handoff_thresholds:
+                        control_rows.append({'pair_id': pair['id'], 'cluster_id': pair['cluster_id'], 'cell': pair['cell'],
+                                             'layer': layer, 'module': module, 'error': error})
             for role in roles:
                 patch = kernel.patch(recipient, donor, Site(module, role), source=sources[Site(module, role)])
-                record = {k: pair[k] for k in ('cluster_id', 'b_type', 'cell', 'a_first_sign', 'predicted_change')}
-                record.update(pair_id=pair['id'], layer=layer, role=role, module=module,
-                              baseline_gap=baselines[recipient['id']], input_swap_gap=baselines[donor['id']],
-                              patched_gap=float(patch['gap']), valid_mass=float(patch['valid_mass']))
+                record = signed_record(pair, layer=layer, role=role, module=module,
+                                       baseline=baselines[recipient['id']], swapped=baselines[donor['id']],
+                                       patched=float(patch['gap']), valid_mass=float(patch['valid_mass']))
+                if handoff_thresholds:
+                    signed.append(record)
                 if role in exploratory_roles:
                     exploratory.append(record)
                 elif ranks_sites:
@@ -199,12 +279,22 @@ def localize(kernel, pairs, *, layers, primary, repetitions, seed, npe_min,
             'branch_taken': 'candidates' if candidates else (
                 'behavioral_only_fallbacks_exhausted' if exhausted else 'localization_unresolved')}
     if exploratory_roles or zero_layers:
-        controls = [{'cell': cell, 'layer': layer, 'analysis': 'exploratory', 'max_abs_logit_effect': error,
-                     'atol': zero_atol, 'pass': error <= zero_atol} for (cell, layer), error in sorted(zero_max.items())]
+        controls = []
+        for cell, layer in sorted(zero_max.keys() | bad_prefixes.keys()):
+            error = zero_max.get((cell, layer))
+            invalid = bad_prefixes[cell, layer]
+            controls.append({'cell': cell, 'layer': layer, 'analysis': 'exploratory', 'max_abs_logit_effect': error,
+                             'atol': zero_atol, 'prefix_mismatches': invalid,
+                             'pass': error is not None and error <= zero_atol and not invalid})
         result['exploratory_sites'] = {'sites': _effect_table(exploratory, repetitions=repetitions, seed=seed,
                                                              analysis='exploratory'), 'zero_effect_controls': controls}
         if zero_layers and (not controls or not all(r['pass'] for r in controls)):
             result.update(decision='UNRESOLVED', branch_taken='pre_option_zero_control_failed', candidates=[])
+    if handoff_thresholds:
+        result['exploratory_sites']['measurements'] = signed
+        result['exploratory_sites']['pre_option_control_measurements'] = control_rows
+        result['exploratory_sites']['handoff'] = handoff_bands(
+            signed, controls, layers=layers, thresholds=handoff_thresholds, repetitions=repetitions, seed=seed)
     return result
 
 
@@ -230,9 +320,9 @@ def fixed_chance_effects(kernel, pairs, localization, *, layers, repetitions, se
         for layer, module in enumerate(layers):
             for role in roles:
                 patched = kernel.patch(recipient, donor, Site(module, role), source=sources[Site(module, role)])
-                by_site[pair['direction'], layer, role].append({
-                    'cluster_id': pair['cluster_id'], 'b_type': pair['b_type'], 'baseline_gap': baseline,
-                    'input_swap_gap': swapped, 'patched_gap': float(patched['gap']), 'valid_mass': float(patched['valid_mass'])})
+                record = signed_record(pair, layer=layer, role=role, module=module, baseline=baseline,
+                                       swapped=swapped, patched=float(patched['gap']), valid_mass=float(patched['valid_mass']))
+                by_site[pair['direction'], layer, role].append({**record, 'direction': pair['direction']})
     cell_three = {(r['layer'], r['role']): r for r in localization['supplementary_cells']
                   if r['cell'] == 3 and r['order'] == localization['order']}
     by_reference = defaultdict(list)
@@ -241,6 +331,7 @@ def fixed_chance_effects(kernel, pairs, localization, *, layers, repetitions, se
             by_reference[row['layer'], row['role']].append(row)
     cell_three.update({key: logit_effects(rows, repetitions=repetitions, seed=seed) for key, rows in by_reference.items()})
     return {'analysis': 'exploratory', 'contrast': NAME, 'span_drops_by_direction': dict(span_drops),
+            'measurements': [row for _, rows in sorted(by_site.items()) for row in rows],
             'sites': [{'direction': direction, 'layer': layer, 'role': role, 'analysis': 'exploratory',
                        'minimum_valid_label_mass': min(row['valid_mass'] for row in rows),
                        'fixed_chance': logit_effects(rows, repetitions=repetitions, seed=seed),
@@ -249,7 +340,7 @@ def fixed_chance_effects(kernel, pairs, localization, *, layers, repetitions, se
 
 
 def route(kernel, pairs, localization, *, layers, attention_path, repetitions, seed, cost_max, npe_min, count,
-          basis='point_estimate_with_cluster_ci', report_cells=()):
+          basis='point_estimate_with_cluster_ci', report_cells=(), exploratory=False):
     accepted, tables = [], []
     cache = {}
     def measure(selected, site, modules):
@@ -280,6 +371,8 @@ def route(kernel, pairs, localization, *, layers, attention_path, repetitions, s
                     (layer, site['role'], site['screen'], site['order'])}
         rows, costs = measure([pair for pair in pairs if pair['id'] in pair_ids], site, modules)
         tables.append({'candidate': site, 'layers': modules, 'rows': rows, **costs})
+        if exploratory:
+            continue
         judgment = compare(costs['numbers'], cost_max, basis, minimum=False)
         if judgment == 'UNRESOLVED' or site['role'] == 'answer_position':
             # An answer-position scalar does not establish two distinct option slots.
@@ -290,6 +383,8 @@ def route(kernel, pairs, localization, *, layers, attention_path, repetitions, s
         accepted.extend(s for s in localization['sites'] if s['role'] == 'a_span' and s['layer'] == layer
                         and s['order'] == site['order'] and s['screen'] == site['screen']
                         and compare(s, npe_min, basis, minimum=True) == 'PASS')
+    if exploratory:
+        return {'analysis': 'exploratory', 'knockouts': tables}
     selected = sorted(accepted, key=lambda s: (-s['estimate'], s['layer'], s['role'] != 'a_final'))[:count]
     by_cell = []
     if report_cells:
@@ -330,3 +425,50 @@ def cross_label_diagnostic(kernel, pairs, localization, sites, *, repetitions, s
         result.append({'site': site, 'unequal_span_omissions': skipped, 'oriented_cross_minus_within': summary,
                        'interpretation': 'diagnostic'})
     return result
+
+
+def route_handoff(kernel, pairs, extra, localized, **routing):
+    """Report routing throughout O28's bands under O29's separate scope."""
+    handoff = extra['handoff']
+    membership = defaultdict(list)
+    for band in handoff['bands']:
+        if band['status'] == 'MEASURED':
+            for layer in band['layers']:
+                membership[layer].append(band['threshold'])
+    matched = {row['pair_id'] for row in extra['measurements']
+               if row['cell'] == 1 and row['a_first_sign'] == 1 and row['role'] == 'a_span'}
+    if membership and not matched <= {pair['id'] for pair in pairs}:
+        raise Blocked('O28 routing is missing bound equal-length pairs')
+    span_check = localized['scientific_checks']['D40'].get('1', {})
+    controls = handoff['control_errors']
+    max_control = max((item['max_abs_logit_effect'] for item in controls
+                       if item['max_abs_logit_effect'] is not None), default=None)
+    candidates, blocked = [], []
+    for measure in handoff['curve']:
+        layer = measure['layer']
+        if layer not in membership:
+            continue
+        for role in ('answer_position', 'a_span'):
+            site = {'analysis': 'exploratory', 'role': role, 'layer': layer, 'module': measure['module'],
+                    'bands': membership[layer], 'order': 1, 'screen': 'equal_length_cell_1', **measure[role],
+                    'interpretation': 'decision_signal' if role == 'answer_position' else 'option_a_span',
+                    'max_pre_option_control_error': max_control}
+            if role == 'a_span' and span_check.get('decision') != 'PASS':
+                blocked.append({'site': site, 'missing_prerequisite': 'D40 Cell 1 span eligibility'})
+                continue
+            site['effect_resolution'] = ('UNRESOLVED' if site['ci95'] is None or max_control is None
+                                         or abs(site['numerator_mean']) <= max_control else 'ESTIMATED')
+            candidates.append(site)
+    rows = [{**row, 'screen': 'equal_length_cell_1'} for row in extra['measurements']
+            if row['cell'] == 1 and row['a_first_sign'] == 1 and row['pair_id'] in matched]
+    source = {'candidates': candidates, 'measurements': rows, 'sites': []}
+    cross_label = cross_label_diagnostic(kernel, pairs, source,
+                                        [s for s in candidates if s['role'] == 'answer_position'],
+                                        repetitions=routing['repetitions'], seed=routing['seed'])
+    measured = route(kernel, pairs, source, exploratory=True, **routing)
+    for table in measured['knockouts']:
+        table['reference_cost_max'] = routing['cost_max']
+        table['numbers_verdict'] = compare(table['numbers'], routing['cost_max'], routing['basis'], minimum=False)
+        table['final_verdict'] = compare(table['final'], routing['cost_max'], routing['basis'], minimum=False)
+    return {**measured, 'bands': handoff['bands'], 'blocked': blocked, 'cross_label_diagnostic': cross_label,
+            'sites': candidates}

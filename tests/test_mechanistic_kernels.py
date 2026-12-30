@@ -171,3 +171,98 @@ class KernelTests(unittest.TestCase):
         torch.testing.assert_close(kernel.baseline(row)["gap"], baseline, atol=0, rtol=0)
         self.assertFalse(hasattr(model.model.layers[1].self_attn, "y1_attention_mask"))
         self.assertTrue(all(not m._forward_hooks for m in model.modules()))
+
+
+class BoundlessFixtures(unittest.TestCase):
+    def test_span_fit_cold_and_warm_use_the_same_donor_states(self):
+        from econ_mechanistic.stage2a.boundless import benchmark
+
+        kernel = LiveInterventions(TinyModel(), 'tiny', fixture=True)
+        site = Site('model.layers.0', 'a_span')
+        def row(i):
+            return {'id': str(i), 'split': 'fixture', 'model_revision': 'tiny', 'input_ids': [3, i, i+1],
+                    'answer_position': 2, 'label_ids': [65, 66], 'sites': {'a': {'final': 2, 'span': [1, 2]}}}
+
+        pairs = [{'recipient': row(5), 'donor': row(8), 'target_p_a': .8},
+                 {'recipient': row(8), 'donor': row(5), 'target_p_a': .2}]
+        settings = {'optimizer': {'name': 'Adam', 'lr': .01, 'betas': [.9, .999], 'eps': 1e-8, 'weight_decay': 0},
+                    'epochs': 2, 'batch_size': 2, 'gradient_clip_norm': 1.,
+                    'boundless': {'temperature_start': 50., 'temperature_end': .1, 'boundary_penalty': .001}}
+        def validate(instrument):
+            pair = pairs[0]
+            return float(kernel.patch(pair['recipient'], pair['donor'], site, instrument=instrument)['gap'])
+
+        kwargs = dict(rank=1, seed=4, batch_seed=4, validate=validate)
+        cold, cache = benchmark(kernel, site, pairs, 8, settings, **kwargs)
+        warm, _ = benchmark(kernel, site, pairs, 8, settings, cached_sources=cache, **kwargs)
+        self.assertEqual(cold['losses'], warm['losses'])
+        self.assertEqual(cold['controls'], warm['controls'])
+        self.assertEqual(cold['method'], 'boundless')
+        self.assertTrue(warm['warm_cache'])
+        fixed, _ = benchmark(kernel, site, pairs, 8, {k: v for k, v in settings.items() if k != 'boundless'},
+                             cached_sources=cache, **kwargs)
+        self.assertEqual((fixed['method'], fixed['learned_dimensions']), ('fixed_rank', 1))
+        poisoned = [{**pairs[0], 'recipient': {**pairs[0]['recipient'], 'split': 'test'}}]
+        with self.assertRaisesRegex(Blocked, 'study launch'):
+            benchmark(kernel, site, poisoned, 8, settings, **kwargs)
+
+    def test_deduplicated_center_first_band_grid_and_projection(self):
+        from econ_mechanistic.stage2a.boundless import fit_grid, schedule, timing_projection
+
+        bands = [{'threshold': .5, 'status': 'MEASURED', 'layers': [2, 3, 4]},
+                 {'threshold': .7, 'status': 'MEASURED', 'layers': [1, 2, 3, 4, 5]}]
+        layers = [f'model.layers.{i}' for i in range(6)]
+        comparisons = [{'layer': 3, 'role': 'a_span'}, {'layer': 0, 'role': 'a_final'}]
+        targets = ['ev', 'max_payoff']
+        grid = fit_grid(bands, layers, comparisons, targets, center_first=True)
+        self.assertEqual(len(grid), 22)
+        self.assertEqual(len({fit['fit_id'] for fit in grid}), 22)
+        self.assertEqual({fit['layer'] for fit in grid[:4]}, {3})
+        self.assertEqual(grid[0]['bands'], [.5, .7])
+        timings = {role: {'fit_seconds': 2., 'control_seconds': 1., 'cold_capture_seconds': .5}
+                   for role in ('a_final', 'a_span', 'answer_position')}
+        self.assertEqual(timing_projection(grid, timings)['serial_seconds'], 77.)
+        plan = schedule(bands, layers, comparisons, targets, timings, window_seconds=60.,
+                        receipts={grid[0]['fit_id']: 'COMPLETED', grid[-1]['fit_id']: 'BLOCKED'})
+        self.assertTrue(plan['center_first'])
+        self.assertEqual([fit['status'] for fit in plan['fits']].count('PENDING'), 20)
+        self.assertEqual((plan['fits'][0]['status'], plan['fits'][-1]['status']), ('COMPLETED', 'BLOCKED'))
+
+    def test_planted_span_direction_beats_permuted_targets_for_both_methods(self):
+        class PoolOption(torch.nn.Module):
+            def forward(self, x):
+                answer = x[:, 3:4]+x[:, 1:3].sum(dim=1, keepdim=True)
+                return torch.cat([x[:, :3], answer], dim=1)
+
+        model = TinyModel(width=4)
+        model.model.layers = torch.nn.ModuleList([torch.nn.Identity(), PoolOption()])
+        model.model.norm = torch.nn.Identity()
+        with torch.no_grad():
+            model.model.embed_tokens.weight.zero_()
+            model.lm_head.weight.zero_()
+            model.lm_head.weight[65, 0] = 4.
+            for token in range(1, 17):
+                model.model.embed_tokens.weight[token, 0] = .5 if token % 2 else -.5
+                model.model.embed_tokens.weight[token, 1] = (token % 7 - 3)/5
+        kernel = LiveInterventions(model, 'tiny', fixture=True)
+        site = Site('model.layers.0', 'a_span')
+
+        def row(i):
+            return {'id': str(i), 'split': 'fixture', 'model_revision': 'tiny', 'input_ids': [30, i, i, 31],
+                    'answer_position': 3, 'label_ids': [65, 66], 'sites': {'a': {'span': [1, 2], 'final': 2}}}
+
+        pairs = [{'recipient': row(i), 'donor': row(i^1), 'target_p_a': float((i^1) % 2)} for i in range(2, 10)]
+        permuted = [{**pair, 'target_p_a': pairs[(index+1) % len(pairs)]['target_p_a']} for index, pair in enumerate(pairs)]
+        held = [(row(i), row(i^1), (i^1) % 2) for i in range(10, 16)]
+        settings = {'optimizer': {'name': 'Adam', 'lr': .05, 'betas': [.9, .999], 'eps': 1e-8, 'weight_decay': 0},
+                    'epochs': 20, 'batch_size': 8, 'gradient_clip_norm': 1.}
+        for extra in ({}, {'boundless': {'temperature_start': 5., 'temperature_end': .1, 'boundary_penalty': .001}}):
+            with self.subTest(boundless=bool(extra)):
+                def signed_gaps(training):
+                    instrument, _ = train(kernel, site, training, width=4, rank=1, seed=4, batch_seed=5,
+                                          settings={**settings, **extra})
+                    return [(2*target-1)*float(kernel.patch(r, d, site, instrument=instrument)['gap'])
+                            for r, d, target in held]
+                fitted = signed_gaps(pairs)
+                self.assertGreater(min(fitted), 0.)
+                self.assertGreater(np.mean(fitted), np.mean(signed_gaps(permuted)))
