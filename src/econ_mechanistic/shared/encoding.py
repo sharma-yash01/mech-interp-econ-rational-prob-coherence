@@ -6,7 +6,7 @@ from econ_interp.stage0.stimuli.pair_inputs import option_a_replacements
 
 
 def encode_pair(pair, prompts, templates, tokenizer, config, *, revision, assignments, clusters,
-                allowed_splits, exploratory_sites=False):
+                allowed_splits, exploratory_sites=False, cross_frame=False):
     """Input prompt index contains both formal label assignments, keyed by ID."""
     binding = pair['recipient']
     problem = binding['problem_id']
@@ -20,17 +20,39 @@ def encode_pair(pair, prompts, templates, tokenizer, config, *, revision, assign
     original = prompts[recipient['unswapped_prompt_id']] if recipient.get('label_assignment') == 'swapped' else recipient
     if recipient is not original and recipient != swap_labels(original):
         raise Blocked('Pair uses a changed label-swapped prompt')
-    donor_original, donor_swapped = option_a_replacements(recipient, pair['donor_a'], prompts, templates,
-                                                          {'patch_pair_id': pair['id']})
+    donor_frame = pair.get('donor_frame')
+    if donor_frame is None:
+        donor_original, donor_swapped = option_a_replacements(recipient, pair['donor_a'], prompts, templates,
+                                                              {'patch_pair_id': pair['id']})
+    else:
+        from econ_interp.stage0.stimuli.job3_inputs import cross_frame_pairs
+        from econ_interp.stage0.stimuli.pair_inputs import substitute
+
+        within = {k: v for k, v in pair.items() if k not in {'donor_frame', 'within_frame_pair_id'}}
+        within['id'] = pair.get('within_frame_pair_id')
+        if not cross_frame or pair not in cross_frame_pairs([within]):
+            raise Blocked('Cross-frame donor must bind an equivalent canonical Cell 1 or 3 pair')
+        donor_original = substitute(original, 'a', pair['donor_a'], templates[original['template']],
+                                    {'patch_pair_id': pair['id'], 'donor_frame': donor_frame},
+                                    role_frames={'a': donor_frame})
+        donor_swapped = swap_labels(donor_original)
     donor, counter_label_donor = ((donor_original, donor_swapped) if recipient is original else
                                   (donor_swapped, donor_original))
     order = 1 if recipient['listing_order'][0] == 'a' else -1
     if binding['a_first_sign'] != order:
         raise Blocked('Pair listing order changed')
+    if 'a_label_sign' in binding:
+        roles = recipient['label_roles']
+        label = recipient['labels'][roles.index('a')]
+        if (binding['a_label_sign'] != (1 if label == min(recipient['labels']) else -1)
+                or any(binding[role] != recipient['formal']['options'][roles.index(role)] for role in ('a', 'b'))):
+            raise Blocked('Pair menu or counterbalanced label differs from its formal prompt')
     cluster = clusters[problem]
 
     def encode(prompt, identifier):
         record = tokenize(tokenizer, prompt, config, assistant_prefill=None)
+        if exploratory_sites:
+            record['exploratory_sites'] = {'b_final': record['sites']['b']['final']}
         if exploratory_sites and order == 1:
             offsets = record['offsets']
             start = record['body_start']
@@ -41,8 +63,8 @@ def encode_pair(pair, prompts, templates, tokenizer, config, *, revision, assign
             numbers = record['sites']['a']['numbers']
             if not before or not last or not numbers:
                 raise Blocked('Exploratory site positions must align to prompt character offsets')
-            record['exploratory_sites'] = {'before_a': before[-1], 'answer_instruction_end': last[-1],
-                                           'a_last_number': numbers[-1], 'b_final': record['sites']['b']['final']}
+            record['exploratory_sites'].update(before_a=before[-1], answer_instruction_end=last[-1],
+                                               a_last_number=numbers[-1])
         roles = prompt['label_roles']
         label_ids = [record['label_ids'][roles.index(role)] for role in ('a', 'b')]
         return {**record, 'label_ids': label_ids, 'id': identifier, 'split': split, 'problem_id': problem,

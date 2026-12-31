@@ -1,10 +1,12 @@
 """One-pass feature replay for the routed development probes."""
 from collections import defaultdict
+from contextlib import nullcontext
 
 import numpy as np
+from safetensors import safe_open
 
 from econ_interp.shared.guards import Blocked
-from econ_interp.shared.io import file_hash, read_json
+from econ_interp.shared.io import digest, file_hash, read_json
 from econ_mechanistic.shared.interventions import positions
 from econ_mechanistic.stage1.packed_archive import read_features, verify_index
 from econ_mechanistic.stage1.packed_capture import restore
@@ -35,12 +37,9 @@ def plan_feature_reads(train, validation, sites):
     return plan
 
 
-def features(output, capture, train, validation, sites, remote):
+def features(output, capture, train, validation, sites, remote, *, replay_dir=None):
     plan = plan_feature_reads(train, validation, sites)
-    requests = defaultdict(set)
-    for item in plan:
-        for key in (item['geometry'] + sum(item['features'], []) + sum(item['baseline'], [])):
-            requests[key[1]].add(key)
+    requests = feature_requests(plan)
     transfers = {'objects': 0, 'bytes': 0}
 
     def downloaded(size):
@@ -49,6 +48,35 @@ def features(output, capture, train, validation, sites, remote):
 
     refs = {ref['key'].rsplit('/', 1)[-1]: ref for ref in capture['objects']}
     values = {}
+    if 'batches' in capture:
+        from econ_mechanistic.stage1.archive_batches import restore as restore_batch
+
+        keys = {digest(key): key for group in requests.values() for key in group}
+        for batch in capture['batches']:
+            retained = batch['features']
+            if not retained:
+                continue
+            name = retained['file']
+            local = output/name
+            if local.exists():
+                scope = nullcontext(output)
+            else:
+                downloaded(batch['ref']['size_bytes'])
+                scope = restore_batch(output, batch, remote, selected={name})
+            with scope as folder:
+                path = folder/name
+                if file_hash(path) != retained['sha256']:
+                    raise Blocked('Retained probe features failed checksum verification')
+                with safe_open(path, framework='np') as pack:
+                    if sorted(pack.keys()) != retained['keys']:
+                        raise Blocked('Restored probe feature membership changed')
+                    for key in pack.keys():
+                        if key not in keys:
+                            raise Blocked('Probe design or retained feature inventory changed')
+                        values[keys.pop(key)] = pack.get_tensor(key)
+        if keys:
+            raise Blocked('Batched capture omitted required retained probe features')
+        requests.clear()
     for name, ref in refs.items():
         if not name.endswith('.index.json'):
             continue
@@ -63,8 +91,8 @@ def features(output, capture, train, validation, sites, remote):
         ref = refs[index['payload']['file']]
         if any(ref[k] != index['payload'][k] for k in ('sha256', 'size_bytes')):
             raise Blocked('Packed payload receipt differs from its index')
-        with restore(output, ref, index, remote, verified=downloaded) as pack:
-            values.update(read_features(pack, index, keys))
+        with restore(output, ref, index, remote, verified=downloaded, replay_dir=replay_dir) as pack:
+            values.update(read_features(pack, index, keys, payload_verified=True))
     if requests:
         raise Blocked('Packed capture omitted required development rows')
 
@@ -77,7 +105,16 @@ def features(output, capture, train, validation, sites, remote):
     return result, transfers
 
 
-def analyze(replayed, train, validation, bundle, gates, settings, *, seed, publish_span):
+def feature_requests(plan):
+    requests = defaultdict(set)
+    for item in plan:
+        for key in (item['geometry'] + sum(item['features'], []) + sum(item['baseline'], [])):
+            requests[key[1]].add(key)
+    return requests
+
+
+def analyze(replayed, train, validation, bundle, gates, settings, *, seed, publish_span,
+            baseline_fits=None, checkpoint=None):
     """Apply the existing Step 6 ridge, profile and number-geometry evaluators."""
     from econ_mechanistic.stage1 import archive_probe
     from econ_mechanistic.stage1.probe_profiles import grid_profile, rsa_alpha_difference
@@ -87,7 +124,12 @@ def analyze(replayed, train, validation, bundle, gates, settings, *, seed, publi
     train_groups, validation_groups = ([r['cluster_id'] for r in group] for group in (train, validation))
     for item in replayed:
         site, features, layer0 = item['site'], item['features'], item['baseline']
-        report = archive_probe.analyze(train, validation, features, layer0, settings, seed=seed)
+        view = None
+        if baseline_fits is not None:
+            role = site['role']
+            view = digest([role, [[positions(row, role) for row in group] for group in (train, validation)]])
+        report = archive_probe.analyze(train, validation, features, layer0, settings, seed=seed,
+                                       baseline_fits=baseline_fits, baseline_view=view)
         span = publish_span(site, features) if site['role'] == 'a_span' else None
         profiles = {}
         for kind in sorted(bundle['profiles']):
@@ -107,10 +149,13 @@ def analyze(replayed, train, validation, bundle, gates, settings, *, seed, publi
         geometry = item['geometry_rows']
         numbers = rsa_alpha_difference(item['geometry'], [r['amount'] for r in geometry], geometry,
                                        settings['curvature_grid'], bundle['geometry_draws'], seed=seed)
-        results.append({'site': site, **report, 'profiles': profiles, 'number_geometry': numbers,
-                        'target_aliases': {'chance_of_winning': {'target': 'probability_of_minimum',
-                                                               'offset_from_signed_target': 1}},
-                        'span_archive': span})
+        result = {'site': site, **report, 'profiles': profiles, 'number_geometry': numbers,
+                  'target_aliases': {'chance_of_winning': {'target': 'probability_of_minimum',
+                                                         'offset_from_signed_target': 1}},
+                  'span_archive': span}
+        if checkpoint is not None:
+            checkpoint(result)
+        results.append(result)
     return results
 
 

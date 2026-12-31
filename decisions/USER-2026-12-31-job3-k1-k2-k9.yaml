@@ -1,0 +1,27 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-31'
+source: User approval to build the matched training pairs, amend the grid to seven distinct layers/sites, and report both Cell 3 analyses.
+checkpoint_approval: false
+instructions:
+  K1_job3_whole_line_design:
+    decision: approved
+    policy: dedicated_equal_length_pool
+    match_digit_pattern: true
+    source: existing_formal_training_recipients_and_donors
+    count_ref: stimuli.das_train_pairs
+  K2_job3_whole_line_sites:
+    decision: approved
+    count: 7
+    role: a_span
+    selection: deepest_consecutive_eligible_layers
+    eligibility: development_cluster_ci_lower_bound_meets_full_site_floor
+    routing: measure_and_report_existing_routing_with_resolved_estimate_required
+    insufficient_sites: unresolved
+  K9_ev_cell3:
+    decision: approved
+    primary: ev_equivalence
+    secondary: original_input_swap_reference
+    reuse_same_measurements: true
+    methods_note: Use the existing Cell 2 equivalence margin and confidence level for EV Cell 3. Use the input-swap direction to orient the equivalence analysis. Retain the literal original D33 calculation and report a secondary swap-oriented ratio when its EV-predicted denominator is undefined.
+scope: Pre-freeze protocol. The seven-site rule applies to frozen core-cohort Step 7. The earlier exploratory runs and B-final scope remain as recorded.

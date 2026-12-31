@@ -339,8 +339,18 @@ def fixed_chance_effects(kernel, pairs, localization, *, layers, repetitions, se
                       for (direction, layer, role), rows in sorted(by_site.items())]}
 
 
+def deepest_span_block(sites, *, order, count, minimum):
+    eligible = {s['layer']: s for s in sites if s['role'] == 'a_span' and s['order'] == order
+                and s['screen'] == 'all' and compare(s, minimum, 'cluster_ci', minimum=True) == 'PASS'}
+    for last in sorted(eligible, reverse=True):
+        layers = range(last-count+1, last+1)
+        if all(layer in eligible for layer in layers):
+            return [eligible[layer] for layer in layers]
+    return []
+
+
 def route(kernel, pairs, localization, *, layers, attention_path, repetitions, seed, cost_max, npe_min, count,
-          basis='point_estimate_with_cluster_ci', report_cells=(), exploratory=False):
+          basis='point_estimate_with_cluster_ci', report_cells=(), exploratory=False, exact_span_block=False):
     accepted, tables = [], []
     cache = {}
     def measure(selected, site, modules):
@@ -377,7 +387,7 @@ def route(kernel, pairs, localization, *, layers, attention_path, repetitions, s
         if judgment == 'UNRESOLVED' or site['role'] == 'answer_position':
             # An answer-position scalar does not establish two distinct option slots.
             continue
-        if judgment == 'PASS':
+        if exact_span_block or judgment == 'PASS':
             accepted.append(site)
             continue
         accepted.extend(s for s in localization['sites'] if s['role'] == 'a_span' and s['layer'] == layer
@@ -385,7 +395,10 @@ def route(kernel, pairs, localization, *, layers, attention_path, repetitions, s
                         and compare(s, npe_min, basis, minimum=True) == 'PASS')
     if exploratory:
         return {'analysis': 'exploratory', 'knockouts': tables}
-    selected = sorted(accepted, key=lambda s: (-s['estimate'], s['layer'], s['role'] != 'a_final'))[:count]
+    if exact_span_block:
+        selected = sorted(accepted, key=lambda s: s['layer']) if len(accepted) == count else []
+    else:
+        selected = sorted(accepted, key=lambda s: (-s['estimate'], s['layer'], s['role'] != 'a_final'))[:count]
     by_cell = []
     if report_cells:
         condition = localization['condition']

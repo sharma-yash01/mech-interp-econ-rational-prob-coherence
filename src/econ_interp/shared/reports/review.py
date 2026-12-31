@@ -166,12 +166,13 @@ def measurements(gate, evidence, report, gates):
     elif gate == 'profile.power':
         checks.extend(_profile_checks(evidence.get('synthetic_evidence', evidence), gates, evidence.get('equality_tolerance')))
     elif gate == 'C1.winner':
-        for target, comparisons in evidence.get('comparisons', {}).items():
-            if evidence.get('winner') and target != evidence['winner']:
+        selection = evidence.get('result', {}).get('selection', evidence)
+        for target, comparisons in selection.get('comparisons', {}).items():
+            if selection.get('winner') and target != selection['winner']:
                 continue
             for rival, comparison in comparisons.items():
                 checks.append(criterion(target+' advantage over '+rival+' CI lower', comparison.get('ci', [None])[0], 'gt', 0., 'paired confidence interval excludes zero'))
-            checks.append(criterion(target+' story-consistent share', evidence.get('story_shares', {}).get(target), 'ge',
+            checks.append(criterion(target+' story-consistent share', selection.get('story_shares', {}).get(target), 'ge',
                                     gates['das']['story_consistent_min_share'], 'config/gates.yaml:das.story_consistent_min_share'))
     else:
         rules = {
@@ -321,7 +322,7 @@ def write_review(root, report, evidence, *, run=None, reason=None, references=No
     # wins over today's settings for the corresponding gate, without mutating it.
     from copy import deepcopy
     gates = deepcopy(gates)
-    prefixes = {'C3': 'cell2_filter', 'C3.confounds': 'stimuli.confounds', 'C7': 'power',
+    prefixes = {'C1.winner': 'das', 'C1.permuted': 'das', 'C3': 'cell2_filter', 'C3.confounds': 'stimuli.confounds', 'C7': 'power',
                 'C2.utility_gate': 'behavior.utility_gate', 'C2.coherence': 'profile.coherence_precondition',
                 'C2.localization': 'localization', 'C2.routing': 'routing', 'degradation': 'degradation',
                 'necessity': 'necessity', 'C6': 'circuit.entry', 'transfer': 'transfer',

@@ -469,14 +469,14 @@ def supplement_source(root, config):
     return source, pilot_fit(root, config["pilot_output"]), templates
 
 
-def substitute(row, role, lottery, template, binding):
+def substitute(row, role, lottery, template, binding, *, role_frames=None):
     """Re-render one formal menu with a single option replaced; everything else is held fixed."""
     from econ_interp.shared.templates import render
 
     options = list(row["formal"]["options"])
     options[row["label_roles"].index(role)] = lottery
     formal = {**row["formal"], "options": options}
-    derived = {**row, **render(formal, template, row["frame"], row["order"]), "formal": formal,
+    derived = {**row, **render(formal, template, row["frame"], row["order"], role_frames=role_frames), "formal": formal,
                **binding, "ledger_id": digest([row["ledger_id"], binding, lottery])}
     derived.pop("id")
     return {"id": digest(derived), **derived}

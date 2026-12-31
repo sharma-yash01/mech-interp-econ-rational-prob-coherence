@@ -180,17 +180,33 @@ def _validate_branches(root, record, reports, policy, gate, model, freeze_manife
             failed = next(r for r in reports if r.gate_id == 'C2.localization')
             if failed.branch_taken != 'behavioral_only_fallbacks_exhausted':
                 raise Blocked('Localization terminal branch requires measured fallback exhaustion')
+        if gate == 'HUMAN-4' and expected['decision'] == 'CONTINUE':
+            from econ_mechanistic.shared.study_job3_reports import confirmation_bindings
+
+            manifest = record.get('confirmation_manifest')
+            if manifest not in record['inputs']:
+                raise Blocked('HUMAN-4 requires the bound confirmation manifest')
+            inputs, outputs = confirmation_bindings(root, model, manifest)
+            if not inputs <= record['inputs'].keys() or not outputs <= record['outputs'].keys():
+                raise Blocked('HUMAN-4 omits confirmation inputs or replay rotations')
         if gate == 'HUMAN-5':
             complete = record.get('stage2a_completion')
             if complete not in values or values[complete].get('status') != 'COMPLETE' or values[complete].get('model') != model:
                 raise Blocked('Circuit entry requires bound model-specific Stage 2a completion')
+            from econ_mechanistic.shared.stage2a_readiness import verify_completion
+
+            completed = verify_completion(root, {'path': complete, 'sha256': record['inputs'][complete]}, model)
+            human4 = read_json(checked(root, record['predecessor']))
+            if completed['manifest'] != read_json(checked(root, human4['confirmation_manifest'])):
+                raise Blocked('Stage 2a completion differs from the predecessor confirmation')
     if record.get('evaluation') != expected or record['decision'] != expected['decision']:
         raise Blocked('Recorded branch differs from evidence-based evaluation')
 
 
 def produce_transition(root, *, gate, model, inputs, outputs, gate_reports, evaluation,
                        run_directory, run_id, predecessor=None, validation_losses=None,
-                       stage2a_completion=None, snapshot_sha256=None, expansion_freeze=None):
+                       stage2a_completion=None, snapshot_sha256=None, expansion_freeze=None,
+                       confirmation_manifest=None):
     """Publish an immutable checked transition and retain its HUMAN-X review.
 
     No fixture shortcut: tests use isolated roots, and production admission still
@@ -224,6 +240,8 @@ def produce_transition(root, *, gate, model, inputs, outputs, gate_reports, eval
         record['validation_losses'] = validation_losses
     if stage2a_completion:
         record['stage2a_completion'] = stage2a_completion
+    if confirmation_manifest:
+        record['confirmation_manifest'] = confirmation_manifest
     if expansion_freeze:
         record.update(expansion_freeze=expansion_freeze, expansion_freeze_sha256=file_hash(checked(root, expansion_freeze)))
     validate_transition(root, record, gate=gate, model=model, allow_terminal=True)

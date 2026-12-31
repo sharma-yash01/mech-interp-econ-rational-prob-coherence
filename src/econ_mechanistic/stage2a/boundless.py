@@ -21,6 +21,10 @@ class Boundless(nn.Module):
         self.width = width
 
     def forward(self, base, source):
+        if not self.training:
+            matrix = self.rotation.rotate_layer.weight
+            mask = self.rotation.intervention_population < self.edge()
+            return base + (((source-base) @ matrix) * mask) @ matrix.T
         # pyvene's mask indexes the first dimension. Treat each selected token as
         # one row while sharing a single rotation and boundary over the span.
         return self.rotation(base.reshape(-1, self.width), source.reshape(-1, self.width)).reshape_as(base)
@@ -35,7 +39,10 @@ class Boundless(nn.Module):
         return settings['boundary_penalty']*self.rotation.intervention_boundaries.clamp(1e-3, 1).sum()
 
     def learned_dimensions(self):
-        return float(self.rotation.intervention_boundaries.detach().clamp(1e-3, 1).item()*self.width)
+        return int((self.rotation.intervention_population < self.edge()).sum().item())
+
+    def edge(self):
+        return self.rotation.intervention_boundaries.detach().clamp(1e-3, 1)*self.width
 
 
 def fit_grid(bands, layers, comparison_sites, targets, *, center_first=False):

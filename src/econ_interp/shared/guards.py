@@ -55,9 +55,15 @@ def no_go(root):
     for path in sorted((Path(root)/"decisions").glob("NOGO-*.yaml")):
         record=yaml.safe_load(path.read_text()) or {}
         if record.get("decision")!="RESUME" or not record.get("signed_by") or not record.get("signed_at"):
-            # A Stage 1 stop for one model was written after the Stage 0
-            # checkpoints, so it cannot block them.
-            later_model_stop = (record.get('gate_id') in {'C3.confounds', 'C2.localization', 'C2.routing'} and record.get('model')
+            # A later-stage stop for one model cannot block its Stage 0 checkpoints.
+            if (scope and record.get('gate_id') == 'C4.floor' and record.get('model')
+                    and path.name == f"NOGO-C4.floor.{record['model']}.yaml"
+                    and set(record.get('affected', ())) == {'job3.step09', 'job3.step10'}
+                    and (scope[0] not in record['affected'] or scope[1] not in {None, record['model']})):
+                continue
+            step7_stop = record.get('gate_id') in {'C1.winner', 'C1.permuted'}
+            later_model_stop = ((step7_stop or record.get('gate_id') in {'C3.confounds', 'C2.localization', 'C2.routing'})
+                                and record.get('model')
                                 and path.name == f"NOGO-{record['gate_id']}.{record['model']}.yaml")
             # D73 continues these models with an unresolved causal headline; the stop stays on file.
             if (record.get('gate_id') == 'C7' and record.get('model') and path.name == f"NOGO-C7.{record['model']}.yaml"
@@ -65,7 +71,9 @@ def no_go(root):
                 continue
             if later_model_stop and scope and scope[0] in {'HUMAN-1', 'HUMAN-2'}:
                 continue
-            if (scope and scope[1] and record.get("gate_id") in {"C3", "C3.confounds", "C7", "C2.localization", "C2.routing"} and
+            if step7_stop and later_model_stop and scope and scope[0] in {'HUMAN-3', 'job2.step04', 'job2.step05', 'job2.step06'}:
+                continue
+            if (scope and scope[1] and record.get("gate_id") in {"C3", "C3.confounds", "C7", "C2.localization", "C2.routing", "C1.winner", "C1.permuted"} and
                     record.get("model") and scope[1] != record["model"] and
                     path.name == f'NOGO-{record["gate_id"]}.{record["model"]}.yaml'):
                 continue
@@ -77,6 +85,8 @@ def no_go(root):
                            'freeze.power', 'benchmark.run', 'benchmark.prepare', 'benchmark.certify',
                            'benchmark.budget', 'benchmark.smoke', 'environment.lock',
                            'pilot-inference', 'train-validation-inference'}
+            if step7_stop and later_model_stop and scope and scope[0] in independent:
+                continue
             if (scope and scope[0] in independent and record.get('gate_id') == 'profile.power'
                     and set(record.get('affected', [])) == {'profile_scoring', 'coherence_prerequisite', 'cohort_freeze'}):
                 continue

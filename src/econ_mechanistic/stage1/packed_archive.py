@@ -228,10 +228,11 @@ def verify_payload(path, index):
             raise Blocked('Packed payload differs from its indexed tensors')
 
 
-def read_features(path, index, requests):
+def read_features(path, index, requests, *, payload_verified=False):
     """Return pooled requests keyed by (boundary, prompt ID, site position tuple)."""
     verify_index(index)
-    verify_payload(path, index)
+    if not payload_verified:
+        verify_payload(path, index)
     prompts = {row['id']: row for row in index['prompts']}
     layers = {layer: i for i, layer in enumerate(index['layers'])}
     result = {}
@@ -248,7 +249,7 @@ def read_features(path, index, requests):
     return result
 
 
-def merge_stats(output, sources, shape, *, sidecars=False):
+def merge_stats(output, sources, shape, *, sidecars=False, destination=None):
     """Read the small batch moments and combine them into separate split summaries."""
     merged = defaultdict(lambda: Moments(shape))
     for path, index in sources:
@@ -261,7 +262,7 @@ def merge_stats(output, sources, shape, *, sidecars=False):
             verify_payload(path, index)
         with safe_open(path, framework='pt', device='cpu') as archive:
             merged[index['split']].add(*(archive.get_tensor(field) for field in ('count', 'mean', 'variance')))
-    return {split: write_tensors(output/f'exploratory-{split}-moments.safetensors',
+    return {split: write_tensors((destination or output)/f'exploratory-{split}-moments.safetensors',
                                  moment_specs(shape), moments.tensors())[0] for split, moments in merged.items()}
 
 

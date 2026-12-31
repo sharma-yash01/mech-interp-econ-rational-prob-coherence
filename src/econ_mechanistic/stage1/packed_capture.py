@@ -53,7 +53,7 @@ def select_rows(bundle, count):
 
 
 def run_capture(output, rows, shape, kernel, ledger, policy, settings, identity, *, attention, make_context,
-                forbidden=()):
+                forbidden=(), feature_requests=None, remote=None):
     """The context and estimate precede all forwards. Each index seals one resumable pack."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
@@ -78,6 +78,24 @@ def run_capture(output, rows, shape, kernel, ledger, policy, settings, identity,
         checksummed = [enqueue(ledger, policy, p) for p in (path, path.with_suffix('.tar.sha256'))]
         if not any(output.glob('exploratory-*.index.json')):
             ledger.wait(scope=output)
+        if settings.get('archive_batches'):
+            from econ_mechanistic.stage1.archive_batches import run_batches
+
+            if remote is None:
+                raise Blocked('Batched capture needs a verified archive transport')
+
+            def capture_batch(batch):
+                return capture_pack(output, batch, shape, kernel, scope=settings['scope'],
+                                    attention=attention, run_sha256=run_sha, forbidden=forbidden,
+                                    before_prompt=lambda: wait_for_capture(output, ledger))
+
+            batches = run_batches(output, plans, shape, ledger, policy, run_sha, checksummed,
+                                  capture=capture_batch, requests=feature_requests or {}, remote=remote,
+                                  reserve=reserve, enqueue=enqueue)
+            summary = {'analysis': 'exploratory', 'status': 'CAPTURE_VERIFIED', 'run_sha256': run_sha,
+                       'records': len(rows), 'estimate': details, 'objects': checksummed, 'batches': batches}
+            _publish(output/'exploratory-capture-complete.json', canonical(summary)+b'\n')
+            return summary
         for batch in plans:
             index_path = output/(batch.name+'.index.json')
             if index_path.exists():
@@ -107,7 +125,7 @@ def run_capture(output, rows, shape, kernel, ledger, policy, settings, identity,
 
 
 @contextmanager
-def restore(output, ref, index, remote, *, verified=None):
+def restore(output, ref, index, remote, *, verified=None, replay_dir=None):
     """Read one verified pack at a time; retain no downloaded model data on disk."""
     path = output/index['payload']['file']
     if path.is_file():
@@ -115,7 +133,7 @@ def restore(output, ref, index, remote, *, verified=None):
         yield path
         return
     from tempfile import TemporaryDirectory
-    with TemporaryDirectory(dir=output, prefix='.read-') as cache:
+    with TemporaryDirectory(dir=replay_dir or output, prefix='.read-') as cache:
         path = Path(cache)/path.name
         remote.get(ref, path)
         verify_payload(path, index)

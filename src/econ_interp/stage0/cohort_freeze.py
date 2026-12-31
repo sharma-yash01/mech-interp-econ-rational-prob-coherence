@@ -131,7 +131,7 @@ def prepare(root, config, *, outcomes=None):
     root = Path(root).resolve()
     required = {'schema_version', 'models', 'inputs', 'def_resolutions'}
     optional = {'run_snapshot', 'gate_reports', 'validation_losses', 'human1',
-                'environment_lock', 'prereg_text'}
+                'environment_lock', 'prereg_text', 'job3_inputs'}
     if config.get('schema_version') != 2 or not required <= config.keys() or set(config) - required - optional:
         raise ValueError('Cohort snapshot needs the configured models and their input artifacts')
     policy = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
@@ -196,6 +196,26 @@ def prepare(root, config, *, outcomes=None):
             }
         if transition:
             names |= set(transition["inputs"]) | set(transition["gate_reports"]) | {transition["predecessor"]}
+    if 'job3_inputs' in config:
+        from econ_interp.stage0.stimuli.job3_inputs import freeze_bindings
+
+        declarations = config.get('job3_inputs', {})
+        eligible = {model for model, item in selection.get('models', {}).items() if item['status'] == 'ELIGIBLE'}
+        if not eligible <= declarations.keys() or not declarations.keys() <= config['models'].keys():
+            raise Blocked('Declare Job 3 freeze inputs for every eligible model')
+        minimum = parse_data(safe_path(root, 'config/gates.yaml').read_bytes())['stimuli']['heuristic_diagnostic_min']
+        step7 = policy['analysis'].get('step7', {})
+        for model in sorted(eligible if outcomes is not None else declarations):
+            names.update(freeze_bindings(root, entry=declarations[model], model=model, policy=policy, minimum=minimum))
+            if 'whole_line_sites' in step7:
+                pool = f'artifacts/job1/{model}/pairs/whole-line'
+                record = read_json(safe_path(root, f'{pool}/manifest.json'))
+                if ((record.get('model'), record.get('status')) != (model, 'CONSTRUCTED') or
+                        record.get('sha256') != file_hash(safe_path(root, f'{pool}/pairs.parquet')) or
+                        any(file_hash(safe_path(root, name)) != sha for name, sha in record['inputs'].items())):
+                    raise Blocked('K1 pool differs from the bound construction inputs')
+                names.update((f'{pool}/manifest.json', f'{pool}/pairs.parquet', *record['inputs']))
+        names.update(step7[key]['authority'] for key in ('whole_line_sites', 'ev_cell3') if key in step7)
     model_selections = {}
     for model, entry in config['models'].items():
         if set(entry) != {'model_config', 'artifacts'}:
@@ -206,6 +226,12 @@ def prepare(root, config, *, outcomes=None):
         names.add(entry['model_config'])
         artifacts = entry['artifacts']
         ineligible = selection.get('models', {}).get(model, {}).get('status') == 'INELIGIBLE'
+        if not ineligible and artifacts.get('pairs'):
+            from econ_interp.stage0.stimuli.development_pairs import verify_view, view_paths
+            pairs = safe_path(root, artifacts['pairs'])
+            if view_paths(pairs)[0].is_file():
+                manifest, data, _ = verify_view(pairs, model, source_hash=file_hash(pairs))
+                names.update(str(path.relative_to(root)) for path in (manifest, data))
         for kind, name in artifacts.items():
             if ineligible or kind in {'behavior_report', 'power'}:
                 names |= tracking_files(root, [name])

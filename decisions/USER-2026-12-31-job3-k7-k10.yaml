@@ -1,0 +1,34 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-31'
+source: User direction on K6, K7, K10, K1 and K2 after the exploratory Steps 4–5 review.
+checkpoint_approval: false
+instructions:
+  K7_job3_step7_pre_freeze:
+    decision: approved
+    analysis: exploratory
+    steps: [7]
+    splits: [train, validation]
+    site_selection: Select sites using train and validation evidence only.
+    models:
+      exploratory-qwen2.5-72b-instruct:
+        K10: approved
+        sites: [{role: b_final, layer: 52}]
+      exploratory-qwen3-32b:
+        K10: approved
+        sites: [{role: b_final, layer: 47}]
+      gemma-2-9b-it:
+        K10: approved
+        sites: [{role: b_final, layer: 20}]
+  operator_sequence:
+    - Complete the build locally.
+    - Deploy through Git under operator control.
+    - The operator launches Job 3 and resumes exploratory Step 6 on EC2 after their prerequisites are met.
+open_before_use:
+  - K6 ranks and procedure for the exploratory grid.
+  - Bind each model's development-view and Job 2 continuation hashes to the final operator record.
+  - K1 whole-line pair pool and K2 frozen site admission if those paths are used.
+  - Same-commit B300 acceptance, timing and operator launch.
+preserved:
+  - B-final is exploratory and does not enter frozen winner selection, HUMAN-4 or Step 8.
+  - Existing frozen admission, gate thresholds, required controls and sealed held-out set apply.

@@ -1,0 +1,5 @@
+purpose: study
+job2: job2-config/exploratory-qwen3-32b.yaml
+execution:
+  method: serial
+  microbatch: 4

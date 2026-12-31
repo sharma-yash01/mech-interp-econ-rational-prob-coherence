@@ -155,106 +155,43 @@ def probe(context):
 
 
 def train_das(context):
-    from econ_mechanistic.stage2a.das import train
-    from econ_mechanistic.stage2a.selection import select_target
+    from shutil import copyfile
 
-    pairs = context.pairs("train_pairs")
-    validation = context.pairs("validation_pairs")
-    expected = {"utility", "ev", "max_payoff"} if context.config["target_branch"] == "utility" else {"ev", "max_payoff"}
-    if any(set(pair["target_p_a"]) != expected for pair in pairs+validation):
-        raise Blocked("Fixture grid must retain all rivals for its declared branch")
+    from econ_mechanistic.stage2a.step7 import SerialFits, run_grid, site_pool
+    from econ_mechanistic.stage2a.targets import rivals
+
+    branch = context.config["target_branch"]
+    expected = set(rivals(branch))
+    def adapt(key):
+        output = []
+        for pair in context.pairs(key):
+            declared = pair["target_p_a"]
+            if set(declared) != expected:
+                raise Blocked("Fixture grid requires every rival on its declared branch")
+            output.append({**pair, "primary": True, "template": pair.get("template", "canonical"),
+                           "cell": pair.get("cell", 1), "donor_problem_id": pair.get("donor_problem_id", pair["id"]),
+                           "targets": {t: {"p_a": probability, "base_p_a": .5, "predicted_change": float(
+                               np.log(probability/(1-probability)))} for t, probability in declared.items()}})
+        return output
+
+    train, validation = adapt("train_pairs"), adapt("validation_pairs")
     settings = {**context.policy["analysis"]["das"], "epochs": context.config["fixture_epochs"]}
-    seeds = context.config["fit_seeds"]
-    if len(seeds) != 3 or len(set(seeds)) != 3:
-        raise ValueError("DAS comparison requires three distinct seeds")
     sites = [Site(**configs) for configs in context.config["sites"]]
-    ranks = context.config["ranks"]
-    masks = {target: [bool(pair["story_consistent"][target]) for pair in validation] for target in expected}
-    common = np.logical_and.reduce(list(masks.values()))
-
-    def instrument_for(target, site, rank, seed, *, permutation=None):
-        values = [p["target_p_a"][target] for p in pairs]
-        if permutation is not None:
-            values = [values[int(i)] for i in permutation]
-        train_pairs = [{**p, "target_p_a": value} for p, value in zip(pairs, values)]
-        instrument, training = train(context.kernel, site, train_pairs, width=context.width,
-                                     rank=rank, seed=seed, batch_seed=context.config["seed"], settings=settings)
-        return instrument, training
-
-    def score(target, instrument, site):
-        result = []
-        for pair in validation:
-            label = pair["target_p_a"][target] > .5
-            clean = bool(context.kernel.baseline(pair["recipient"])["gap"] > 0)
-            patch = bool(context.kernel.patch(pair["recipient"], pair["donor"], site, instrument=instrument)["gap"] > 0)
-            result.append(float(patch == label)-float(clean == label))
-        return result
-
-    grid, finalists, instruments = [], {}, {}
-    if not common.any():
-        return {"decision": "UNRESOLVED", "reason": "No shared fixture story-consistent items"}
-    for target in sorted(expected):
-        scores = []
-        for site in sites:
-            for rank in ranks:
-                instrument, training = instrument_for(target, site, rank, seeds[0])
-                observations = score(target, instrument, site)
-                mean = float(np.mean(np.asarray(observations)[common]))
-                grid.append({"target": target, "site": vars(site), "rank": rank, "adjusted_ia": mean,
-                             "training_losses": training["losses"]})
-                scores.append((mean, rank, site, observations, instrument))
-        _, rank, site, initial, instrument = min(scores, key=lambda x: (-x[0], x[1], x[2].module, x[2].role))
-        instruments[target] = (rank, site, [instrument])
-        finalists[target] = [initial]
-        for seed in seeds[1:]:
-            instrument, _ = instrument_for(target, site, rank, seed)
-            instruments[target][2].append(instrument)
-            finalists[target].append(score(target, instrument, site))
-    gate_fixture = {**context.gates, "bootstrap": {**context.gates["bootstrap"], "gate_B": context.repetitions}}
-    # Selection sees only fixture observations with declared simulated development roles.
-    validation_rows = [{**p, "split": "validation"} for p in validation]
-    selection = select_target(validation_rows, finalists, masks, gates=gate_fixture, seed=context.config["seed"])
-    winner = selection.get("winner")
-    if winner is not None:
-        rank, site, fitted = instruments[winner]
-        rng = np.random.default_rng(context.config["seed"])
-        control_values = []
-        for seed in context.config["permutation_seeds"]:
-            instrument, _ = instrument_for(winner, site, rank, seed, permutation=rng.permutation(len(pairs)))
-            control_values.append(float(np.mean(np.asarray(score(winner, instrument, site))[common])))
-        if not control_values:
-            raise Blocked("Fixture winner requires permuted target controls")
-        selected = sorted((float(np.mean(np.asarray(values)[common])), seed, i)
-                          for i, (values, seed) in enumerate(zip(finalists[winner], seeds)))[1]
-        mean, seed, index = selected
-        winner_path = context.output/"fixture-rotation.pt"
-        context.output.mkdir(parents=True, exist_ok=True)
-        if winner_path.exists():
-            saved = torch.load(winner_path, weights_only=True)
-            if not all(torch.equal(saved[k], v) for k, v in fitted[index].state_dict().items()):
-                raise Blocked("Fixture winner rotation changed")
-        else:
-            torch.save(fitted[index].state_dict(), winner_path)
-        selection.update(rank=rank, site=vars(site), seed=seed, rotation_sha256=file_hash(winner_path),
-                         permuted=control_values, permuted_p95=float(np.quantile(control_values, .95)))
-        class RandomRotation:
-            def __init__(self, seed):
-                random = torch.Generator().manual_seed(seed)
-                self.basis, _ = torch.linalg.qr(torch.randn(context.width, rank, generator=random))
-
-            def __call__(self, base, source):
-                return base+((source-base) @ self.basis) @ self.basis.T
-
-        random_seeds = context.config.get("random_subspace_seeds", context.config["permutation_seeds"])
-        selection["matched_random"] = [
-            float(np.mean(np.asarray(score(winner, RandomRotation(random_seed), site))[common]))
-            for random_seed in random_seeds
-        ]
-        if not selection["matched_random"]:
-            raise Blocked("Fixture winner requires matched random-subspace controls")
-        if mean <= selection["permuted_p95"]:
-            selection["decision"] = "UNRESOLVED"
-    return {"decision": selection["decision"], "selection": selection, "grid": grid}
+    ranks, seeds = context.config["ranks"], context.config["fit_seeds"]
+    if len(seeds) != 3 or len(set(seeds)) != 3:
+        raise Blocked("DAS comparison requires three distinct seeds")
+    pools = {site: site_pool(train, site)[0] for site in sites}
+    gates = {**context.gates, "bootstrap": {**context.gates["bootstrap"], "gate_B": context.repetitions}}
+    controls = context.config["permutation_seeds"]
+    random = context.config.get("random_subspace_seeds", controls)
+    runner = SerialFits(context.kernel, context.width, context.output, digest(context.config), settings,
+                        context.config["seed"], None, gates)
+    result = run_grid(runner, branch, sites, [], pools, validation, seeds, ranks, control_seeds=controls,
+                      random_seeds={rank: random for rank in ranks}, support_targets=False)
+    if result.get("replay"):
+        rotation = context.output/result["replay"]["winner"]["rotation"]
+        copyfile(rotation, context.output/"fixture-rotation.pt")
+    return result
 
 
 def measure_once(context):
@@ -296,6 +233,8 @@ def measure_once(context):
                               "input_swap_gap": float(context.kernel.baseline(donor)["gap"]),
                               "patched_gap": float(context.kernel.patch(recipient, donor, site,
                                                                         instrument=instrument)["gap"])}
+                result.update({key: pair[key] for key in ('cell', 'predicted_change', 'max_payoff_change')
+                               if key in pair})
                 path = context.artifact(filename, result)
                 ref = objects.put(path, ledger.prefix+"/results/"+filename)
                 ledger.commit(claim, [ref])
@@ -303,9 +242,9 @@ def measure_once(context):
         return results
 
     def ratio(rows):
-        effect = np.mean([r["patched_gap"]-r["baseline_gap"] for r in rows])
-        input_effect = np.mean([r["input_swap_gap"]-r["baseline_gap"] for r in rows])
-        return float(effect/input_effect) if input_effect else None
+        from econ_mechanistic.stage2a.scoring import recovery
+        return recovery(rows, repetitions=context.repetitions, seed=context.config['seed'],
+                        unoriented_fixture=True)['estimate']
 
     results = measure("full_site_floor")
     recovery = ratio(results)
@@ -343,14 +282,19 @@ def measure_once(context):
     return report
 
 def main(step):
-    parser = argparse.ArgumentParser(description=f"Run synthetic Step {step} apparatus and report checks.")
+    parser = argparse.ArgumentParser(description=f"Run Step {step} apparatus and report checks.")
     parser.add_argument("--config", type=Path, required=step != 6)
     parser.add_argument("--output", type=Path, required=step != 6)
-    if step in {4, 5, 6}:
+    if step in {4, 5, 6, 7}:
         parser.add_argument("--pre-freeze", action="store_true",
-                            help="Exploratory study run before the cohort freeze (D75)")
+                            help="Exploratory study route with recorded Step 7 authority" if step == 7 else
+                            "Exploratory study run before the cohort freeze (D75)")
     if step == 6:
         parser.add_argument("--upload-service", action="store_true", help="Run one shared uploader for Step 6 jobs")
+    if step == 7:
+        parser.add_argument("--boundless", action="store_true", help="Run the separate exploratory D52 queue")
+        parser.add_argument("--devices", help="Comma-separated visible CUDA devices for fit workers")
+        parser.add_argument("--time-first-fit", action="store_true")
     args = parser.parse_args()
     root = package_root()
     if step == 6 and args.upload_service:
@@ -363,6 +307,18 @@ def main(step):
         parser.error("--config and --output are required")
     output = args.output.resolve()
     config = parse_data(args.config.read_bytes())
+    if step == 7 and config.get('purpose') == 'study':
+        from econ_mechanistic.shared.study_job3 import run
+
+        try:
+            result = run(root, config, output, pre_freeze=args.pre_freeze, boundless=args.boundless,
+                         devices=args.devices.split(',') if args.devices else None,
+                         time_first_fit=args.time_first_fit)
+        except (Blocked, OSError, ValueError, KeyError) as exc:
+            print(f'BLOCKED: {exc}', file=sys.stderr)
+            return 2
+        print({'step': 7, **result})
+        return 2 if result['decision'] == 'UNRESOLVED' or result['decision'].startswith('BLOCKED') else 0
     if step in {4, 5, 6} and config.get('purpose') == 'study':
         from econ_mechanistic.shared.study_job2 import run
         try:
@@ -374,6 +330,8 @@ def main(step):
         return 2 if result['decision'] == 'UNRESOLVED' and not result.get('completed') else 0
     if getattr(args, 'pre_freeze', False):
         parser.error('--pre-freeze needs a study config')
+    if step == 7 and (args.boundless or args.devices or args.time_first_fit):
+        parser.error('--boundless, --devices and --time-first-fit need a study config')
     context = Fixture(config, output, root)
     from econ_mechanistic.shared import fixture_followup
     operation = {4: localize, 5: route, 6: probe, 7: train_das, 8: measure_once,

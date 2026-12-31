@@ -749,8 +749,12 @@ def pairs(root, config, gates, action):
     write_json(root/config["output"]/"clusters.json", cluster_map)
     write_json(root/config["output"]/"dependency-links.json",
                sorted({edge[1:] for edge in links if edge[0] != "test" and edge[1] != edge[2]}))
-    write_parquet(root/config["output"]/"pairs.parquet",
-                  [{**p, "cluster_id": cluster_map[p["recipient"]["problem_id"]]} for p in result+repeated])
+    pair_path = root/config["output"]/"pairs.parquet"
+    pair_rows = [{**p, "cluster_id": cluster_map[p["recipient"]["problem_id"]]} for p in result+repeated]
+    write_parquet(pair_path, pair_rows)
+    from econ_interp.stage0.stimuli.development_pairs import eligible, publish_view
+    if any(eligible(pair) for pair in pair_rows):
+        publish_view(pair_path, config["model"], rows=pair_rows)
     if rebuild:
         output = root/config["output"]
         write_json(output/"manifest.json", {

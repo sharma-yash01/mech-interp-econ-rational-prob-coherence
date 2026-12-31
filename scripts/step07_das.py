@@ -1,4 +1,4 @@
-"""Fixture-only Step 7 driver."""
+"""Run fixture or admitted serial Step 7 DAS."""
 from pathlib import Path
 import sys
 

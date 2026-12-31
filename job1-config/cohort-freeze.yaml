@@ -8,6 +8,24 @@ environment_lock: reports/environment_lock/linux-nvidia.json
 prereg_text: prereg/PREREG.md
 validation_losses: artifacts/job1/cohort-freeze/validation-losses.json
 
+# Formal Job 3 inputs produced before the measured cohort freeze.
+job3_inputs:
+  exploratory-qwen2.5-72b-instruct:
+    design: artifacts/job3/exploratory-qwen2.5-72b-instruct/pre-freeze/design.json
+    heuristics: artifacts/job3/exploratory-qwen2.5-72b-instruct/pre-freeze/heuristics.json
+    cross_frame: artifacts/job3/exploratory-qwen2.5-72b-instruct/pre-freeze/cross-frame.json
+    degradation: job3-config/degradation-pins.json
+  exploratory-qwen3-32b:
+    design: artifacts/job3/exploratory-qwen3-32b/pre-freeze/design.json
+    heuristics: artifacts/job3/exploratory-qwen3-32b/pre-freeze/heuristics.json
+    cross_frame: artifacts/job3/exploratory-qwen3-32b/pre-freeze/cross-frame.json
+    degradation: job3-config/degradation-pins.json
+  gemma-2-9b-it:
+    design: artifacts/job3/gemma-2-9b-it/pre-freeze/design.json
+    heuristics: artifacts/job3/gemma-2-9b-it/pre-freeze/heuristics.json
+    cross_frame: artifacts/job3/gemma-2-9b-it/pre-freeze/cross-frame.json
+    degradation: job3-config/degradation-pins.json
+
 models:
   exploratory-qwen2.5-72b-instruct:
     model_config: config/models/exploratory-qwen2.5-72b-instruct.yaml

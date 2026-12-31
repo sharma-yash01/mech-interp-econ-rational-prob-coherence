@@ -6,7 +6,7 @@ from econ_interp.shared.frames import describe
 from econ_interp.shared.profile_grid import grid
 
 
-def render(item, template, frame, order):
+def render(item, template, frame, order, *, role_frames=None):
     """Character spans refer to the rendered body, before chat wrapping."""
     spans={}
     if item["kind"]=="choice":
@@ -17,8 +17,10 @@ def render(item, template, frame, order):
         if order=="reverse": indices.reverse()
         lines=[]
         text=template.prefix+"\n" if template.prefix else ""
+        role_frames = role_frames or {}
         for i in indices:
-            line=f"Option {labels[i]}: {describe(item['options'][i],frame)}"
+            option_frame = role_frames.get(roles[i], frame)
+            line=f"Option {labels[i]}: {describe(item['options'][i],option_frame)}"
             start=len(text)
             text+=line+"\n"
             spans[roles[i]]={"line":[start,start+len(line)],"numbers":[[start+m.start(),start+m.end()] for m in re.finditer(r"-?\d+(?:/\d+|\.\d+)?",line.split(":",1)[1])]} 

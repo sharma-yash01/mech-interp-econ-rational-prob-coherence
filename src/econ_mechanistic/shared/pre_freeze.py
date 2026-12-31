@@ -99,12 +99,13 @@ def _hashes(root, names):
     return {name: file_hash(safe_path(root, name)) for name in sorted(set(names))}
 
 
-def _verified(root, name, model):
+def _verified(root, name, model, *, historical_policy=None):
     value = read_json(safe_path(root, name))
     if (value.get('status'), value.get('analysis'), value.get('model')) != ('PRE_FREEZE', 'exploratory', model):
         raise Blocked('Wrong pre-freeze snapshot scope')
     for path, expected in value['files'].items():
-        if file_hash(safe_path(root, path)) != expected:
+        actual = safe_path(root, historical_policy if historical_policy and path == 'config/scientific-spec.yaml' else path)
+        if file_hash(actual) != expected:
             raise Blocked(f'Changed pre-freeze input: {path}')
     return value
 
@@ -135,7 +136,7 @@ def eligibility(root, model, policy):
     return entry, names
 
 
-def handoff(root, config, *, create):
+def handoff(root, config, *, create, historical_policy=None):
     """Verify the model's snapshot. Step 4 writes it once, before measuring anything."""
     from econ_interp.stage0.cohort_freeze import repaired_stimulus_bindings
     from econ_interp.stage0.stimuli.fixed_chance import freeze_bindings, manifest_path
@@ -146,7 +147,15 @@ def handoff(root, config, *, create):
         raise Blocked('Pre-freeze Job 2 covers the cohort models only')
     target = snapshot_path(model)
     if (root/target).is_file():
-        snapshot = _verified(root, target, model)
+        if historical_policy is not None:
+            original = parse_data(safe_path(root, historical_policy).read_bytes())
+            current = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
+            for section in ('step7', 'stage2a'):
+                if section not in original['analysis']:
+                    current['analysis'].pop(section, None)
+            if current != original:
+                raise Blocked('Historical Job 2 policy differs outside the new Job 3 methods')
+        snapshot = _verified(root, target, model, historical_policy=historical_policy)
         if (root/CONTINUATION_AUTHORITY).is_file() and snapshot.get('continuation') != continuation_authority(root):
             raise Blocked('Start O29 in a fresh checkout with a rebuilt D40 inventory')
         return snapshot

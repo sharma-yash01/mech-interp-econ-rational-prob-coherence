@@ -139,17 +139,27 @@ def presentation(row):
     return tuple(row[k] for k in ("split", "template", "frame", "a_first_sign", "a_label_sign"))
 
 
+def digit_pattern(option):
+    return sorted((p, len(str(abs(int(x))))) for p, x in Lottery.from_dict(option).outcomes)
+
+
 def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance, iso_metric='raw', constructed=None,
-           preferred_per_recipient=None, exact_splits=()):
+           preferred_per_recipient=None, exact_splits=(), validate_whole_line=None):
     if fitted["fit_splits"] != ["pilot"]:
         raise ValueError("Pair design must use pilot-only fits")
     if iso_tolerance < 0 or count <= 0 or count % 2:
         raise ValueError("Declare pair tolerance and an even count, half per label assignment")
+    if validate_whole_line is not None and (cell != DAS_POOL or constructed is not None or
+            any(row['split'] != 'train' for row in (*recipients, *donors))):
+        raise ValueError('Whole-line DAS must use formal train recipients and donors')
     accepted, rejected = [], Counter()
     fit_sha256 = digest(fitted)
     by_presentation = defaultdict(list)
     for donor in donors:
-        by_presentation[presentation(donor)].append(donor)
+        key = presentation(donor)
+        if validate_whole_line is not None:
+            key += (donor['option_a_token_length'], tuple(digit_pattern(donor['a'])))
+        by_presentation[key].append(donor)
     own = defaultdict(list)
     for donor in constructed or ():
         if donor["cell"] == cell:
@@ -167,7 +177,10 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
         if constructed is None:
             if exact:
                 raise ValueError("Exact span selection requires fully rendered constructed donors")
-            candidates = by_presentation[presentation(recipient)]
+            key = presentation(recipient)
+            if validate_whole_line is not None:
+                key += (recipient['option_a_token_length'], tuple(digit_pattern(recipient['a'])))
+            candidates = by_presentation[key]
             rejected["split_presentation_position_or_label_mismatch"] += len(donors)-len(candidates)
         else:
             # A donor built for this recipient changes option A and nothing else.
@@ -191,6 +204,24 @@ def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_toleranc
     if min(map(len, by_label.values())) < count//2:
         return {"status": "INSUFFICIENT", "required": count, "pairs": [], **summary}
     rng = np.random.default_rng(seed)
+    if validate_whole_line is not None:
+        validated = []
+        for available in by_label.values():
+            selected = []
+            seen = set()
+            for index in rng.permutation(available):
+                pair = pair_record(*accepted[int(index)], fitted, gates, cell=cell, fit_sha256=fit_sha256,
+                                   seed=seed, iso_metric=iso_metric, donor_source='design')
+                if pair['id'] not in seen and validate_whole_line(pair):
+                    selected.append(pair)
+                    seen.add(pair['id'])
+                    if len(selected) == count//2:
+                        break
+            if len(selected) != count//2:
+                return {'status': 'INSUFFICIENT_RENDERED_SPANS', 'required': count, 'pairs': [], **summary}
+            validated.extend(selected)
+        return {'status': 'CONSTRUCTED', 'seed': seed, **summary,
+                'pairs': [validated[i] for i in rng.permutation(count)]}
     picked = []
     for available in by_label.values():
         # D72: later donors only fill a label that the preferred donors leave short.

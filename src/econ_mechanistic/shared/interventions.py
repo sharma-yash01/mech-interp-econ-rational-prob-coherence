@@ -90,6 +90,8 @@ class LiveInterventions:
                 raise ValueError('Answer position outside encoded input')
 
     def inputs(self, row):
+        if row.get('split') == 'test':
+            self.check([row])
         device = next(self.model.parameters()).device
         ids = torch.tensor([row['input_ids']], dtype=torch.long, device=device)
         return {"input_ids": ids, "attention_mask": torch.ones_like(ids), "use_cache": False}
@@ -97,11 +99,14 @@ class LiveInterventions:
     def forward(self, row):
         return self.model(**self.inputs(row)).logits
 
-    def readout(self, logits, row):
+    def readout(self, logits, row, *, label_logits=False):
         full = logits[0, row['answer_position']].float()
         selected = full[row['label_ids']]
-        return {'gap': selected[0]-selected[1], 'p_a': selected.softmax(-1)[0],
-                'valid_mass': full.softmax(-1)[row['label_ids']].sum()}
+        value = {'gap': selected[0]-selected[1], 'p_a': selected.softmax(-1)[0],
+                 'valid_mass': full.softmax(-1)[row['label_ids']].sum()}
+        if label_logits:
+            value['label_logits'] = selected
+        return value
 
     def baseline(self, row):
         self.check([row])
@@ -206,15 +211,49 @@ class LiveInterventions:
         return {site: value[:, [u.index(p) for p in selected]].detach().clone()
                 for roles, u, value in zip(by_module.values(), units, values) for site, selected in roles.items()}
 
-    def patch(self, recipient, donor, site, *, instrument=None, gradients=False, source=None):
+    def reverse_interchange(self, recipient, donor, sites, instrument):
+        """DEF-6: restore the clean recipient projection at each donor layer."""
+        self.check([recipient, donor])
+        if recipient['split'] != donor['split'] or not sites or len({s.module for s in sites}) != len(sites):
+            raise Blocked('Reverse interchange requires one aligned site per layer')
+        width = self.model.config.hidden_size
+        estimate = sum(len(positions(recipient, site.role)) for site in sites)*width*next(self.model.parameters()).element_size()
+        print(f'Step 8 reverse-interchange capture estimate: {estimate} bytes', flush=True)
+        sources = self.capture_sites(recipient, sites)
+        units = [positions(donor, site.role) for site in sites]
+        if any(source.shape[1] != len(indices) or not indices or min(indices) < 0
+               or max(indices) >= len(donor['input_ids']) for source, indices in zip(sources.values(), units, strict=True)):
+            raise Blocked('Reverse interchange has unequal or invalid spans')
+        calls = set()
+
+        def replace_at(site):
+            def replace(base, source, **_):
+                if site in calls or base.shape != source.shape:
+                    raise Blocked('Invalid reverse interchange invocation')
+                calls.add(site)
+                return instrument(base.float(), source.float()).to(base.dtype)
+            return replace
+
+        with torch.no_grad():
+            output = pyvene_apply(self.model, [
+                {'component': site.module+'.output', 'unit': 'pos', 'max_number_of_units': len(indices),
+                 'intervention': replace_at(site)}
+                for site, indices in zip(sites, units, strict=True)],
+                self.inputs(donor), locations={'sources->base': (None, [[u] for u in units])},
+                sources=[sources[site] for site in sites])
+        if calls != set(sites):
+            raise Blocked('Reverse interchange did not execute at every frozen layer')
+        return self.readout(output.intervened_outputs.logits, donor)
+
+    def patch(self, recipient, donor, site, *, instrument=None, gradients=False, source=None, label_logits=False):
         """`source` reuses this donor's value from `capture_sites` instead of running the donor again."""
         self.check([recipient, donor])
         if recipient['split'] != donor['split']:
             raise Blocked('Donor and recipient must share split')
         return self._patch_source(recipient, site, self.capture(donor, site) if source is None else source,
-                                 instrument=instrument, gradients=gradients)
+                                 instrument=instrument, gradients=gradients, label_logits=label_logits)
 
-    def _patch_source(self, recipient, site, source, *, instrument=None, gradients=False):
+    def _patch_source(self, recipient, site, source, *, instrument=None, gradients=False, label_logits=False):
         """Apply a captured same-model site value in the scope of the checked caller."""
         from pyvene import VanillaIntervention
 
@@ -244,4 +283,47 @@ class LiveInterventions:
                                     self.inputs(recipient), indices, source=source)
             if calls != 1:
                 raise ValueError('Patch must execute exactly once')
-            return self.readout(output.intervened_outputs.logits, recipient)
+            return self.readout(output.intervened_outputs.logits, recipient, label_logits=label_logits)
+
+    def rotate_batch(self, recipients, donors, site, *, pad_token_id, instrument=None,
+                     sources=None, gradients=False, label_logits=False):
+        """Patch ragged positions in one padded forward, with gradients through the instrument."""
+        if not recipients or len(recipients) != len(donors):
+            raise ValueError('Explicit matching recipient and donor batches required')
+        self.check([*recipients, *donors])
+        if sources is None:
+            sources = [self.capture(row, site) for row in donors]
+        selections = []
+        for recipient, donor, source in zip(recipients, donors, sources, strict=True):
+            selected = positions(recipient, site.role)
+            donor_selected = positions(donor, site.role)
+            if (recipient['split'] != donor['split'] or not selected or len(selected) != len(donor_selected)
+                    or min(selected) < 0 or max(selected) >= len(recipient['input_ids'])
+                    or min(donor_selected) < 0 or max(donor_selected) >= len(donor['input_ids'])
+                    or source.ndim != 3 or source.shape[:2] != (1, len(selected))):
+                raise Blocked('Unaligned batched interchange')
+            selections.append((selected, source.detach()))
+        calls = 0
+
+        def replace(base, _source):
+            nonlocal calls
+            calls += 1
+            result = base.clone()
+            for i, (selected, source) in enumerate(selections):
+                current = base[i:i+1, selected]
+                source = source.to(device=base.device)
+                if source.shape != current.shape or source.dtype != current.dtype:
+                    raise Blocked('Batched donor shape or precision differs from the live site')
+                # Keep the serial instrument arithmetic for each ragged site.
+                changed = source if instrument is None else instrument(current.float(), source.float()).to(base.dtype)
+                if changed.shape != current.shape:
+                    raise Blocked('Batched instrument changed the residual shape')
+                result[i:i+1, selected] = changed
+            return result
+
+        with torch.set_grad_enabled(gradients):
+            result = pyvene_apply(self.model, {'component': site.module+'.output', 'intervention': replace},
+                                  self.batch_inputs(recipients, pad_token_id)).intervened_outputs.logits
+            if calls != 1:
+                raise Blocked('Batched intervention did not execute exactly once')
+            return [self.readout(result[i:i+1], row, label_logits=label_logits) for i, row in enumerate(recipients)]

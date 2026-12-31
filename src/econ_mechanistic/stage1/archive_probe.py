@@ -1,5 +1,6 @@
 """Archive and replay the encoded development rows used by Step 6."""
 from contextlib import nullcontext
+from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
@@ -138,12 +139,38 @@ def archive_span_features(root, output, rows, values, storage_policy):
         return object_ref
 
 
-def analyze(train, validation, site_features, layer1, settings, *, seed):
+def array_identity(array):
+    contiguous = np.ascontiguousarray(array)
+    return array.shape, array.dtype.str, array.strides, sha256(memoryview(contiguous).cast('B')).hexdigest()
+
+
+class BaselineFits:
+    """Keep exact reference diagnostics for one model run."""
+
+    def __init__(self):
+        self.results = {}
+        self.hits = 0
+
+    def fit(self, key, *args):
+        if key in self.results:
+            self.hits += 1
+        else:
+            self.results[key] = fit_probe(*args)[1]
+        return self.results[key]
+
+
+def analyze(train, validation, site_features, layer1, settings, *, seed, baseline_fits=None, baseline_view=None):
     """Compare readouts on disjoint dependency clusters and a fixed cluster control."""
     groups, valid_groups = ([r['cluster_id'] for r in bucket] for bucket in (train, validation))
     parsed = tuple(np.asarray([r['parsed_numbers'] for r in bucket]) for bucket in (train, validation))
     nuisance = tuple(np.column_stack(values) for values in zip(parsed, layer1))
     joint = tuple(np.column_stack(values) for values in zip(nuisance, site_features))
+    baselines = {'parsed_numbers': parsed, 'layer_1': layer1, 'joint_baselines': nuisance}
+    designs = {'site': site_features, **baselines, 'site_plus_baselines': joint}
+    if baseline_fits is not None:
+        observations = [[(r['id'], r['cluster_id']) for r in bucket] for bucket in (train, validation)]
+        context = digest([observations, settings, 'sklearn-standard-scaler-ridge-r2-v1'])
+        identities = {tag: tuple(map(array_identity, matrices)) for tag, matrices in baselines.items()}
     rng = np.random.default_rng(seed)
 
     def permute_clusters(group_ids):
@@ -166,9 +193,15 @@ def analyze(train, validation, site_features, layer1, settings, *, seed):
     for name in sorted(train[0]['targets']):
         y, vy = (np.asarray([r['targets'][name] for r in bucket]) for bucket in (train, validation))
         fits = {}
-        for tag, (x, vx) in {'site': site_features, 'parsed_numbers': parsed, 'layer_1': layer1,
-                             'joint_baselines': nuisance, 'site_plus_baselines': joint}.items():
-            _, fits[tag] = fit_probe(x, y, groups, vx, vy, valid_groups, settings)
+        if baseline_fits is not None:
+            target = (name, array_identity(y), array_identity(vy))
+        for tag, (x, vx) in designs.items():
+            args = (x, y, groups, vx, vy, valid_groups, settings)
+            if baseline_fits is not None and tag in baselines:
+                view = None if tag == 'parsed_numbers' else baseline_view
+                fits[tag] = baseline_fits.fit((tag, context, view, identities[tag], target), *args)
+            else:
+                _, fits[tag] = fit_probe(*args)
         _, control = fit_probe(site_features[0], y[train_perm], groups, site_features[1],
                                vy[validation_perm], valid_groups, settings)
         residual = vy[dissociation]-np.asarray(fits['joint_baselines']['validation_predictions'])[dissociation]

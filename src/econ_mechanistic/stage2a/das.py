@@ -1,18 +1,36 @@
 """Matched-budget DAS instrument fitting; target selection is a separate task."""
-import torch
 from copy import deepcopy
+import math
+
+import torch
 
 from econ_interp.shared.guards import Blocked
 from econ_interp.shared.io import digest
 
 
+def patched(kernel, site, pairs, *, instrument=None, gradients=False, donor_sources=None,
+            microbatch_size=1, pad_token_id=None, label_logits=False):
+    recipients, donors = ([p[side] for p in pairs] for side in ('recipient', 'donor'))
+    sources = None
+    if donor_sources is not None:
+        sources = [donor_sources(row) if callable(donor_sources) else donor_sources[row['id']] for row in donors]
+    if microbatch_size > 1:
+        return kernel.rotate_batch(recipients, donors, site, pad_token_id=pad_token_id, instrument=instrument,
+                                   sources=sources, gradients=gradients, label_logits=label_logits)
+    return [kernel.patch(recipient, donor, site, instrument=instrument, gradients=gradients,
+                         source=None if sources is None else sources[i], label_logits=label_logits)
+            for i, (recipient, donor) in enumerate(zip(recipients, donors, strict=True))]
+
+
 def train(kernel, site, pairs, *, width, rank, seed, batch_seed, settings, fixture_factory=None,
-          resume=None, checkpoint=None, safe_point=None, donor_sources=None):
+          resume=None, checkpoint=None, safe_point=None, donor_sources=None, microbatch_size=1,
+          pad_token_id=None, accepted=False):
     boundless = settings.get('boundless')
-    if donor_sources is not None and not kernel.fixture:
-        raise Blocked('Cached DAS donor states currently require a fixture kernel')
-    if boundless is not None and (not kernel.fixture or fixture_factory is not None):
-        raise Blocked('Boundless training is enabled on fixtures pending study acceptance')
+    if not kernel.fixture and (boundless is not None or donor_sources is not None or microbatch_size != 1) and not accepted:
+        raise Blocked('Optimized study DAS requires admitted execution')
+    if (type(microbatch_size) is not int or not 1 <= microbatch_size <= settings['batch_size']
+            or (microbatch_size > 1 and (type(pad_token_id) is not int or pad_token_id < 0))):
+        raise ValueError('Invalid DAS microbatch or padding configuration')
     if not pairs or rank <= 0 or rank > width:
         raise ValueError('Nonempty training pairs and valid rank required')
     allowed = {'fixture'} if kernel.fixture else {'train'}
@@ -25,10 +43,15 @@ def train(kernel, site, pairs, *, width, rank, seed, batch_seed, settings, fixtu
     if boundless is not None:
         from econ_mechanistic.stage2a.boundless import Boundless
 
-        if set(boundless) != {'temperature_start', 'temperature_end', 'boundary_penalty'}:
-            raise ValueError('Declare the Boundless fixture temperature schedule and boundary penalty')
-        if not (boundless['temperature_start'] >= boundless['temperature_end'] > 0 and boundless['boundary_penalty'] >= 0):
-            raise ValueError('Invalid Boundless fixture schedule or boundary penalty')
+        parameters = {'temperature_start', 'temperature_end', 'boundary_penalty'}
+        rates = {'rotation_lr', 'boundary_lr'}
+        if (set(boundless) not in (parameters, parameters | rates)
+                or (not kernel.fixture and not rates <= set(boundless))
+                or fixture_factory is not None
+                or not all(type(v) in (int, float) and math.isfinite(v) for v in boundless.values())
+                or not boundless['temperature_start'] >= boundless['temperature_end'] > 0
+                or boundless['boundary_penalty'] < 0 or any(boundless.get(key, 1) <= 0 for key in rates)):
+            raise ValueError('Declare valid Boundless temperature, penalty and optimizer settings')
         fixture_factory = lambda: Boundless(width)
     if fixture_factory is None:
         from pyvene import LowRankRotatedSpaceIntervention
@@ -41,13 +64,20 @@ def train(kernel, site, pairs, *, width, rank, seed, batch_seed, settings, fixtu
     options = settings['optimizer']
     if options['name'] != 'Adam':
         raise ValueError('Unsupported recorded DAS optimizer')
-    optimizer = torch.optim.Adam([p for p in instrument.parameters() if p.requires_grad], lr=options['lr'], betas=tuple(options['betas']),
+    groups = [p for p in instrument.parameters() if p.requires_grad]
+    if boundless is not None and 'boundary_lr' in boundless:
+        boundary = instrument.rotation.get_boundary_parameters()
+        groups = [{'params': [p for p in groups if p is not boundary], 'lr': boundless['rotation_lr']},
+                  {'params': [boundary], 'lr': boundless['boundary_lr']}]
+    optimizer = torch.optim.Adam(groups, lr=options['lr'], betas=tuple(options['betas']),
                                  eps=options['eps'], weight_decay=options['weight_decay'])
     generator = torch.Generator().manual_seed(batch_seed)
     identity_inputs = {'revision': kernel.revision, 'site': vars(site), 'pairs': pairs, 'width': width,
                        'rank': rank, 'seed': seed, 'batch_seed': batch_seed, 'settings': settings}
     if donor_sources is not None:
-        identity_inputs['cached_donors'] = True
+        identity_inputs['cached_donors'] = getattr(donor_sources, 'identity', True)
+    if microbatch_size != 1:
+        identity_inputs['microbatch'] = [microbatch_size, pad_token_id]
     identity = digest(identity_inputs)
     losses, orders = [], [torch.randperm(len(pairs), generator=generator).tolist() for _ in range(settings['epochs'])]
     next_batch = 0
@@ -74,13 +104,14 @@ def train(kernel, site, pairs, *, width, rank, seed, batch_seed, settings, fixtu
             if boundless is not None:
                 instrument.prepare_batch(batch_index, total_batches, boundless)
             total = 0.
-            for index in batch:
-                pair = pairs[index]
-                cached = {} if donor_sources is None else {'source': donor_sources[pair['donor']['id']]}
-                result = kernel.patch(pair['recipient'], pair['donor'], site,
-                                      instrument=instrument, gradients=True, **cached)
-                target = result['gap'].new_tensor(pair['target_p_a'])
-                loss = torch.nn.functional.binary_cross_entropy_with_logits(result['gap'], target)
+            for offset in range(0, len(batch), microbatch_size):
+                items = [pairs[i] for i in batch[offset:offset+microbatch_size]]
+                readouts = patched(kernel, site, items, instrument=instrument, gradients=True,
+                                   donor_sources=donor_sources, microbatch_size=microbatch_size,
+                                   pad_token_id=pad_token_id)
+                gaps = torch.stack([r['gap'] for r in readouts])
+                targets = gaps.new_tensor([p['target_p_a'] for p in items])
+                loss = torch.nn.functional.binary_cross_entropy_with_logits(gaps, targets, reduction='sum')
                 if not torch.isfinite(loss):
                     raise Blocked('Nonfinite DAS loss')
                 (loss/len(batch)).backward()

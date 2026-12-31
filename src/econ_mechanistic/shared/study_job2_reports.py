@@ -17,6 +17,7 @@ def publish(root, output, config, value, gates, *, pre_freeze=False):
     reports_root = root/'reports'/PRE_FREEZE if pre_freeze else root/'reports'
     name, threshold = ('C2.localization', gates['localization']) if step == 4 else ('C2.routing', gates['routing'])
     if step == 4:
+        threshold = result.get('site_selection', threshold)
         values = result['candidates']
         best = max(values, key=lambda x: x['estimate']) if values else {}
     else:

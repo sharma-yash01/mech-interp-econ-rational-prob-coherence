@@ -5,6 +5,7 @@ from importlib.metadata import version
 from pathlib import Path
 import os
 import signal
+import subprocess
 import sys
 from uuid import uuid4
 from threading import Event
@@ -15,7 +16,7 @@ sys.path.insert(0, str(ROOT/'src'))
 from econ_interp.shared.config import ModelConfig, load
 from econ_interp.shared.config_data import parse_data
 from econ_interp.shared.guards import Blocked, execution_scope, no_go
-from econ_interp.shared.io import canonical, digest, file_hash, git_revision, read_json, write_json
+from econ_interp.shared.io import canonical, digest, file_hash, git_revision, read_json, source_hash, write_json
 from econ_interp.shared.models.adapters import load_model
 from econ_interp.shared.models.registry import boundaries
 from econ_interp.shared.reports.review import _publish
@@ -83,14 +84,16 @@ def checked_gpu(root, config, spec):
 
 def capture(root, upstream, output, config, storage, settings, ledger, *, smoke):
     spec, bundle, identity, _, _ = checked_bundle(root, upstream, config)
+    routed = []
+    smoke_leaf = 'exploratory-batched-smoke' if settings.get('archive_batches') else 'exploratory-packed-smoke'
     if (upstream/pre_freeze.CONTINUATION_AUTHORITY).is_file():
         if file_hash(safe_path(root, pre_freeze.CONTINUATION_AUTHORITY)) != file_hash(safe_path(upstream, pre_freeze.CONTINUATION_AUTHORITY)):
             raise Blocked('Step 6 requires matching O29 authority')
         source = upstream/f'artifacts/job2/{config["model"]}/{pre_freeze.NAME}'
-        smoke_binding = output.parent/'exploratory-packed-smoke/exploratory-step06-binding.json'
+        smoke_binding = output.parent/smoke_leaf/'exploratory-step06-binding.json'
         localization_only = (not (source/'step05.json').is_file() if smoke or not smoke_binding.is_file()
                              else read_json(smoke_binding)['probe'] == 'blocked_missing_routing')
-        binding, _ = bind_steps(upstream, config['model'], producer_commit=identity['steps45_commit'],
+        binding, routed = bind_steps(upstream, config['model'], producer_commit=identity['steps45_commit'],
                                 step6_commit=identity['step6_commit'], output=output,
                                 localization_only=localization_only)
         identity['steps45_binding'] = binding
@@ -107,12 +110,12 @@ def capture(root, upstream, output, config, storage, settings, ledger, *, smoke)
     if smoke:
         timing = attention_timing(output, rows, shape, kernel, settings, identity_sha256=timing_id)
     else:
-        timing = read_json(output.parent/'exploratory-packed-smoke/exploratory-attention-timing.json')
+        timing = read_json(output.parent/smoke_leaf/'exploratory-attention-timing.json')
         selected_ids = [row['id'] for row in packed_capture.select_rows(bundle, size)]
         if (timing['run_sha256'] != digest([identity, settings, selected_ids])
                 or timing['prompt_count'] != size):
             raise Blocked('Run the same-commit twenty-prompt check before full capture')
-        smoke_output = output.parent/'exploratory-packed-smoke'
+        smoke_output = output.parent/smoke_leaf
         smoke_receipt = read_json(smoke_output/'exploratory-restore-check.json')
         smoke_capture = read_json(smoke_output/'exploratory-capture-complete.json')
         smoke_config = read_json(smoke_output/'exploratory-capture-config.json')
@@ -134,9 +137,13 @@ def capture(root, upstream, output, config, storage, settings, ledger, *, smoke)
                                                                        'draws': bundle['geometry_draws']},
                                           code_root=root, forbidden=private)
 
+    requests = {}
+    if settings.get('archive_batches') and routed and not smoke:
+        requests = packed_probe.feature_requests(packed_probe.plan_feature_reads(
+            bundle['train'], bundle['validation'], routed))
     result = packed_capture.run_capture(output, rows, shape, kernel, ledger, storage, settings, identity,
                                         attention=timing['include_attention'], make_context=make_context,
-                                        forbidden=private)
+                                        forbidden=private, feature_requests=requests, remote=transport(storage))
     if smoke:
         return restore_check(output, result, ledger, storage, transport(storage))
     return result
@@ -180,29 +187,37 @@ def probe(root, upstream, output, config, storage, ledger=None):
     return result
 
 
-def close(upstream, output, config, storage, ledger):
+def close(upstream, output, config, storage, ledger, *, capture_dir=None, verified_capture=None, analyzer=None):
     from types import SimpleNamespace
 
-    capture = read_json(output/'exploratory-capture-complete.json')
+    directory = capture_dir or output
+    capture = read_json(directory/'exploratory-capture-complete.json')
     source = upstream/f'artifacts/job2/{config["model"]}/{pre_freeze.NAME}'
     indexes = []
+    for batch in capture.get('batches', []):
+        members = batch['sealed']['manifest']['members']
+        for record in batch['packs']:
+            path = safe_path(directory, record['index'])
+            if file_hash(path) != members[record['index']]['sha256']:
+                raise Blocked('Packed batch index changed before closing')
+            indexes.append((directory/record['payload'], read_json(path)))
     for ref in capture['objects']:
         name = ref['key'].rsplit('/', 1)[-1]
         if name.endswith('.index.json'):
-            path = safe_path(output, name)
+            path = safe_path(directory, name)
             if file_hash(path) != ref['sha256']:
                 raise Blocked('Packed index changed before closing')
             value = read_json(path)
-            indexes.append((output/value['payload']['file'], value))
+            indexes.append((directory/value['payload']['file'], value))
     if not indexes:
         raise Blocked('Cannot close an empty Step 6 archive')
     sample = indexes[0][1]
     height = len(sample['layers'])
     width = sample['tensor_entries']['mean']['shape'][-1]
     shape = SimpleNamespace(outputs=tuple(range(height)), width=width)
-    moments = packed_archive.merge_stats(output, indexes, shape, sidecars=True)
+    moments = packed_archive.merge_stats(directory, indexes, shape, sidecars=True, destination=output)
     current = {name: source/name for name in packed_context.STEP45_FILES if (source/name).is_file()}
-    recorded = read_json(output/'exploratory-capture-config.json')
+    recorded = read_json(directory/'exploratory-capture-config.json')
     if git_revision(upstream) != recorded['steps45_commit']:
         raise Blocked('Closing pack requires the original Steps 4–5 checkout')
     binding = recorded.get('steps45_binding')
@@ -227,19 +242,25 @@ def close(upstream, output, config, storage, ledger):
         if binding and (read_json(probe_path).get('binding') != binding
                         or read_json(probe_path).get('capture_sha256') != digest(capture)):
             raise Blocked('Closing pack requires the probe from this capture')
+        if analyzer is not None and read_json(probe_path).get('analyzer') != analyzer:
+            raise Blocked('Closing pack requires the accepted analyzer and solver configuration')
 
     probes = {name: output/name for name in ('exploratory-step06.json', 'exploratory-step06-binding.json')
               if (output/name).is_file()}
-    logs = {action: output/f'exploratory-{action}.log' for action in ('capture', 'probe', 'upload')
-            if (output/f'exploratory-{action}.log').is_file()}
+    logs = {} if analyzer is not None else {
+        action: output/f'exploratory-{action}.log' for action in ('capture', 'probe', 'upload')
+        if (output/f'exploratory-{action}.log').is_file()}
     span = output/'span-sites'
     # Include versioned span-feature transfer objects if a probe generated them.
     with ledger.db() as db:
         prefix = str(span.resolve())+'/'
         import json
         extra = [json.loads(row['ref']) for row in db.execute(
-            "SELECT ref FROM uploads WHERE substr(path,1,?)=? AND state='LOCAL_EVICTABLE'", (len(prefix), prefix))]
-    objects = [*capture['objects'], *extra]
+            "SELECT ref FROM uploads WHERE substr(path,1,?)=? AND state='LOCAL_EVICTABLE'",
+            (len(prefix), prefix))]
+    if analyzer is not None:
+        extra.sort(key=lambda ref: ref['key'])
+    objects = [*(verified_capture or capture)['objects'], *extra]
     tar = output/'exploratory-closing.tar'
     packed_context.closing_pack(tar, upstream=current, probes=probes,
                                moments={split: output/ref['file'] for split, ref in moments.items()},
@@ -251,28 +272,167 @@ def close(upstream, output, config, storage, ledger):
               'run_sha256': capture['run_sha256'], 'closing': refs}
     if binding:
         result.update(binding_sha256=digest(binding), verdicts=binding['verdicts'], probe=binding['probe'])
+    if analyzer is not None:
+        refs = [ledger.lookup(storage, ref)['ref'] for ref in refs]
+        result.update(analyzer_sha256=digest(analyzer), capture_sha256=digest(capture),
+                      probe_sha256=file_hash(probe_path), closing=refs)
     _publish(output/'exploratory-upload-complete.json', canonical(result)+b'\n')
     return result
 
 
+def clean_commit(root):
+    commit = git_revision(root)
+    changes = subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=normal',
+                                       '--', 'src', 'scripts', 'config', 'job2-config', 'decisions'],
+                                      cwd=root, text=True)
+    # Upstream decision directories also contain run-local, untracked outputs.
+    if not commit or any(not line.startswith('?? decisions/') for line in changes.splitlines()):
+        raise Blocked('Use a clean, pinned checkout for the packed CPU analyzer and both producers')
+    return commit
+
+
+def preserved(root, upstream, capture_root, model, action, *, retain_features, expected_commit):
+    """Analyze restored legacy packs under an independent source and upload identity."""
+    from econ_mechanistic.stage1 import packed_resume
+    from econ_interp.shared.upload_watch import require_service
+
+    if len({root, upstream, capture_root}) != 3:
+        raise Blocked('Use distinct analyzer, Steps 4–5 and capture checkouts')
+    analyzer_commit, producer_commit, capture_commit = map(clean_commit, (root, upstream, capture_root))
+    if analyzer_commit != expected_commit:
+        raise Blocked('Analyzer checkout differs from the requested Git commit')
+    directory = capture_root/f'artifacts/job2/{model}/exploratory-packed'
+    output = root/f'artifacts/job2/{model}/exploratory-optimized-{capture_commit}'
+    config = parse_data(safe_path(capture_root, f'job2-config/{model}.yaml').read_bytes())
+    recorded = read_json(safe_path(directory, 'exploratory-capture-config.json'))
+    capture = read_json(safe_path(directory, 'exploratory-capture-complete.json'))
+    storage = policy_from_env()
+    if storage.backend != 's3':
+        raise Blocked('Packed CPU analysis requires the original private S3 destination')
+    original = storage.model_copy(update={
+        'prefix': f'{storage.prefix}/{capture_commit}/{model}/exploratory-packed',
+        'transfer_interval_seconds': None})
+    destination = original.model_copy(update={
+        'prefix': f'{storage.prefix}/{capture_commit}/optimized-step6/{analyzer_commit}/{model}'})
+    output.mkdir(parents=True, exist_ok=True)
+    with execution_scope('job2.step06', model), single_writer(output/'action.lock'):
+        no_go(root)
+        safe_path(upstream, pre_freeze.probe_path(model))
+        binding, sites = bind_steps(upstream, model, producer_commit=producer_commit,
+                                    step6_commit=capture_commit, output=output)
+        spec, bundle, identity, gates, settings = checked_bundle(capture_root, upstream, config)
+        if (not sites or len({digest(site) for site in sites}) != len(sites)
+                or config['model'] != model or capture['run_sha256'] != digest(recorded)
+                or any(recorded.get(key) != value for key, value in identity.items())
+                or recorded.get('steps45_binding') != binding or recorded['operator_config'] != config
+                or recorded['remote_policy_sha256'] != digest(original.model_dump())
+                or recorded['object_prefix'] != original.prefix):
+            raise Blocked('Preserved capture differs from its original producer, operator config or design')
+        verified, indexes = packed_resume.verify_capture(
+            directory, safe_path(capture_root, options()['ledger_path']), original, capture)
+        if {row['id'] for row in bundle['rows']} != {row['id'] for index in indexes for row in index['prompts']}:
+            raise Blocked('Capture prompt membership differs from the sealed development design')
+        analyzer = {'commit': analyzer_commit, 'source_sha256': source_hash(), 'entry_sha256': file_hash(__file__),
+                    'solver': 'sklearn-standard-scaler-ridge-r2-v1', 'runtime': packed_resume.solver_runtime(),
+                    'settings_sha256': digest(settings), 'gates_sha256': digest(gates), 'seed': config['seed'],
+                    'capture_sha256': digest(capture), 'versioned_objects_sha256': digest(verified['objects']),
+                    'binding_sha256': digest(binding), 'sites_sha256': digest(sites),
+                    'retain_features': retain_features, 'output_policy_sha256': digest(destination.model_dump())}
+        _publish(output/'exploratory-analyzer-config.json', canonical(analyzer)+b'\n')
+        if action == 'verify':
+            return {'status': 'CAPTURE_INPUTS_VERIFIED', 'model': model, 'indexes': len(indexes),
+                    'analyzer_sha256': digest(analyzer)}
+        ledger = UploadLedger(root/options()['ledger_path'])
+        if action == 'serve':
+            stop = Event()
+            for signum in (signal.SIGTERM, signal.SIGINT):
+                signal.signal(signum, lambda *_: stop.set())
+        else:
+            path = output/'exploratory-step06.json'
+            if action in ('probe', 'close') and path.exists():
+                result = read_json(path)
+                if (result.get('analyzer') != analyzer or result.get('binding') != binding
+                        or result.get('capture_sha256') != digest(capture)
+                        or result.get('report_sha256') != digest({key: value for key, value in result.items()
+                                                                 if key != 'report_sha256'})):
+                    raise Blocked('Existing optimized Step 6 result belongs to other evidence')
+                if action == 'probe':
+                    return result
+                require_service(output)
+                return close(upstream, output, config, destination, ledger, capture_dir=directory,
+                             verified_capture=verified, analyzer=analyzer)
+            if action == 'close':
+                raise Blocked('Finish the optimized Step 6 probe before closing')
+            if action == 'probe' and any(site['role'] == 'a_span' for site in sites):
+                require_service(output)
+
+            def span(site, values):
+                return packed_probe.export_span(output, site, (bundle['train'], bundle['validation']), values,
+                                                ledger, destination)
+
+            details = packed_resume.analyze(
+                action, output, analyzer, verified, directory, bundle, gates, settings, sites, transport(original),
+                width=indexes[0]['tensor_entries']['mean']['shape'][-1], policy=destination, publish_span=span)
+            if action == 'benchmark':
+                return details
+            result = {'decision': 'WRITTEN', 'analysis': 'exploratory', 'interpretation': 'correlational',
+                      'before_freeze': True, 'model': spec.name, 'binding': binding, 'analyzer': analyzer,
+                      'fit_recovery': identity['fit_recovery'], 'causal_headline': identity['causal_headline'],
+                      'capture_sha256': digest(capture), **details}
+            result['report_sha256'] = digest(result)
+            _publish(path, canonical(result)+b'\n')
+            return result
+    serve(model, output, ledger, destination, recorded['settings']['upload'], stop=stop)
+    return {'status': 'UPLOADER_STOPPED', 'model': model}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('capture', 'smoke', 'probe', 'serve', 'close', 'status'))
+    parser.add_argument('action', choices=('capture', 'smoke', 'probe', 'serve', 'close', 'status', 'verify', 'benchmark'))
     parser.add_argument('--model', required=True)
     parser.add_argument('--steps45-root', required=True, type=Path)
     parser.add_argument('--restart', action='store_true', help='Retry a recoverable capture process exit')
     parser.add_argument('--smoke-scope', action='store_true', help='Use the independent smoke upload scope')
+    parser.add_argument('--archive-batches', action='store_true', help='Use a new bounded-archive capture scope')
+    parser.add_argument('--capture-root', type=Path, help='Read a restored original packed capture')
+    parser.add_argument('--analyzer-commit', help='Require the deployed optimized analyzer commit')
+    parser.add_argument('--retain-features', action='store_true', help='Keep verified development matrices on disk')
     args = parser.parse_args()
     root, upstream = ROOT, args.steps45_root.resolve()
     if root == upstream:
         raise Blocked('Step 6 requires a second checkout')
+    if args.capture_root:
+        if (args.action not in {'verify', 'benchmark', 'serve', 'probe', 'close'} or not args.analyzer_commit
+                or args.archive_batches or args.smoke_scope or args.restart):
+            raise Blocked('Preserved captures require an analyzer commit and a read-only capture action')
+        try:
+            result = preserved(root, upstream, args.capture_root.resolve(), args.model, args.action,
+                               retain_features=args.retain_features, expected_commit=args.analyzer_commit)
+        except (OSError, ValueError, KeyError) as exc:
+            raise Blocked(f'Preserved Step 6 evidence or execution failed: {exc}') from exc
+        if args.action == 'probe':
+            result = {'decision': result['decision'], 'model': result['model'], 'sites': len(result['sites']),
+                      'report_sha256': result['report_sha256'],
+                      'performance_this_invocation': result['performance_this_invocation']}
+        print(canonical(result).decode())
+        return
+    if args.action in {'verify', 'benchmark'} or args.analyzer_commit or args.retain_features:
+        raise Blocked('Select the original packed capture with --capture-root')
     config = parse_data(safe_path(root, f'job2-config/{args.model}.yaml').read_bytes())
     if args.model != config['model']:
         raise Blocked('Step 6 model and operator config disagree')
     pre_freeze.authorize(root, args.model)
     settings = parse_data(safe_path(root, 'config/run/step6-packed.yaml').read_bytes())
     smoke = args.smoke_scope or args.action == 'smoke'
-    leaf = 'exploratory-packed-smoke' if smoke else 'exploratory-packed'
+    prefix_leaf = 'exploratory-batched' if args.archive_batches else 'exploratory-packed'
+    leaf = prefix_leaf+'-smoke' if smoke else prefix_leaf
+    if args.archive_batches:
+        settings['archive_batches'] = True
+        legacy = root/f'artifacts/job2/{args.model}/exploratory-packed'
+        if args.action in {'capture', 'smoke'} and (legacy/'exploratory-capture-complete.json').is_file():
+            existing = read_json(legacy/'exploratory-capture-complete.json')
+            if existing.get('status') == 'CAPTURE_VERIFIED':
+                raise Blocked('Reuse the existing verified packed capture at its recorded location')
     output = root/f'artifacts/job2/{args.model}/{leaf}'
     if args.action == 'status':
         path = output/'exploratory-upload-status.json'

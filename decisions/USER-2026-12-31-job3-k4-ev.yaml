@@ -1,0 +1,14 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-31'
+source: User selected EV for K4 after the Job 3 launch decision review.
+checkpoint_approval: false
+instructions:
+  K4_heuristic_comparator:
+    decision: approved
+    behavioral_branch: ev
+    value_target: ev
+    models: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+open_before_use:
+  - Bind each model's formal non-test recipients, allowed source splits and donor grid by hash in its K4_heuristic_menus record.
+  - Validate the required diagnostic menu supply before HUMAN-2.

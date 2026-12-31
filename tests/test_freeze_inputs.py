@@ -63,7 +63,21 @@ def isolated(root, *, failed=()):
         elif not (root/name).exists():
             (root/name).parent.mkdir(parents=True, exist_ok=True)
             (root/name).write_text("fixture "+name)
+    degradation = {}
+    for key, prefix in (("text", "text"), ("arc", "QA")):
+        asset = f"fixtures/degradation/{key}.json"
+        write_json(root/asset, [])
+        settings = policy["analysis"]["degradation"]
+        degradation[key] = {part: settings[f"{prefix}_{part}"] for part in ("dataset", "configuration", "split")}
+        degradation[key].update(revision="a"*40, files={asset: file_hash(root/asset)})
+    for paths in CONFIG["job3_inputs"].values():
+        write_json(root/paths["degradation"], {"schema_version": 1, "datasets": degradation})
     for number, model in enumerate(MODELS):
+        k1 = f'artifacts/job1/{model}/pairs/whole-line'
+        write_parquet(root/k1/'pairs.parquet', [{'id': 'K1-fixture', 'fixture': 'K1 train pair'}])
+        authority = policy['analysis']['step7']['whole_line_sites']['authority']
+        write_json(root/k1/'manifest.json', {'model': model, 'status': 'CONSTRUCTED',
+                   'sha256': file_hash(root/k1/'pairs.parquet'), 'inputs': {authority: file_hash(root/authority)}})
         fit = {"id": "crra-contextual", "fit_splits": ["pilot", "train"], "spec": {"family": "crra", "noise": {"kind": "contextual"}}}
         evidence = {"C2.family": {"selected_id": fit["id"], "model": model}}
         paths = SELECTIONS["models"][model]
@@ -103,6 +117,20 @@ def isolated(root, *, failed=()):
         for name in (design["rows"], design["analysis_clusters"], design["fitted"], design["geometry_draws"], *design["inputs"]):
             write_json(root/name, {"fixture": name})
         write_json(root/probe/"probe-design.json", design)
+        job3 = CONFIG["job3_inputs"][model]
+        pair_path = str(Path(job3["design"]).with_name("synthetic-pair.json"))
+        write_json(root/pair_path, {"fixture": "formal pair"})
+        pair_ref = {"path": pair_path, "file_sha256": file_hash(root/pair_path)}
+        write_json(root/job3["design"], {"model": model, "ledger": "s3://fixture/once",
+                                         "splits": {split: {"pair": pair_ref} for split in ("validation", "test")}})
+        artifact = {"model": model, "design_sha256": file_hash(root/job3["design"]), "inputs": {}, "rows": [{}]}
+        write_json(root/job3["heuristics"], {**artifact, "distinct_menus": GATES["stimuli"]["heuristic_diagnostic_min"],
+                                            "shortfall": 0, "confounds": {"decision": "PASS"},
+                                            "degradation_acceptance": {
+                                                "manifest_sha256": file_hash(root/job3["degradation"]),
+                                                "wiki_blocks": policy["analysis"]["degradation"]["block_count"],
+                                                "arc_rows": 1, "tokenizer_revision": "a"*40}})
+        write_json(root/job3["cross_frame"], artifact)
         for gate in sorted(REQUIRED["HUMAN-2"] | {"C3.confounds"}):
             value = evidence.get(gate, {"gate": gate, "model": model})
             write_json(root/f"reports/{model}./{gate}.evidence.json", value)
@@ -221,6 +249,9 @@ class FreezeFlow(unittest.TestCase):
         candidate = read_json(self.root/"prereg/frozen_candidate.json")
         self.assertIn(f"artifacts/job1/{PRIMARY}/probe-inputs/probe-design.json", candidate["files"])
         self.assertNotIn(f"artifacts/job1/{SECONDARY}/probe-inputs/probe-design.json", candidate["files"])
+        self.assertIn(CONFIG["job3_inputs"][PRIMARY]["design"], candidate["files"])
+        self.assertNotIn(CONFIG["job3_inputs"][SECONDARY]["design"], candidate["files"])
+        self.assertIn("fixtures/degradation/arc.json", candidate["files"])
         self.assertIn(f"reports/gates/{PRIMARY}.C2.family.roster.json", candidate["files"])
         self.assertIn(f"reports/gates/{PRIMARY}.C2.family.json", candidate["files"])
         self.assertIn(CONFIG["models"][PRIMARY]["artifacts"]["close_call_repair"], candidate["files"])

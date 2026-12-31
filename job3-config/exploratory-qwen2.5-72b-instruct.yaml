@@ -1,0 +1,5 @@
+purpose: study
+job2: job2-config/exploratory-qwen2.5-72b-instruct.yaml
+execution:
+  method: serial
+  microbatch: 4

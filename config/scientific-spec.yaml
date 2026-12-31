@@ -491,6 +491,31 @@ analysis:
     controls: [permuted_target, matched_random_subspace, input_swap, no_patch, degradation]
     controls_counts: gates_das_and_bootstrap
     matched_training_budget: identical_epochs_optimizer_and_batch_order_across_targets_and_permuted_controls
+  step7:
+    whole_line_sites:
+      authority: decisions/USER-2026-12-31-job3-k1-k2-k9.yaml
+      count: 7
+      minimum_ref: bottleneck.full_site_floor.pass_min
+    ev_cell3:
+      authority: decisions/USER-2026-12-31-job3-k1-k2-k9.yaml
+      equivalence_ref: cells.cell2
+    # K5, delegated under the December 9 methods amendment. C1 uses the common
+    # validation story set. PLAN §3.1 supplies the primary condition and strata.
+    # Cells 1–4 are the existing validation contrasts. There is no validation DAS pool.
+    validation_cells: [1, 2, 3, 4]
+    primary_scope: gates.primary_analysis
+    certainty_scope: bound_C2_certainty
+    prediction_error: mean_absolute_error_of_predicted_logit_gap_change
+    permuted_unit: donor_problem_id
+    permuted_labels: recompute_with_shuffled_donor_A_and_unchanged_recipient_context
+    boundless:
+      # K3. Wu et al. arXiv:2305.08809, section 3.2 and Appendix A.2.
+      # Linear per-update annealing and Y1's fixed optimizer budget apply.
+      temperature_start: 50.0
+      temperature_end: 0.10
+      boundary_penalty: 0.0
+      rotation_lr: 0.001
+      boundary_lr: 0.01
   confirmation:
     allocation: once_per_model_frozen_winner_and_split_identity
     full_site_floor_first: true
@@ -498,6 +523,16 @@ analysis:
     resume: only_verified_committed_outputs_and_unexecuted_units_with_identical_frozen_procedure
     ambiguous_executed_but_uncommitted_unit: stop_no_automatic_rerun
     ledger: exclusive_compare_and_swap_durable_claim_and_per_unit_receipts
+  stage2a:
+    position_baseline: mean_train_logit_gap_by_option_a_listing_position
+    value_readout: grouped_train_ridge_on_mean_rotated_role_coordinates
+    ridge_selection: minimum_grouped_train_mse_using_probe_alpha_grid_and_inner_folds
+    cell1_slope: through_origin_on_D33_oriented_gaps
+    max_payoff_pairs: largest_maximum_only_change_per_direction_within_existing_gain_and_token_limits
+    frame_agreement: mean_within_problem_over_frozen_presentations_then_mean_over_problems
+    necessity_donors: seeded_other_problem_with_same_condition_and_site_token_count
+    bridge_disagreement_for_linked_menus: any_member_disagrees
+    bridge_undefined_odds_ratio: report_unresolved_without_pseudocounts
   causal_reporting:
     measures: [choice_logit_gap_change, cluster_bootstrap_95_CI, permuted_DAS_p95_comparison, matched_random_control, degradation, input_swap_fraction]
     primary_gates: unchanged

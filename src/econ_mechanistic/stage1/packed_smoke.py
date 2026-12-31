@@ -4,7 +4,7 @@ import time
 import torch
 
 from econ_interp.shared.guards import Blocked
-from econ_interp.shared.io import canonical, read_json
+from econ_interp.shared.io import canonical, file_hash, read_json
 from econ_interp.shared.reports.review import _publish
 from econ_mechanistic.stage1.capture_stats import PromptStats
 from econ_mechanistic.stage1.packed_archive import estimate, plan_packs
@@ -52,6 +52,32 @@ def attention_timing(output, rows, shape, kernel, settings, *, identity_sha256):
 
 def restore_check(output, capture, ledger, policy, remote):
     """Require eviction, fetch the verified versions, and compare all bytes to their indexes."""
+    if 'batches' in capture:
+        from econ_mechanistic.stage1.archive_batches import restore as restore_batch
+        from econ_mechanistic.stage1.packed_archive import verify_payload
+
+        rows, size = 0, 0
+        start = time.perf_counter()
+        for batch in capture['batches']:
+            remote.verify(batch['receipt'])
+            remote.verify(batch['checksum'])
+            with restore_batch(output, batch, remote) as restored:
+                for pack in batch['packs']:
+                    payload = pack['payload']
+                    if (output/payload).exists() or file_hash(restored/pack['index']) != file_hash(output/pack['index']):
+                        raise Blocked('Archive smoke requires byte-identical indexes and verified eviction')
+                    index = read_json(restored/pack['index'])
+                    verify_payload(restored/payload, index)
+                    rows += len(index['prompts'])
+                    size += index['payload']['size_bytes']
+        if rows != capture['records'] or not capture['batches']:
+            raise Blocked('Restored archive batch inventory differs from capture')
+        result = {'analysis': 'exploratory', 'status': 'RESTORE_MATCH', 'prompts': rows,
+                  'batches': len(capture['batches']), 'verified_tensor_bytes': size,
+                  'run_sha256': capture['run_sha256']}
+        _publish(output/'exploratory-restore-check.json', canonical(result)+b'\n')
+        print(f'Verified archive restore seconds: {time.perf_counter()-start:.3f}', flush=True)
+        return result
     refs = {ref['key'].rsplit('/', 1)[-1]: ref for ref in capture['objects']}
     rows, batches, size = 0, 0, 0
     for name, ref in refs.items():

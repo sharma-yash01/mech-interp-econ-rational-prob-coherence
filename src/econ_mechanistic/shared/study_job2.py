@@ -28,7 +28,7 @@ def expansion_handoff(root, name, model):
     return value
 
 
-def admission(root, config, *, pre_freeze=False, step=None):
+def admission(root, config, *, pre_freeze=False, step=None, historical_policy=None):
     required = {'purpose', 'model_config', 'model', 'device', 'target_receipt', 'pairs', 'clusters', 'split_manifest',
                 'stimuli', 'swapped_stimuli', 'score_directories', 'seed', 'expansion_freeze'}
     if not required <= set(config) <= required | {'probe'} or config['purpose'] != 'study':
@@ -36,7 +36,7 @@ def admission(root, config, *, pre_freeze=False, step=None):
     root, model = Path(root).resolve(), config['model']
     if pre_freeze:
         from econ_mechanistic.shared.pre_freeze import handoff
-        closure = handoff(root, config, create=step == 4)
+        closure = handoff(root, config, create=step == 4, historical_policy=historical_policy)
         entry = closure['eligibility']
     else:
         decision(root, 'HUMAN-2')
@@ -142,6 +142,19 @@ def _pairs(root, config, spec, entry, methods, *, include_fixed_chance=False, bo
     if certainty['risky_only'] and any(p['recipient']['b_type'] != 'risky' for p in pairs):
         raise Blocked('The constructed train cells must already follow the frozen certainty scope')
     ranking_cells = methods['site_selection_cells'][entry['target_branch']]
+    result, tokenizer = encode_collected(root, config, spec, pairs, allowed_splits={'train'},
+                                         exploratory=lambda p: p['cell'] in ranking_cells)
+    for pair, row in zip(pairs, result, strict=True):
+        if entry['target_branch'] == 'ev' and pair['cell'] in ranking_cells:
+            from econ_interp.shared.lotteries import Lottery
+            from econ_interp.stage0.behavior.choice_models import value
+            row['predicted_change'] = value(Lottery.from_dict(pair['donor_a']), 'ev', {})-value(
+                Lottery.from_dict(pair['recipient']['a']), 'ev', {})
+    return result, tokenizer
+
+
+def encode_collected(root, config, spec, pairs, *, allowed_splits, exploratory):
+    """Replay the recipient encoding and verify it against the collected readout."""
     verify_supplement(root/config['stimuli'], root/config['swapped_stimuli'])
     prompts = {}
     for directory in (config['stimuli'], config['swapped_stimuli']):
@@ -156,21 +169,16 @@ def _pairs(root, config, spec, entry, methods, *, include_fixed_chance=False, bo
     result = []
     for pair in pairs:
         row = encode_pair(pair, prompts, templates, tokenizer, spec, revision=spec.revision,
-                          assignments=assignments, clusters=clusters, allowed_splits={'train'},
-                          exploratory_sites=pair['cell'] in ranking_cells)
+                          assignments=assignments, clusters=clusters, allowed_splits=allowed_splits,
+                          exploratory_sites=exploratory(pair))
         original = saved[row['recipient']['id']]
         roles = original['prompt']['label_roles']
         previous = original['encoding']
-        if (original['split'] != 'train' or previous['input_ids'] != row['recipient']['input_ids']
+        if (original['split'] != row['recipient']['split'] or previous['input_ids'] != row['recipient']['input_ids']
                 or previous['answer_position'] != row['recipient']['answer_position']
                 or previous['sites'] != row['recipient']['sites']
                 or [previous['label_ids'][roles.index(role)] for role in ('a', 'b')] != row['recipient']['label_ids']):
             raise Blocked('Job 2 readout differs from the collected encoding')
-        if entry['target_branch'] == 'ev' and pair['cell'] in ranking_cells:
-            from econ_interp.shared.lotteries import Lottery
-            from econ_interp.stage0.behavior.choice_models import value
-            row['predicted_change'] = value(Lottery.from_dict(pair['donor_a']), 'ev', {})-value(
-                Lottery.from_dict(pair['recipient']['a']), 'ev', {})
         result.append(row)
     return result, tokenizer
 
@@ -219,6 +227,20 @@ def run(root, config, output, *, step, pre_freeze=False):
         if pre_freeze and step == 4 and not scope.get('continuation_authority'):
             early.seal_probe(root, spec.name, step=4)
         gates = parse_data(safe_path(root, 'config/gates.yaml').read_bytes())
+        span_rule = None
+        if not pre_freeze and not config['expansion_freeze']:
+            policy = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
+            span_rule = policy['analysis'].get('step7', {}).get('whole_line_sites')
+            if span_rule:
+                from econ_mechanistic.shared.study_job3 import user_rule
+
+                authority, rule = user_rule(root, span_rule['authority'], 'K2_job3_whole_line_sites')
+                freeze = read_json(root/'prereg/frozen.json')['files']
+                if (freeze.get(span_rule['authority']) != file_hash(authority)
+                        or (rule['count'], rule['role'], rule['selection']) != (
+                            span_rule['count'], 'a_span', 'deepest_consecutive_eligible_layers')
+                        or span_rule['minimum_ref'] != 'bottleneck.full_site_floor.pass_min'):
+                    raise Blocked('K2 seven-site rule must match the frozen user amendment')
         if step == 6:
             from econ_mechanistic.stage1.study_probe import run as probe
             settings = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())['analysis']['probes']
@@ -293,6 +315,13 @@ def run(root, config, output, *, step, pre_freeze=False):
                                          'PASS' if fraction <= limit else 'FAIL'}
                     if span_checks[cell]['decision'] == 'FAIL':
                         result.update(decision='UNRESOLVED', branch_taken='span_drop_limit_exceeded', candidates=[])
+                if span_rule and result['branch_taken'] not in {'span_drop_limit_exceeded', 'pre_option_zero_control_failed'}:
+                    minimum = gates['bottleneck']['full_site_floor']['pass_min']
+                    sites = screen.deepest_span_block(result['sites'], order=result['order'],
+                                                      count=span_rule['count'], minimum=minimum)
+                    result.update(candidates=sites, decision='PASS' if sites else 'UNRESOLVED',
+                                  branch_taken='K2_whole_line_sites' if sites else 'K2_insufficient_whole_line_sites',
+                                  site_selection={'count': span_rule['count'], 'lower_ci95_min': minimum})
                 if continuation:
                     controls = exploratory['zero_effect_controls']
                     result['scientific_checks'] = {'D40': span_checks, 'D69_fixed_chance': {
@@ -302,11 +331,15 @@ def run(root, config, output, *, step, pre_freeze=False):
                         'errors': controls}}
             else:
                 routing = {'attention_path': spec.attn_module_path, 'cost_max': gates['routing']['knockout_cost_max'],
-                           'count': gates['das']['n_sites'], **context}
-                result = (screen.route(kernel, pairs, localized['result'], report_cells=methods['screen_cells'], **routing)
+                           'count': span_rule['count'] if span_rule else gates['das']['n_sites'], **context}
+                result = (screen.route(kernel, pairs, localized['result'], report_cells=methods['screen_cells'],
+                                       exact_span_block=bool(span_rule), **routing)
                           if localized['result']['decision'] == 'PASS'
                           else {'decision': 'UNRESOLVED', 'sites': [], 'knockouts': [],
                                 'branch_taken': 'localization_prerequisite_unresolved'})
+                if span_rule:
+                    result['branch_taken'] = ('K2_whole_line_routing_resolved' if result['sites']
+                                              else 'K2_incomplete_whole_line_routing')
                 if continuation:
                     extra = safe_path(output, 'step04-exploratory-sites.json')
                     if file_hash(extra) != localized['result']['exploratory_sites_sha256']:
