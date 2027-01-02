@@ -58,14 +58,22 @@ def load_assets(root, name, settings, tokenizer, spec, files):
 
     def rendered(body):
         return wrap(tokenizer, {'body': body}, spec.chat_template, assistant_prefill=None,
-                    enable_thinking=spec.enable_thinking)[0]
+                    enable_thinking=spec.enable_thinking)
 
     questions = list(arc_prompts(rows('arc'), lambda body, label: label_ids(
-        tokenizer, [label], spec.leading_space, rendered(body))))
+        tokenizer, [label], spec.leading_space, rendered(body)[0])))
     if not questions or len({q['id'] for q in questions}) != len(questions):
         raise Blocked('ARC-Easy requires a nonempty unique question inventory')
     for row in questions:
-        row['input_ids'] = tokenizer.encode(rendered(row['body']), add_special_tokens=False)
+        # Chat prompts drop the trailing answer cue, so take the body offset from the renderer.
+        text, start = rendered(row['body'])
+        row['input_ids'] = tokenizer.encode(text, add_special_tokens=False)
+        encoded = tokenizer(text, add_special_tokens=False, return_offsets_mapping=True)
+        if encoded['input_ids'] != row['input_ids']:
+            raise Blocked('ARC-Easy offsets and prompt tokenization differ')
+        # The question line ends before the answer labels.
+        row['question_positions'] = [i for i, (lo, hi) in enumerate(encoded['offset_mapping'])
+                                     if start <= lo < hi <= start+row['question_chars']]
     return texts, document_groups, questions
 
 
@@ -145,19 +153,57 @@ class Degradation:
         return {'mean_nll': nll/tokens, 'arc_accuracy': correct/len(questions),
                 'wiki_tokens': tokens, 'arc_questions': len(questions)}
 
-    def corpus_check(self, key, layers, instrument):
+    def evaluate_spans(self, span, layers=(), instrument=None):
+        """Patch equal-length spans, as the whole-line sites do. Score only text that a span can affect."""
+        texts, _, questions = self.corpus
+        nll, tokens = 0., 0
+        for i, text in enumerate(texts):
+            if not 0 < span < len(text):
+                raise Blocked('The whole-line damage span does not fit the text blocks')
+            start = stable_seed(self.seed, 'whole-line-span', i) % (len(text)-span)
+            positions = list(range(start, start+span))
+            donor = texts[self.text_donors[i]] if layers else None
+            logits = self._logits(text, positions, layers, instrument, donor, positions)
+            labels = torch.tensor(text[start+1:], device=logits.device)
+            nll += float(cross_entropy(logits[start:-1], labels, reduction='sum'))
+            tokens += len(labels)
+        correct, short = 0, 0
+        for i, question in enumerate(questions):
+            other = questions[self.arc_donors[i]]
+            length = min(span, len(question['question_positions']), len(other['question_positions']))
+            if length == 0:
+                raise Blocked('An ARC-Easy question has no span that ends before its labels')
+            short += length < span
+            logits = self._logits(question['input_ids'], question['question_positions'][-length:], layers, instrument,
+                                  other['input_ids'] if layers else None, other['question_positions'][-length:])
+            allowed = logits[-1, question['label_ids']]
+            correct += int(int(allowed.argmax()) == ord(question['answer'])-ord('A'))
+        if not math.isfinite(nll):
+            raise Blocked('Nonfinite degradation likelihood')
+        return {'mean_nll': nll/tokens, 'arc_accuracy': correct/len(questions), 'wiki_tokens': tokens,
+                'arc_questions': len(questions), 'span_tokens': span, 'arc_shorter_spans': short}
+
+    def corpus_check(self, key, layers, instrument, *, span=None):
         """Reuse a verified external-corpus result for identical intervention semantics."""
         record = {'binding': self.binding, 'instrument': key, 'layers': list(layers),
-                  'text_donors': digest(self.text_donors), 'arc_donors': digest(self.arc_donors)}
+                  'text_donors': digest(self.text_donors), 'arc_donors': digest(self.arc_donors),
+                  **({'placement': 'equal_length_spans', 'span_tokens': span} if span is not None else {})}
         path = self.output/f'degradation-corpus-{digest(record)[:16]}.json'
         if path.exists():
             previous = read_json(path)
             if previous['identity'] != record:
                 raise Blocked('Degradation receipt identity changed')
             return previous['result']
-        result = self.evaluate(layers, instrument)
+        result = self.evaluate(layers, instrument) if span is None else self.evaluate_spans(span, layers, instrument)
         immutable_json(path, {'identity': record, 'result': result})
         return result
+
+
+def combine(existing, added):
+    """Both placements must pass. Neither one replaces the other."""
+    states = {existing['decision'], added['decision']}
+    return {**existing, 'decision': 'FAIL' if 'FAIL' in states else 'PASS' if states == {'PASS'} else 'UNRESOLVED',
+            'existing_placement_decision': existing['decision'], 'whole_line_placement': added}
 
 
 def judge(clean, patched, masses, limits):

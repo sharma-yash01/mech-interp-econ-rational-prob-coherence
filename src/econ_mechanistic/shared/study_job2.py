@@ -31,7 +31,7 @@ def expansion_handoff(root, name, model):
 def admission(root, config, *, pre_freeze=False, step=None, historical_policy=None):
     required = {'purpose', 'model_config', 'model', 'device', 'target_receipt', 'pairs', 'clusters', 'split_manifest',
                 'stimuli', 'swapped_stimuli', 'score_directories', 'seed', 'expansion_freeze'}
-    if not required <= set(config) <= required | {'probe'} or config['purpose'] != 'study':
+    if not required <= set(config) <= required | {'probe', 'step4_reuse'} or config['purpose'] != 'study':
         raise ValueError('Declare the exact study run inputs, runtime, and freeze scope')
     root, model = Path(root).resolve(), config['model']
     if pre_freeze:
@@ -164,13 +164,19 @@ def encode_collected(root, config, spec, pairs, *, allowed_splits, exploratory):
     templates = {t.id: t for t in load(root/'config/stimuli.yaml', StimuliConfig).templates}
     assignments = read_json(safe_path(root, config['split_manifest']))['assignments']
     clusters = read_json(safe_path(root, config['clusters']))
-    saved = _selected_collected(root, config['score_directories'], {p['recipient']['id'] for p in pairs}, spec)
+    # D72: repaired validation menus exist for pairs only and never had a Job 1 answer to compare with.
+    unscored = {p['recipient']['id'] for p in pairs if p['recipient']['split'] == 'validation'
+                and prompts[p['recipient']['formal_prompt_id']].get('pair_only') is True}
+    saved = _selected_collected(root, config['score_directories'], {p['recipient']['id'] for p in pairs}-unscored, spec)
     tokenizer = load_tokenizer(spec)
     result = []
     for pair in pairs:
         row = encode_pair(pair, prompts, templates, tokenizer, spec, revision=spec.revision,
                           assignments=assignments, clusters=clusters, allowed_splits=allowed_splits,
                           exploratory_sites=exploratory(pair))
+        if row['recipient']['id'] in unscored:
+            result.append(row)
+            continue
         original = saved[row['recipient']['id']]
         roles = original['prompt']['label_roles']
         previous = original['encoding']
@@ -252,11 +258,26 @@ def run(root, config, output, *, step, pre_freeze=False):
             _publish(output/'step06.json', result)
             return result
         existing = output/f'step{step:02d}.json'
-        if scope.get('continuation_authority') and existing.is_file():
+        if existing.is_file() and (scope.get('continuation_authority') or not pre_freeze):
             value = read_json(existing)
             if (value.get('identity_sha256'), value.get('model'), value.get('step')) != (digest(identity), spec.name, step):
                 raise Blocked('Existing Job 2 checkpoint belongs to a different run')
+            if step == 5 and value.get('localization_sha256') != file_hash(safe_path(output, 'step04.json')):
+                raise Blocked('Routing checkpoint binds a different Step 4')
+            if not pre_freeze:
+                return publish(root, output, config, value, gates)
             return publish(root, output, config, value, gates, pre_freeze=True)
+        if step == 4 and span_rule and config.get('step4_reuse'):
+            from econ_mechanistic.stage1.localization_reuse import reuse
+
+            result = reuse(root, config, entry, span_rule, gates, methods)
+            if result is not None:
+                value = {'step': 4, 'model': spec.name, 'identity_sha256': digest(identity), 'result': result}
+                if 'causal_headline' in entry:
+                    value['causal_headline'] = entry['causal_headline']
+                _publish(existing, value)
+                return publish(root, output, config, value, gates)
+            print('R3 evidence did not match the frozen inputs. Running Step 4.', flush=True)
         localized = read_json(safe_path(root, str((output/'step04.json').relative_to(root)))) if step == 5 else None
         if localized and (localized.get('model') != spec.name or localized.get('identity_sha256') != digest(identity)):
             raise Blocked('Localization run identity changed')

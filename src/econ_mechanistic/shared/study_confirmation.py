@@ -1,4 +1,5 @@
 """Study admission, manifest compilation and execution for the frozen Step 8."""
+from contextlib import nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -21,8 +22,10 @@ from econ_mechanistic.shared.interventions import LiveInterventions, Site
 from econ_mechanistic.shared.measurements import MeasurementRunner, ValidationRehearsal, require_unit
 from econ_mechanistic.shared.policy import validate_transition
 from econ_interp.stage0.gate_scope import bound_gate
-from econ_mechanistic.shared.study_job3 import _fits, _runtime
+from econ_mechanistic.shared.study_job3 import FOUR_JOB_AUTHORITY, FREEZE_RULES, _fits, _runtime, freeze_rule
+from econ_mechanistic.shared.shards import Shards
 from econ_mechanistic.shared.study_job3_reports import validate_winner
+from econ_mechanistic.stage2a import secondary_plan
 from econ_mechanistic.stage2a.confirmation_audit import CUES
 from econ_mechanistic.stage2a.confirmation_plan import compile_units, index_pairs
 from econ_mechanistic.stage2a.replay import load_rotation, replay_refs
@@ -46,6 +49,12 @@ def compile_manifest(root, model, procedure_name, *, split='test'):
     gates = parse_data((root/'config/gates.yaml').read_bytes())
     freeze = root/'prereg/frozen.json'
     frozen = read_json(freeze)
+    combined = FOUR_JOB_AUTHORITY in frozen['files']
+    if combined:
+        record_path, record = secondary_plan.verified(root, model)
+        if not record['main_winner']:
+            return _compile_secondary_only(root, model, procedure_name, procedure, gates, frozen, freeze,
+                                           record_path, record, split)
     winner_path, winner, _ = validate_winner(root, model)
     if (winner['analysis'], winner['model'], winner['freeze_sha256']) != ('primary', model, file_hash(freeze)):
         raise Blocked('Confirmation compilation requires the frozen primary-analysis Step 7 winner')
@@ -58,6 +67,10 @@ def compile_manifest(root, model, procedure_name, *, split='test'):
             from econ_mechanistic.shared.study_job3 import user_rule
 
             path, rule = user_rule(root, ev_cell3['authority'], 'K9_ev_cell3')
+            amended, _ = freeze_rule(root, files, 'job3_k15')
+            if (ev_cell3['amendment'], amended['primary'], amended['equivalence_ref']) != (
+                    FREEZE_RULES, 'patch_minus_ev_prediction_equivalence', ev_cell3['equivalence_ref']):
+                raise Blocked('K15 requires the frozen patch-minus-prediction amendment')
             if (files.get(ev_cell3['authority']) != file_hash(path) or ev_cell3['equivalence_ref'] != 'cells.cell2'
                     or (rule['primary'], rule['secondary'], rule['reuse_same_measurements']) != (
                         'ev_equivalence', 'original_input_swap_reference', True)):
@@ -80,6 +93,7 @@ def compile_manifest(root, model, procedure_name, *, split='test'):
     certainty, evidence = bound_gate(root, model, 'C2.certainty')
     if certainty.decision != 'PASS':
         raise Blocked('Confirmation requires frozen certainty scope')
+    index, drops = secondary_plan.require_equal_spans(index, [winner['replay']['winner']['job']['site']])
     whole_line = winner['replay']['winner']['job']['site']['role'] == 'a_span'
     omissions = {'step09.cross_frame': 'not_run_whole_line_alignment_unset'} if whole_line else {}
     stage2a = 'stage2a' in procedure
@@ -95,21 +109,64 @@ def compile_manifest(root, model, procedure_name, *, split='test'):
         followup = procedure['followup'] if split == 'test' else []
     units = compile_units(index, winner, gates, split=split, risky_only=evidence['risky_only'],
                           followup=followup, stage2a=stage2a)
+    extra = {'span_drops': drops} if drops else {}
+    if combined:
+        if not stage2a and split == 'test':
+            raise Blocked('The combined inventory needs the complete Stage 2a procedure')
+        secondary, empty = secondary_plan.compile_secondary(index, record, gates, split=split,
+                                                            risky_only=evidence['risky_only'])
+        units += secondary
+        extra.update(secondary_sha256=file_hash(record_path), secondary_empty_pools=empty)
     return {'schema_version': 2, 'model': model, 'freeze_sha256': file_hash(freeze),
             'winner_sha256': file_hash(winner_path), 'split_sha256': winner['split_sha256'],
             'procedure': procedure_name, 'procedure_sha256': file_hash(procedure_path),
             'inventory_sha256': digest(units), 'units': units, 'split': split, 'omissions': omissions,
-            **({'ev_cell3': ev_cell3} if ev_cell3 else {})}
+            **({'ev_cell3': ev_cell3} if ev_cell3 else {}), **extra}
 
 
-def publish_design(root, directory, *, model, split_manifest, rows, prompts, audit_pair_ids, ledger, storage_policy, job2):
-    """Materialize addressed formal pairs from design rows only, before freeze."""
+def _compile_secondary_only(root, model, procedure_name, procedure, gates, frozen, freeze, record_path, record, split):
+    """R9: no main winner. The main result stays as published and the single inventory holds secondary units."""
+    files = frozen['files']
+    design = descriptor(root, procedure['design'], files)
+    if ((procedure.get('ledger'), procedure.get('storage_policy')) != (design['ledger'], design['storage_policy'])
+            or design['model'] != model or design['split_sha256'] != record['split_sha256']):
+        raise Blocked('Secondary confirmation design differs from the frozen model, split or ledger')
+    assignments = descriptor(root, record['split_manifest'], files)['assignments']
+    if sum(part == 'test' for part in assignments.values()) != gates['stimuli']['splits']['test']:
+        raise Blocked('The confirmation split differs from the prescribed test problem count')
+    index = design['splits'][split]
+    if any(assignments.get(r['problem_id']) != split or files.get(r['path']) != r['file_sha256']
+           for r in index.values()):
+        raise Blocked('Protected design index contains an unbound pair payload')
+    certainty, evidence = bound_gate(root, model, 'C2.certainty')
+    if certainty.decision != 'PASS':
+        raise Blocked('Confirmation requires frozen certainty scope')
+    index, drops = secondary_plan.require_equal_spans(index, [item['fit']['job']['site']
+                                                              for item in record['entries'].values()])
+    units, empty = secondary_plan.compile_secondary(index, record, gates, split=split,
+                                                    risky_only=evidence['risky_only'])
+    return {'schema_version': 2, 'model': model, 'freeze_sha256': file_hash(freeze),
+            'winner_sha256': file_hash(record_path), 'split_sha256': record['split_sha256'],
+            'procedure': procedure_name, 'procedure_sha256': file_hash(root/procedure_name),
+            'inventory_sha256': digest(units), 'units': units, 'split': split,
+            'omissions': {'step08.primary': 'no_main_winner', 'step09': 'no_main_winner',
+                          'step10.necessity': 'no_main_winner'},
+            'span_drops': drops, 'secondary_only': True, 'secondary_sha256': file_hash(record_path),
+            'secondary_empty_pools': empty}
+
+
+def publish_design(root, directory, *, model, split_manifest, rows, prompts, audit_pair_ids, ledger, storage_policy, job2,
+                   spans=None):
+    """Materialize addressed formal pairs from design rows only, before freeze.
+
+    `spans` returns the recipient and donor option A token counts for one formal pair.
+    """
     root, directory = Path(root).resolve(), Path(directory).resolve()
     if not directory.is_relative_to(root) or (root/'prereg/frozen.json').exists():
         raise Blocked('Publish design-only pair inputs inside the package before freeze')
     split_path = safe_path(root, split_manifest)
     assignments = read_json(split_path)['assignments']
-    indexes = {}
+    indexes, lengths = {}, []
     for split in ('validation', 'test'):
         pairs = [p for p in rows if p['recipient']['split'] == split]
         if any(any(key in p or key in p['recipient'] for key in
@@ -129,13 +186,19 @@ def publish_design(root, directory, *, model, split_manifest, rows, prompts, aud
                            for menu in ((a, b), (pair['donor_a'], b))]
             index[pair['id']].update(path=str(location.relative_to(root)), file_sha256=file_hash(location),
                                      audit=pair['id'] in audit_pair_ids, menu_sha256=menu_hashes)
+            if spans is not None and index[pair['id']]['within_frame']:
+                before, after = spans(pair)
+                index[pair['id']]['equal_span'] = before == after
+                if split == 'validation':
+                    lengths.append(before)
         indexes[split] = index
     if not indexes['test'] or not indexes['validation'] or not set(audit_pair_ids) <= set().union(*indexes.values()):
         raise Blocked('Design needs test and validation inventories and known audit IDs')
     name = directory/'design.json'
     immutable_json(name, {'schema_version': 1, 'model': model, 'splits': indexes,
                           'split_sha256': file_hash(split_path), 'ledger': ledger, 'storage_policy': storage_policy,
-                          'job2_sha256': file_hash(safe_path(root, job2))})
+                          'job2_sha256': file_hash(safe_path(root, job2)),
+                          **({'damage_span_tokens': sorted(lengths)[len(lengths)//2]} if lengths else {})})
     return str(name.relative_to(root))
 
 
@@ -207,7 +270,7 @@ def _publish(root, output, model, manifest, result, gates, rehearsal, causal_hea
     return {'evidence': str(evidence.relative_to(root)), 'reports': names, 'ranks_read': primary['ranks_read']}
 
 
-def run(root, config, output, *, rehearsal=False, step=8):
+def run(root, config, output, *, rehearsal=False, step=8, devices=None, shard=None):
     root, output = Path(root).resolve(), Path(output).resolve()
     sub = {k: v for k, v in parse_data(safe_path(root, config['job2']).read_bytes()).items() if k != 'probe'}
     model = sub['model']
@@ -217,11 +280,20 @@ def run(root, config, output, *, rehearsal=False, step=8):
     split = 'validation' if rehearsal else 'test'
     if step not in {8, 9, 10}:
         raise Blocked('Invalid Stage 2a step')
-    with execution_scope(f'job3.step{step:02d}', model), single_writer(output/'.stage2a.lock'):
+    manifest = read_json(safe_path(root, config['manifest']))
+    alone = manifest.get('secondary_only') is True
+    if alone and step == 9:
+        raise Blocked('Step 9 needs a main winner')
+    scope = 'job3.secondary' if alone else f'job3.step{step:02d}'
+    # A worker runs under its coordinator's lock.
+    lock = nullcontext() if shard else single_writer(output/'.stage2a.lock')
+    with execution_scope(scope, model), lock:
         no_go(root)
         entry, spec, _, receipt = study_job2.admission(root, sub, step=step)
-        _runtime(sub, receipt)
-        manifest = read_json(safe_path(root, config['manifest']))
+        devices = devices or [sub['device']]
+        for device in devices:
+            _runtime({**sub, 'device': device}, receipt)
+        shards = Shards(_run_worker, (root, config, output, rehearsal, step), devices, shard)
         if manifest != compile_manifest(root, model, config['procedure'], split=split):
             raise Blocked('Step 8 manifest differs from the compiled inventory')
         frozen_files = read_json(root/'prereg/frozen.json')['files']
@@ -229,18 +301,42 @@ def run(root, config, output, *, rehearsal=False, step=8):
         design = descriptor(root, procedure['design'], frozen_files)
         if file_hash(safe_path(root, config['job2'])) != design['job2_sha256']:
             raise Blocked('Confirmation runtime inputs differ from the frozen Job 2 binding')
-        return _execute(root, sub, spec, entry, output, manifest, config['manifest'], rehearsal, step)
+        return _execute(root, {**sub, 'device': devices[0]}, spec, entry, output, manifest, config['manifest'],
+                        rehearsal, step, shards)
 
 
-def _execute(root, sub, spec, entry, output, manifest, manifest_name, rehearsal, step=8):
+def _run_worker(root, config, output, rehearsal, step, *, devices, shard):
+    return run(root, config, output, rehearsal=rehearsal, step=step, devices=devices, shard=shard)
+
+
+def verify_secondary_rehearsal(root, model, manifest):
+    """R9 without a main winner still needs the same inventory rehearsed on validation first."""
+    path = safe_path(root, f'artifacts/job3/{model}/exploratory-validation-rehearsal/exploratory-secondary-completion.json')
+    record = read_json(path)
+    expected = compile_manifest(root, model, manifest['procedure'], split='validation')
+    if (record.get('status'), record.get('model'), record.get('analysis'), record.get('manifest_sha256')) != (
+            'COMPLETE', model, 'exploratory', digest(expected)):
+        raise Blocked('The sealed secondary test needs its completed validation rehearsal')
+
+
+def _execute(root, sub, spec, entry, output, manifest, manifest_name, rehearsal, step=8, shards=None):
+    shards = shards or Shards(None, (), [sub['device']])
     model, split = spec.name, manifest['split']
     gates = parse_data((root/'config/gates.yaml').read_bytes())
     frozen = read_json(root/'prereg/frozen.json')
     procedure = read_json(safe_path(root, manifest['procedure']))
     if procedure['source_sha256'] != source_hash():
         raise Blocked('Confirmation procedure source tree changed')
-    _, winner, selection_evidence = validate_winner(root, model)
-    if rehearsal:
+    alone, combined = manifest.get('secondary_only') is True, 'secondary_sha256' in manifest
+    record_path, record = secondary_plan.verified(root, model) if combined else (None, None)
+    winner = None
+    if not alone:
+        _, winner, selection_evidence = validate_winner(root, model)
+    if alone:
+        admission = record_path
+        if not rehearsal:
+            verify_secondary_rehearsal(root, model, manifest)
+    elif rehearsal:
         admission = safe_path(root, selection_evidence)
     else:
         admission = safe_path(root, f'decisions/HUMAN-4.{model}.json')
@@ -248,24 +344,27 @@ def _execute(root, sub, spec, entry, output, manifest, manifest_name, rehearsal,
         validate_transition(root, human4, gate='HUMAN-4', model=model)
         if human4['confirmation_manifest'] != manifest_name:
             raise Blocked('Study Step 8 requires its exact HUMAN-4-bound inventory')
-    replay = winner['replay']
-    chosen = replay['winner']
-    target = chosen['job']['target']
-    site = Site(**chosen['job']['site'])
+    chosen = target = site = None
+    if not alone:
+        chosen = winner['replay']['winner']
+        target = chosen['job']['target']
+        site = Site(**chosen['job']['site'])
     index = descriptor(root, procedure['design'], frozen['files'])['splits'][split]
-    assignments = descriptor(root, winner['split_manifest'], frozen['files'])['assignments']
+    assignments = descriptor(root, (winner or record)['split_manifest'], frozen['files'])['assignments']
     certainty, cert = bound_gate(root, model, 'C2.certainty')
     fits, fit_paths = _fits(root, model, entry['target_branch'], risky_only=cert['risky_only'],
                              certainty_hash=certainty.inputs_sha256)
     if any(frozen['files'].get(str(path.relative_to(root))) != file_hash(path) for path in fit_paths):
         raise Blocked('Confirmation choice fits differ from the freeze')
-    if not rehearsal:
+    if combined:
+        fits.update({name: descriptor(root, path, frozen['files']) for name, path in record['secondary_fits'].items()})
+    if not rehearsal and not alone:
         from econ_mechanistic.shared.stage2a_readiness import verify_readiness
         verify_readiness(root, procedure, manifest, model)
-    if step in {9, 10} and 'stage2a' not in procedure:
+    if step in {9, 10} and 'stage2a' not in procedure and not alone:
         raise Blocked('Steps 9–10 require a complete Stage 2a procedure')
     polarity = None
-    if chosen['job']['rank'] == 1 and 'utility' in fits:
+    if chosen and chosen['job']['rank'] == 1 and 'utility' in fits:
         ref = procedure.get('rank1_polarity', {})
         path = safe_path(root, ref.get('path', ''))
         calibration = read_json(path)
@@ -292,7 +391,8 @@ def _execute(root, sub, spec, entry, output, manifest, manifest_name, rehearsal,
 
     runner_cls = ValidationRehearsal if rehearsal else MeasurementRunner
     runner = runner_cls(objects, identity, inventory, digest(inventory), maximum_bytes=1<<20,
-                        directory=output/'receipts', authorize=authorize)
+                        directory=output/'receipts'/(f'worker-{shards.shard[0]}' if shards.shard else ''),
+                        authorize=authorize)
     # Load formal prompt files and model lazily inside the first acquired unit.
     clusters = descriptor(root, sub['clusters'], frozen['files'])
     tokenizer = None
@@ -352,7 +452,9 @@ def _execute(root, sub, spec, entry, output, manifest, manifest_name, rehearsal,
         def __getattr__(self, name):
             return getattr(live, name)
 
-    refs = replay_refs(replay)
+    refs = replay_refs(winner['replay']) if winner else {}
+    if combined:
+        refs.update({ref['rotation_sha256']: ref for ref in secondary_plan.references(record['entries'])})
 
     def instrument(unit):
         control = unit['control']
@@ -399,16 +501,52 @@ def _execute(root, sub, spec, entry, output, manifest, manifest_name, rehearsal,
                           else 'stop_before_ranks', timestamp=timestamp, git_commit=git_revision(root))
         immutable_json(path, gate.model_dump(mode='json'))
 
+    secondary = None
+    if combined:
+        from econ_mechanistic.stage2a.secondary_confirmation import SecondaryConfirmation
+
+        transfer_rule, approved = freeze_rule(root, frozen['files'], 'job3_transfer_pass', allow_pending=True)
+        secondary = SecondaryConfirmation(
+            runner, LazyKernel(), manifest['units'], load_pairs=pairs, instrument=instrument, entries=record['entries'],
+            gates=gates, seed=sub['seed'], approved=approved,
+            rules={'transfer': transfer_rule,
+                   'multiplicity': freeze_rule(root, frozen['files'], 'job3_secondary_multiplicity')[0]})
+    if step == 10 and alone:
+        from econ_mechanistic.shared.study_stage2a import run_secondary_damage
+
+        return run_secondary_damage(root, output, manifest, procedure, secondary=secondary, instrument=instrument,
+                                    apparatus=apparatus, spec=spec, sub=sub, gates=gates, shards=shards)
     if step != 8:
         from econ_mechanistic.shared.study_stage2a import run_followup
 
         return run_followup(root, output, manifest, procedure, step, runner=runner, kernel=LazyKernel(),
                             load_pairs=pairs, instrument=instrument, apparatus=apparatus, templates=templates,
                             winner=winner, spec=spec, sub=sub, site=site, fits=fits, gates=gates,
-                            assignments=assignments, clusters=clusters, behavioral_target=entry['target_branch'])
+                            assignments=assignments, clusters=clusters, behavioral_target=entry['target_branch'],
+                            secondary=secondary, shards=shards)
 
-    executor = Confirmation(runner, LazyKernel(), manifest['units'], load_pairs=pairs, instrument=instrument,
+    executor = None if alone else Confirmation(runner, LazyKernel(), manifest['units'], load_pairs=pairs, instrument=instrument,
                             audit_projection=audit_projection, target=target, site=site, last_layer=spec.n_layers-1,
                             gates=gates, seed=sub['seed'], degradation={'decision': 'UNRESOLVED', 'reason': 'pending_step10'},
                             on_floor=record_floor, ev_cell3=bool(manifest.get('ev_cell3')))
-    return _publish(root, output, model, manifest, executor.execute(), gates, rehearsal, winner['causal_headline'])
+    work = [item for item in (executor, secondary) if item is not None]
+
+    def open_shared():
+        for item in work:
+            item.open_floors()
+
+    def prepare(**share):
+        for item in work:
+            item.prepare(**share)
+
+    if shards.split(open_shared, prepare):
+        return {'worker': shards.shard[0]}
+    # The main result is always written first. Secondary scores cannot change it.
+    published = None if alone else _publish(root, output, model, manifest, executor.execute(), gates, rehearsal,
+                                            winner['causal_headline'])
+    if secondary is None:
+        return published
+    path = output/f"{'exploratory-' if rehearsal else ''}step08.secondary.json"
+    immutable_json(path, {'manifest_sha256': digest(manifest), 'analysis': 'exploratory' if rehearsal else 'secondary',
+                          'main_winner': not alone, 'results': secondary.execute()})
+    return {**(published or {}), 'secondary': str(path.relative_to(root))}

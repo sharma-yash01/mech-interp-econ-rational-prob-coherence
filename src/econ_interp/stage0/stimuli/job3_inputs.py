@@ -33,7 +33,7 @@ def stopping_stage(a, b, gates):
 
 
 def heuristic_menus(recipients, candidate_lotteries, *, assignments, value_fit, priority_fit,
-                    gates, check_pair, source_splits, risky_only):
+                    gates, check_pair, source_splits, risky_only, replacements_per_prompt=None, ev_plus_chance=None):
     """Construct diagnostics from an authorized formal pool and a frozen donor grid."""
     if not source_splits or not set(source_splits) <= {'pilot', 'train', 'validation'}:
         raise Blocked('K4 requires an explicit non-test source pool')
@@ -41,6 +41,9 @@ def heuristic_menus(recipients, candidate_lotteries, *, assignments, value_fit, 
             any(set(fit.get('fit_splits', ())) != {'pilot', 'train'} for fit in (value_fit, priority_fit))):
         raise Blocked('Diagnostic predictions require bound pilot/train behavioral fits')
     grid = sorted({Lottery.from_dict(item) for item in candidate_lotteries}, key=lambda item: item.outcomes)
+    grid = [(donor, cues(donor)) for donor in grid if len(donor.outcomes) == 2 and cues(donor)[0] >= 0]
+    if replacements_per_prompt is not None and (type(replacements_per_prompt) is not int or replacements_per_prompt < 1):
+        raise Blocked('K4 replacement cap must be a positive integer')
     rows = []
     for base in sorted(recipients, key=lambda row: row['id']):
         if assignments.get(base['problem_id']) not in source_splits or base['split'] != assignments[base['problem_id']]:
@@ -53,21 +56,65 @@ def heuristic_menus(recipients, candidate_lotteries, *, assignments, value_fit, 
         if (predictions[0]-.5)*(predictions[1]-.5) >= 0:
             continue
         stage = stopping_stage(a, b, gates)
-        for donor in grid:
-            if len(donor.outcomes) != 2 or cues(donor)[0] < 0:
-                continue
-            changed = [key for key, x, y in zip(CUES, cues(a), cues(donor), strict=True) if x != y]
-            if changed != [stage] or not check_pair(base, donor.as_dict()):
+        if ev_plus_chance is not None:
+            combined = ev_plus_chance(base)
+            tag = ('tie' if combined == 0 else 'priority' if (combined > 0) == (predictions[1] > .5) else 'value')
+        base_cues = cues(a)
+        candidates = [donor for donor, ref in grid
+                      if [key for key, x, y in zip(CUES, base_cues, ref, strict=True) if x != y] == [stage]]
+        if replacements_per_prompt is not None:
+            candidates.sort(key=lambda donor: digest([base['id'], donor.as_dict(), 'heuristic']))
+        count = 0
+        for donor in candidates:
+            if not check_pair(base, donor.as_dict()):
                 continue
             donor_stage = stopping_stage(donor, b, gates)
             rows.append({'id': digest([base['id'], donor.as_dict(), 'heuristic']), 'recipient': base,
                          'donor_a': donor.as_dict(), 'cue': stage, 'stopping_stage': stage,
                          'donor_stopping_stage': donor_stage, 'cue_switching': stage != donor_stage,
                          'value_p_a': predictions[0], 'priority_p_a': predictions[1]})
+            if ev_plus_chance is not None:
+                rows[-1]['ev_plus_chance_agrees_with'] = tag
+            count += 1
+            if count == replacements_per_prompt:
+                break
     count = len({digest([row['recipient']['a'], row['recipient']['b']]) for row in rows})
     minimum = gates['stimuli']['heuristic_diagnostic_min']
     return {'rows': rows, 'distinct_menus': count, 'required': minimum,
             'shortfall': max(0, minimum-count)}
+
+
+def value_separating_pairs(recipients, donor_grid, predictions, *, split, minimum_gap, count, aligned):
+    """Select formula-only replacements by hash, with equal listing-order quotas."""
+    if split not in {'validation', 'test', 'fixture'} or type(count) is not int or count < 2 or count % 2:
+        raise Blocked('Value-separating designs require two equal order quotas in a declared split')
+    if set(predictions) != {'ev', 'chance_of_winning', 'utility_curve', 'ev_plus_chance'}:
+        raise Blocked('Value-separating design requires all four frozen candidate formulas')
+    candidates = {order: [] for order in (-1, 1)}
+    for recipient in recipients:
+        if recipient['split'] != split or recipient['a_first_sign'] not in candidates:
+            raise Blocked('Value-separating design has a different split or listing order')
+        if any(key in recipient for key in ('logits', 'observed_p_a', 'observed_gap', 'activation')):
+            raise Blocked('Value-separating design accepts formal menus only')
+        original = {name: fn(recipient) for name, fn in predictions.items()}
+        ordered = sorted(((digest(['value-separating', recipient['id'], donor]), donor)
+                          for donor in donor_grid if donor != recipient['a']), key=lambda item: item[0])
+        for identifier, donor in ordered:
+            swapped = {**recipient, 'a': donor}
+            changes = {name: fn(swapped)-original[name] for name, fn in predictions.items()}
+            if max(changes.values())-min(changes.values()) < minimum_gap or not aligned(recipient, donor):
+                continue
+            candidates[recipient['a_first_sign']].append({
+                'id': identifier, 'cell': 'value_separating', 'recipient': recipient,
+                'donor_a': donor, 'donor_problem_id': recipient['problem_id'], 'prediction_changes': changes,
+            })
+            break
+    supply = {str(order): len(rows) for order, rows in candidates.items()}
+    selected = []
+    for rows in candidates.values():
+        selected.extend(sorted(rows, key=lambda row: row['id'])[:count//2])
+    return {'split': split, 'supply': supply, 'required': count, 'shortfall': count-len(selected),
+            'rows': sorted(selected, key=lambda row: row['id'])}
 
 
 def cross_frame_pairs(pairs):
@@ -157,7 +204,7 @@ def arc_prompts(rows, label_ids):
         ids = [label_ids(body, label) for label in 'ABCDE']
         if any(len(item) != 1 for item in ids) or len({item[0] for item in ids}) != 5:
             raise Blocked('ARC labels A–E must be distinct single tokens')
-        yield {'id': row['id'], 'body': body, 'label_ids': [item[0] for item in ids[:len(choices)]],
+        yield {'id': row['id'], 'body': body, 'question_chars': len(row['question']), 'label_ids': [item[0] for item in ids[:len(choices)]],
                'answer': letters[labels.index(row['answerKey'])]}
 
 

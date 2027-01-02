@@ -20,12 +20,14 @@ def main(step, description):
         parser.add_argument('--test-manifest')
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--devices', help='Comma-separated GPUs for the sealed step')
     args = parser.parse_args()
     try:
         if args.study or args.rehearse:
             from econ_mechanistic.shared.study_confirmation import run
             print(run(package_root(), parse_data(args.config.read_bytes()), args.output,
-                      step=step, rehearsal=args.rehearse))
+                      step=step, rehearsal=args.rehearse,
+                      devices=args.devices.split(',') if args.devices else None))
         elif step == 10 and args.prepare:
             from econ_mechanistic.stage2a.readouts import prepare
             print(prepare(package_root(), parse_data(args.config.read_bytes()), args.output))

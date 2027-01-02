@@ -1,5 +1,6 @@
 """Bind a reference-solver analyzer to an immutable legacy D76 capture."""
 from contextlib import closing
+from base64 import b64decode
 from importlib.metadata import version
 import json
 import os
@@ -7,14 +8,14 @@ from pathlib import Path
 import resource
 import shutil
 import sqlite3
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
 from threadpoolctl import threadpool_info
 
 from econ_interp.shared.guards import Blocked
-from econ_interp.shared.io import RecordStore, canonical, digest, file_hash, read_json, sync_directory
+from econ_interp.shared.io import RecordStore, canonical, digest, file_hash, read_json, sync_directory, write_json
 from econ_interp.shared.reports.review import _publish
 from econ_interp.shared.storage_async import UploadLedger
 from econ_interp.stage0.freeze import safe_path
@@ -84,6 +85,37 @@ def solver_runtime():
 
 def _record_id(store, site):
     return f'exploratory-site-{digest([store.identity, site])}'
+
+
+class SiteBackup:
+    """Publish immutable site results synchronously to the separate analysis prefix."""
+
+    def __init__(self, transport, policy, run_id):
+        self.transport, self.policy = transport, policy
+        self.prefix = f'{policy.prefix}/site-results-v1/{run_id}'
+
+    def publish(self, name, value):
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary)/'result.json'
+            write_json(path, value)
+            return self.transport.put(path, f'{self.prefix}/{name}.json')
+
+    def restore(self, name):
+        key = f'{self.prefix}/{name}.json'
+        try:
+            header = self.transport.head(key)
+        except FileNotFoundError:
+            return None
+        size = header['ContentLength']
+        checksum = b64decode(header['ChecksumSHA256'], validate=True)
+        if len(checksum) != 32 or not 0 < size <= self.policy.max_object_bytes:
+            raise Blocked(f'Invalid archived Step 6 result metadata for {name}')
+        ref = {'key': key, 'size_bytes': size, 'sha256': checksum.hex(),
+               'version_id': header.get('VersionId')}
+        with TemporaryDirectory() as temporary:
+            path = Path(temporary)/'result.json'
+            self.transport.get(ref, path)
+            return read_json(path)
 
 
 def _rss_bytes():
@@ -169,11 +201,12 @@ def replay(directory, capture, output, bundle, sites, remote, *, feature_store, 
 
 
 def analyze(action, output, identity, capture, directory, bundle, gates, settings, sites, remote, *,
-            width, policy, publish_span):
+            width, policy, publish_span, backup_transport=None):
     store = RecordStore(output/'exploratory-site-results', identity)
     feature_store = (RecordStore(output/'exploratory-features', identity)
                      if identity['retain_features'] else None)
     path = output/'exploratory-cpu-acceptance.json'
+    backup = SiteBackup(backup_transport, policy, store.identity) if backup_transport is not None else None
     seed = identity['seed']
 
     def evaluate(items, **options):
@@ -185,6 +218,10 @@ def analyze(action, output, identity, capture, directory, bundle, gates, setting
                       width=width, policy=policy)
 
     def acceptance():
+        if backup:
+            saved = backup.restore('cpu-acceptance')
+            if saved is not None:
+                _publish(path, canonical(saved)+b'\n')
         record = read_json(safe_path(output, path.name))
         if (record['sha256'] != digest(record['record'])
                 or record['record']['identity_sha256'] != store.identity
@@ -194,6 +231,12 @@ def analyze(action, output, identity, capture, directory, bundle, gates, setting
 
     if action == 'benchmark':
         if path.exists():
+            sealed = acceptance()
+            if backup:
+                backup.publish('cpu-acceptance', sealed)
+            return sealed
+        if backup and (saved := backup.restore('cpu-acceptance')) is not None:
+            _publish(path, canonical(saved)+b'\n')
             return acceptance()
         # With retention, keep the full development replay so the production run can use it.
         replayed, performance = read_sites(sites if feature_store else sites[:1])
@@ -214,23 +257,49 @@ def analyze(action, output, identity, capture, directory, bundle, gates, setting
                   'baseline_probe_calls': len(cache.results), 'baseline_cache_hits': cache.hits}
         sealed = {'sha256': digest(record), 'record': record}
         _publish(path, canonical(sealed)+b'\n')
+        if backup:
+            backup.publish('cpu-acceptance', sealed)
         return sealed
 
     accepted = acceptance()
     saved = {ident: store.get(ident) for ident in (_record_id(store, site) for site in sites)}
     for site in sites:
-        item = saved[_record_id(store, site)]
-        if item is not None and item.get('site') != site:
-            raise Blocked('Checkpoint site differs from the original routed site')
+        ident = _record_id(store, site)
+        item = saved[ident]
+        restored = backup.restore(ident) if backup else None
+        if restored is not None:
+            if item is not None and item != restored:
+                raise Blocked('Local and archived Step 6 results differ')
+            item = restored
+        if item is not None:
+            if item.get('site') != site:
+                raise Blocked('Checkpoint site differs from the original routed site')
+            if backup and restored is None:
+                backup.publish(ident, item)
+            if restored is not None:
+                store.put(ident, item)
+            saved[ident] = item
     pending = [site for site in sites if saved[_record_id(store, site)] is None]
     cache = BaselineFits()
+
+    def publish_progress():
+        if backup:
+            write_json(output/'step06-partial.json', {
+                'analysis_sha256': store.identity,
+                'finished': [site for site in sites if saved[_record_id(store, site)] is not None],
+                'missing': [site for site in sites if saved[_record_id(store, site)] is None],
+            })
 
     def checkpoint(result):
         ident = _record_id(store, result['site'])
         store.put(ident, result)
+        if backup:
+            backup.publish(ident, result)
         saved[ident] = result
+        publish_progress()
         print('Step 6 site complete', canonical(result['site']).decode(), flush=True)
 
+    publish_progress()
     replayed, performance = read_sites(pending)
     start = perf_counter()
     evaluate(replayed, publish_span=publish_span, baseline_fits=cache, checkpoint=checkpoint)

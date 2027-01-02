@@ -499,6 +499,7 @@ analysis:
     ev_cell3:
       authority: decisions/USER-2026-12-31-job3-k1-k2-k9.yaml
       equivalence_ref: cells.cell2
+      amendment: decisions/USER-2027-01-01-job3-freeze-rules.yaml
     # K5, delegated under the December 9 methods amendment. C1 uses the common
     # validation story set. PLAN §3.1 supplies the primary condition and strata.
     # Cells 1–4 are the existing validation contrasts. There is no validation DAS pool.

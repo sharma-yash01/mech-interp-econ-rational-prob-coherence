@@ -1,0 +1,3 @@
+job2: job2-config/exploratory-qwen2.5-72b-instruct.yaml
+train_fit: job1-config/exploratory-qwen2.5-72b-instruct/train-fit.yaml
+rules: decisions/USER-2027-01-01-job3-freeze-rules.yaml

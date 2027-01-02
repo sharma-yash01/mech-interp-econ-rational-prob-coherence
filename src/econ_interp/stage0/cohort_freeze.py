@@ -198,8 +198,28 @@ def prepare(root, config, *, outcomes=None):
             names |= set(transition["inputs"]) | set(transition["gate_reports"]) | {transition["predecessor"]}
     if 'job3_inputs' in config:
         from econ_interp.stage0.stimuli.job3_inputs import freeze_bindings
+        from econ_interp.stage0.stimuli.pairs import DIGIT_RULE
+        from econ_mechanistic.shared.job4_selection import AUTHORITY as R12
 
         declarations = config.get('job3_inputs', {})
+        if (root/R12).is_file():
+            from econ_mechanistic.shared.study_job3 import FREEZE_RULES as methods_record
+            if outcomes is not None:
+                from econ_mechanistic.shared.study_job3 import user_rule
+
+                pending = ('job3_transfer_pass', 'job3_secondary_multiplicity', 'job3_ev_plus_chance_fit',
+                           'job3_whole_line_degradation', 'job3_followup_controls', 'job3_k15')
+                if not (root/methods_record).is_file():
+                    raise Blocked('Chat A study freeze awaits approval of: '+', '.join(pending))
+                recorded = parse_data((root/methods_record).read_bytes())['instructions']
+                waiting = [key for key in pending if recorded.get(key, {}).get('decision') != 'approved']
+                if waiting:
+                    raise Blocked('Chat A study freeze awaits approval of: '+', '.join(waiting))
+                for instruction in pending:
+                    user_rule(root, methods_record, instruction)
+                names.add(methods_record)
+            names.update({R12, 'decisions/USER-2026-12-31-four-job-run.yaml',
+                          'decisions/USER-2026-12-31-job3-secondary-decision-values.yaml'})
         eligible = {model for model, item in selection.get('models', {}).items() if item['status'] == 'ELIGIBLE'}
         if not eligible <= declarations.keys() or not declarations.keys() <= config['models'].keys():
             raise Blocked('Declare Job 3 freeze inputs for every eligible model')
@@ -214,6 +234,8 @@ def prepare(root, config, *, outcomes=None):
                         record.get('sha256') != file_hash(safe_path(root, f'{pool}/pairs.parquet')) or
                         any(file_hash(safe_path(root, name)) != sha for name, sha in record['inputs'].items())):
                     raise Blocked('K1 pool differs from the bound construction inputs')
+                if record.get('digit_rule') != DIGIT_RULE:
+                    raise Blocked('Rebuild the whole-line pool: its digit match also fixed the chances')
                 names.update((f'{pool}/manifest.json', f'{pool}/pairs.parquet', *record['inputs']))
         names.update(step7[key]['authority'] for key in ('whole_line_sites', 'ev_cell3') if key in step7)
     model_selections = {}

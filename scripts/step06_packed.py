@@ -291,7 +291,8 @@ def clean_commit(root):
     return commit
 
 
-def preserved(root, upstream, capture_root, model, action, *, retain_features, expected_commit):
+def preserved(root, upstream, capture_root, model, action, *, retain_features, expected_commit, frozen_sites=False,
+              ev_plus_chance_fit=None):
     """Analyze restored legacy packs under an independent source and upload identity."""
     from econ_mechanistic.stage1 import packed_resume
     from econ_interp.shared.upload_watch import require_service
@@ -302,7 +303,8 @@ def preserved(root, upstream, capture_root, model, action, *, retain_features, e
     if analyzer_commit != expected_commit:
         raise Blocked('Analyzer checkout differs from the requested Git commit')
     directory = capture_root/f'artifacts/job2/{model}/exploratory-packed'
-    output = root/f'artifacts/job2/{model}/exploratory-optimized-{capture_commit}'
+    output = root/f'artifacts/job2/{model}'/(
+        f'frozen-capture-replay-{capture_commit}' if frozen_sites else f'exploratory-optimized-{capture_commit}')
     config = parse_data(safe_path(capture_root, f'job2-config/{model}.yaml').read_bytes())
     recorded = read_json(safe_path(directory, 'exploratory-capture-config.json'))
     capture = read_json(safe_path(directory, 'exploratory-capture-complete.json'))
@@ -312,8 +314,9 @@ def preserved(root, upstream, capture_root, model, action, *, retain_features, e
     original = storage.model_copy(update={
         'prefix': f'{storage.prefix}/{capture_commit}/{model}/exploratory-packed',
         'transfer_interval_seconds': None})
+    destination_kind = 'frozen-step6-v1' if frozen_sites else 'optimized-step6'
     destination = original.model_copy(update={
-        'prefix': f'{storage.prefix}/{capture_commit}/optimized-step6/{analyzer_commit}/{model}'})
+        'prefix': f'{storage.prefix}/{capture_commit}/{destination_kind}/{analyzer_commit}/{model}'})
     output.mkdir(parents=True, exist_ok=True)
     with execution_scope('job2.step06', model), single_writer(output/'action.lock'):
         no_go(root)
@@ -332,12 +335,52 @@ def preserved(root, upstream, capture_root, model, action, *, retain_features, e
             directory, safe_path(capture_root, options()['ledger_path']), original, capture)
         if {row['id'] for row in bundle['rows']} != {row['id'] for index in indexes for row in index['prompts']}:
             raise Blocked('Capture prompt membership differs from the sealed development design')
+        frozen_binding = None
+        if frozen_sites:
+            from econ_interp.stage0.behavior.decision_values import logit
+            from econ_mechanistic.shared.study_job3 import FOUR_JOB_AUTHORITY, _scope, user_rule
+
+            path, rule = user_rule(root, FOUR_JOB_AUTHORITY, 'R4_step6_ec2')
+            user_rule(root, FOUR_JOB_AUTHORITY, 'R8_probe_targets')
+            policy = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
+            depth = policy['analysis']['step7']['whole_line_sites']['count']
+            sites, _, files, _, site_inputs, _ = _scope(root, {}, model, False, gates['das']['ranks'], depth)
+            original_files = read_json(safe_path(upstream, pre_freeze.probe_path(model)))['files']
+            if (files.get(FOUR_JOB_AUTHORITY) != file_hash(path)
+                    or files.get(config['model_config']) != file_hash(safe_path(capture_root, config['model_config']))
+                    or any(files.get(name) != sha for name, sha in original_files.items())):
+                raise Blocked('Frozen probe sites do not bind the approved model and preserved development design')
+            if not ev_plus_chance_fit:
+                raise Blocked('Declare the frozen EV + chance fit')
+            fit_path = safe_path(root, ev_plus_chance_fit)
+            if files.get(ev_plus_chance_fit) != file_hash(fit_path):
+                raise Blocked('Frozen Step 6 requires the preregistered EV + chance fit')
+            fit = read_json(fit_path)
+            if set(fit['fit_splits']) != {'pilot', 'train'}:
+                raise Blocked('Step 6 EV + chance needs a pilot/train fit')
+            sites = [{'layer': site['layer'], 'role': site['role']} for site in sites]
+            frozen_binding = {'freeze_sha256': file_hash(safe_path(root, 'prereg/frozen.json')),
+                              'site_inputs': {str(item.relative_to(root)): file_hash(item) for item in site_inputs},
+                              'capture_label': rule['label'], 'ev_plus_chance_fit_sha256': file_hash(fit_path)}
+            collected = _selected_collected(upstream, config['score_directories'],
+                                            {row['id'] for row in bundle['rows']}, spec)
+            for split in ('train', 'validation'):
+                bundle[split] = packed_context.enrich_rows(bundle[split], collected)
+                for row in bundle[split]:
+                    labels = row['labels']
+                    menu = {'a': row['option_a'], 'b': row['option_b'],
+                            'a_first_sign': 1 if row['listing_order'][0] == 'a' else -1,
+                            'a_label_sign': 1 if labels[0] == min(labels) else -1}
+                    row['targets'] = {**row['targets'], 'ev_plus_chance': logit(menu, fit)}
+            bundle['own_choice_by_listing_order'] = True
         analyzer = {'commit': analyzer_commit, 'source_sha256': source_hash(), 'entry_sha256': file_hash(__file__),
                     'solver': 'sklearn-standard-scaler-ridge-r2-v1', 'runtime': packed_resume.solver_runtime(),
                     'settings_sha256': digest(settings), 'gates_sha256': digest(gates), 'seed': config['seed'],
                     'capture_sha256': digest(capture), 'versioned_objects_sha256': digest(verified['objects']),
                     'binding_sha256': digest(binding), 'sites_sha256': digest(sites),
                     'retain_features': retain_features, 'output_policy_sha256': digest(destination.model_dump())}
+        if frozen_sites:
+            analyzer['frozen_binding'] = frozen_binding
         _publish(output/'exploratory-analyzer-config.json', canonical(analyzer)+b'\n')
         if action == 'verify':
             return {'status': 'CAPTURE_INPUTS_VERIFIED', 'model': model, 'indexes': len(indexes),
@@ -363,19 +406,23 @@ def preserved(root, upstream, capture_root, model, action, *, retain_features, e
                              verified_capture=verified, analyzer=analyzer)
             if action == 'close':
                 raise Blocked('Finish the optimized Step 6 probe before closing')
-            if action == 'probe' and any(site['role'] == 'a_span' for site in sites):
+            if action == 'probe' and not frozen_sites and any(site['role'] == 'a_span' for site in sites):
                 require_service(output)
 
             def span(site, values):
+                if frozen_sites:
+                    return None
                 return packed_probe.export_span(output, site, (bundle['train'], bundle['validation']), values,
                                                 ledger, destination)
 
             details = packed_resume.analyze(
                 action, output, analyzer, verified, directory, bundle, gates, settings, sites, transport(original),
-                width=indexes[0]['tensor_entries']['mean']['shape'][-1], policy=destination, publish_span=span)
+                width=indexes[0]['tensor_entries']['mean']['shape'][-1], policy=destination, publish_span=span,
+                backup_transport=transport(destination) if frozen_sites else None)
             if action == 'benchmark':
                 return details
-            result = {'decision': 'WRITTEN', 'analysis': 'exploratory', 'interpretation': 'correlational',
+            result = {'decision': 'WRITTEN', 'analysis': 'primary' if frozen_sites else 'exploratory',
+                      'interpretation': 'correlational',
                       'before_freeze': True, 'model': spec.name, 'binding': binding, 'analyzer': analyzer,
                       'fit_recovery': identity['fit_recovery'], 'causal_headline': identity['causal_headline'],
                       'capture_sha256': digest(capture), **details}
@@ -397,17 +444,23 @@ def main():
     parser.add_argument('--capture-root', type=Path, help='Read a restored original packed capture')
     parser.add_argument('--analyzer-commit', help='Require the deployed optimized analyzer commit')
     parser.add_argument('--retain-features', action='store_true', help='Keep verified development matrices on disk')
+    parser.add_argument('--frozen-sites', action='store_true', help='Analyze preserved captures at the HUMAN-3 sites')
+    parser.add_argument('--ev-plus-chance-fit', help='Frozen pilot/train EV + chance fit path')
     args = parser.parse_args()
     root, upstream = ROOT, args.steps45_root.resolve()
+    if args.frozen_sites != bool(args.ev_plus_chance_fit):
+        parser.error('Frozen replay requires --frozen-sites and --ev-plus-chance-fit together')
     if root == upstream:
         raise Blocked('Step 6 requires a second checkout')
     if args.capture_root:
         if (args.action not in {'verify', 'benchmark', 'serve', 'probe', 'close'} or not args.analyzer_commit
-                or args.archive_batches or args.smoke_scope or args.restart):
+                or args.archive_batches or args.smoke_scope or args.restart
+                or args.frozen_sites and args.action not in {'verify', 'benchmark', 'probe'}):
             raise Blocked('Preserved captures require an analyzer commit and a read-only capture action')
         try:
             result = preserved(root, upstream, args.capture_root.resolve(), args.model, args.action,
-                               retain_features=args.retain_features, expected_commit=args.analyzer_commit)
+                               retain_features=args.retain_features, expected_commit=args.analyzer_commit,
+                               frozen_sites=args.frozen_sites, ev_plus_chance_fit=args.ev_plus_chance_fit)
         except (OSError, ValueError, KeyError) as exc:
             raise Blocked(f'Preserved Step 6 evidence or execution failed: {exc}') from exc
         if args.action == 'probe':
@@ -416,7 +469,7 @@ def main():
                       'performance_this_invocation': result['performance_this_invocation']}
         print(canonical(result).decode())
         return
-    if args.action in {'verify', 'benchmark'} or args.analyzer_commit or args.retain_features:
+    if args.action in {'verify', 'benchmark'} or args.analyzer_commit or args.retain_features or args.frozen_sites:
         raise Blocked('Select the original packed capture with --capture-root')
     config = parse_data(safe_path(root, f'job2-config/{args.model}.yaml').read_bytes())
     if args.model != config['model']:

@@ -9,7 +9,9 @@ from econ_interp.shared.reports.gate_report import GateReport
 from econ_interp.shared.reports.review import write_review
 from econ_interp.stage0.freeze import safe_path
 from econ_mechanistic.shared.branches import stage
+from econ_mechanistic.shared import job4_selection
 from econ_mechanistic.shared.policy import produce_transition
+from econ_mechanistic.stage2a import secondary_plan
 from econ_mechanistic.stage2a.step7 import immutable_json
 
 
@@ -107,7 +109,35 @@ def confirmation_bindings(root, model, name):
         raise Blocked('Missing Step 7 replay rank, seed, or control inventory')
     outputs = {str(winner_path.relative_to(root)), *_rotation_refs(root, winner)}
     inputs = {str(manifest_path.relative_to(root)), manifest['procedure'], winner['split_manifest'], evidence_name}
+    if manifest.get('secondary_sha256'):
+        record_path, record = secondary_plan.verified(root, model)
+        if file_hash(record_path) != manifest['secondary_sha256'] or not record['main_winner']:
+            raise Blocked('HUMAN-4 requires the validation-bound secondary selection')
+        folder = f'artifacts/job3/{model}'
+        inputs.update({f'{folder}/{secondary_plan.NAME}', f'{folder}/step07-own-choice.json'})
+        outputs.add(str(record_path.relative_to(root)))
+        outputs.update(f'{folder}/{ref["rotation"]}' for ref in secondary_plan.references(record['entries']))
+    if job4_selection.AUTHORITY in frozen['files']:
+        name = f'prereg/job4-selection/{model}.json'
+        record = read_json(safe_path(root, name))
+        evidence_path = safe_path(root, evidence_name)
+        if record != job4_selection.selection_record(root, model, evidence_path,
+                                                      read_json(evidence_path)['result'], frozen):
+            raise Blocked('HUMAN-4 requires the validation-bound R12 selection')
+        inputs.add(job4_selection.AUTHORITY)
+        if record['secondary_validation_sha256']:
+            inputs.add(str(evidence_path.with_name('step07-secondary-validation.json').relative_to(root)))
+        outputs.add(name)
+        if record['exploratory_secondary']:
+            outputs.add(record['exploratory_secondary']['rotation'])
+            outputs.update(value['rotation'] for value in record['exploratory_secondary']['directions'].values())
     return inputs, outputs
+
+
+def _secondary_selection(root, model):
+    name = secondary_plan.record_name(model)
+    immutable_json(root/name, secondary_plan.selection(root, model, read_json(root/'prereg/frozen.json')))
+    return name
 
 
 def publish(root, output, result_path, identity, gates, *, split_path, primary_model, confirmation_manifest,
@@ -146,16 +176,24 @@ def publish(root, output, result_path, identity, gates, *, split_path, primary_m
     summary = {'decision': result['decision'], 'reports': names, 'human4': 'pending_confirmation_manifest'}
     if exploratory:
         return {**summary, 'human4': 'exploratory_only'}
+    secondary = bool(identity.get('config', {}).get('secondary_fits'))
     if result['decision'] != 'PASS':
         gate, path = ('C1.permuted', names[1]) if did_win else ('C1.winner', names[0])
         report = next(r for r in reports if r['gate_id'] == gate)
         review = write_review(root, report, evidence, run={'directory': output, 'run_id': digest(identity),
                                                            'snapshot_sha256': snapshot_sha256, 'fixture': False})
+        # The main result above is final. R9 and R12 selections follow it and use validation evidence only.
+        selected = {}
+        if secondary:
+            selected['secondary_selection'] = _secondary_selection(root, model)
+            selected['job4_selection'] = job4_selection.publish(root, model, evidence_path, result,
+                                                                read_json(root/'prereg/frozen.json'))
+        # The stop blocks another Step 7 run, so it comes last. An interrupted publication can then resume.
         stop = root/f'decisions/NOGO-{gate}.{model}.yaml'
         immutable_json(stop, {'gate_id': gate, 'model': model, 'decision': 'STOP', 'report': path,
                               'reason': 'Step 7 did not clear the validation comparison and required controls',
                               'review': str(Path(review['markdown']).relative_to(root))})
-        return {**summary, 'human4': 'blocked_at_C1'}
+        return {**summary, 'human4': 'blocked_at_C1', **selected}
 
     manifest = {'schema_version': 1, 'model': model, 'analysis': 'primary', 'run_sha256': digest(identity),
                 'freeze_sha256': file_hash(safe_path(root, 'prereg/frozen.json')),
@@ -167,9 +205,12 @@ def publish(root, output, result_path, identity, gates, *, split_path, primary_m
     if (winner == 'prereg/winner.json') != (model == primary_model):
         raise Blocked('Primary winner placement differs from the frozen study policy')
     immutable_json(root/winner, manifest)
+    if secondary:
+        summary['secondary_selection'] = _secondary_selection(root, model)
     if confirmation_manifest is None:
         return {**summary, 'winner': winner}
 
+    job4_selection.publish(root, model, evidence_path, result, read_json(root/'prereg/frozen.json'))
     inputs, outputs = confirmation_bindings(root, model, confirmation_manifest)
     transition = produce_transition(
         root, gate='HUMAN-4', model=model,

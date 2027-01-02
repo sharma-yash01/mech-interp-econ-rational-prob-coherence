@@ -120,14 +120,25 @@ class Followup:
             result.append(observed)
         return result
 
-    def execute(self, units):
-        behavior = {}
-        measured, skipped = {}, {}
+    def behavior(self, units):
+        result = {}
         for unit in units:
-            if unit['measurement'] != 'cross_frame_behavior':
-                continue
-            items = self.runner.execute(unit, lambda: self.measure(unit))
-            behavior[digest(unit['condition'])] = frame_agreement(items, self.gates['cross_frame']['behavioral_agreement_min'])
+            if unit['measurement'] == 'cross_frame_behavior':
+                items = self.runner.execute(unit, lambda: self.measure(unit))
+                result[digest(unit['condition'])] = frame_agreement(
+                    items, self.gates['cross_frame']['behavioral_agreement_min'])
+        return result
+
+    def prepare(self, units, *, index=0, count=1):
+        behavior = self.behavior(units)
+        wanted = [unit for unit in units if unit['measurement'] != 'cross_frame_behavior'
+                  and (unit['measurement'] != 'cross_frame' or behavior[digest(unit['condition'])]['pass'])]
+        for unit in wanted[index::count]:
+            self.runner.execute(unit, lambda: self.measure(unit))
+
+    def execute(self, units):
+        behavior = self.behavior(units)
+        measured, skipped = {}, {}
         for unit in units:
             name = unit['measurement']
             if name == 'cross_frame_behavior':

@@ -1,0 +1,9 @@
+device: cuda:0
+seed: 11904167834295497949
+target_receipt: reports/validation/job2-target-qwen2.json
+archive:
+  shard_bytes: 67108864
+  metadata_bytes: 67108864
+  temporary_bytes: 268435456
+  io_bytes_per_second: 104857600.0
+  dtype: bfloat16

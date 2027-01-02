@@ -170,7 +170,7 @@ class Step8(unittest.TestCase):
             for row in pairs:
                 relative = f"design/{row['id']}.json"
                 write_json(root/relative, row)
-                index[row['id']].update(path=relative, file_sha256=file_hash(root/relative))
+                index[row['id']].update(path=relative, file_sha256=file_hash(root/relative), equal_span=True)
             split = 'splits.json'
             write_json(root/split, {'assignments': assignments})
             write_json(root/'design.json', {'model': 'tiny', 'ledger': 's3://fixture/once', 'storage_policy': {},

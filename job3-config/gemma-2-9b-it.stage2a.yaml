@@ -1,0 +1,5 @@
+design: artifacts/job3/gemma-2-9b-it/pre-freeze/design.json
+heuristics: artifacts/job3/gemma-2-9b-it/pre-freeze/heuristics.json
+degradation: job3-config/degradation-pins.json
+profile_scores: artifacts/job1-profile/gemma-2-9b-it/independent/complete.json
+whole_line_degradation_authority: decisions/USER-2027-01-01-job3-freeze-rules.yaml

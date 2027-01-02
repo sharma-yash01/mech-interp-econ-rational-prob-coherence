@@ -1,6 +1,6 @@
 """Admit, seal, and execute one model's serial development-only Step 7."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
 from pathlib import Path
 
@@ -13,9 +13,13 @@ from econ_interp.stage0.stimuli.development_pairs import load_view, verify_view
 from econ_mechanistic.shared import pre_freeze as early
 from econ_mechanistic.shared import study_job2 as job2
 from econ_mechanistic.shared.interventions import LiveInterventions, Site, positions
-from econ_mechanistic.stage2a.fit_queue import FitQueue, replicas
+from econ_mechanistic.stage2a.fit_queue import ElasticReplicas, FitQueue, gpu_lease, replicas
 from econ_mechanistic.stage2a.step7 import SerialFits, aligned, immutable_json, run_grid, site_pool, stable_seed
 from econ_mechanistic.stage2a.targets import attach, rivals
+
+
+FOUR_JOB_AUTHORITY = 'decisions/USER-2026-12-31-four-job-run.yaml'
+FREEZE_RULES = 'decisions/USER-2027-01-01-job3-freeze-rules.yaml'
 
 
 def user_rule(root, name, instruction):
@@ -30,6 +34,47 @@ def user_rule(root, name, instruction):
             'user_instruction_amendment', False, 'approved'):
         raise Blocked(f'Missing recorded approval for {instruction}')
     return path, rule
+
+
+def freeze_rule(root, files, instruction, *, allow_pending=False):
+    """Read one frozen Chat A rule. A pending rule is returned only where its result stays unresolved."""
+    path = safe_path(root, FREEZE_RULES)
+    if files.get(FREEZE_RULES) != file_hash(path):
+        raise Blocked('The Chat A rules must be part of the freeze')
+    rule = parse_data(path.read_bytes())['instructions'].get(instruction, {})
+    if allow_pending and rule.get('decision') == 'pending':
+        return rule, False
+    return user_rule(root, FREEZE_RULES, instruction)[1], True
+
+
+def transfer_pools(root, config, spec, files, fits, gates, sites, rule):
+    """Encode the frozen train and validation transfer pairs. The test file is never opened here."""
+    from econ_interp.stage0.stimuli.transfer_pairs import check
+    from econ_mechanistic.stage2a.transfer import VALIDATION, pool_name
+
+    path = safe_path(root, config['transfer_pairs'])
+    record = read_json(path)
+    if files.get(config['transfer_pairs']) != file_hash(path) or record.get('model') != spec.name:
+        raise Blocked('Transfer pairs differ from the freeze')
+    if record['construction'] != {key: rule[key] for key in ('matching', 'counts')}:
+        raise Blocked('Transfer pairs were built with a different recorded rule')
+    formal, paths = {}, [path]
+    for split in ('train', 'validation'):
+        source = safe_path(root, record['files'][split]['path'])
+        if not file_hash(source) == record['files'][split]['sha256'] == files.get(record['files'][split]['path']):
+            raise Blocked('Transfer pair file differs from the freeze')
+        formal[split] = check(read_json(source), split)
+        paths.append(source)
+    rows = [row for split in formal.values() for pool in split.values() for row in pool]
+    encoded, _ = job2.encode_collected(root, config, spec, rows, allowed_splits={'train', 'validation'},
+                                       exploratory=lambda _: False)
+    ready = {row['id']: {**attach(item, row, fits, gates), 'primary': True}
+             for item, row in zip(encoded, rows, strict=True)}
+    if any(not aligned(row, site) for row in ready.values() for site in sites if site.role == 'a_span'):
+        raise Blocked('Transfer pairs need equal option A spans')
+    pools = {pool_name(pool): [ready[row['id']] for row in items] for pool, items in formal['train'].items()}
+    pools[VALIDATION] = [ready[row['id']] for items in formal['validation'].values() for row in items]
+    return pools, paths
 
 
 def _scope(root, config, model, pre_freeze, ranks, depth):
@@ -126,7 +171,7 @@ def _fits(root, model, branch, *, risky_only, certainty_hash):
 
 
 def _span_pool(root, config, ordinary, assignments, file_bindings, model, pre_freeze):
-    from econ_interp.stage0.stimuli.pairs import digit_pattern
+    from econ_interp.stage0.stimuli.pairs import DIGIT_RULE, digit_pattern
 
     policy = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
     if not pre_freeze and 'whole_line_sites' in policy['analysis']['step7']:
@@ -139,6 +184,8 @@ def _span_pool(root, config, ordinary, assignments, file_bindings, model, pre_fr
                 file_bindings.get(str(manifest.relative_to(root))) != file_hash(manifest) or
                 record['inputs'].get(str(path.relative_to(root))) != file_hash(path)):
             raise Blocked('K1 requires the frozen whole-line pool manifest and authority')
+        if record.get('digit_rule') != DIGIT_RULE:
+            raise Blocked('Rebuild the whole-line pool: its digit match also fixed the chances')
         scope = {**rule, 'file': f'{directory}/pairs.parquet', 'sha256': record['sha256']}
         bindings = [path, manifest]
     else:
@@ -223,6 +270,20 @@ def _development_data(root, config, spec, entry, gates, methods, sites, files, s
             exclusions.update({site: str(exc) for site in sites if site.role == 'a_span'})
     fits, fit_paths = _fits(root, model, entry['target_branch'], risky_only=cert_evidence['risky_only'],
                             certainty_hash=certainty.inputs_sha256)
+    if config.get('secondary_fits'):
+        if pre_freeze or set(config['secondary_fits']) != {'utility_curve', 'ev_plus_chance'}:
+            raise Blocked('Declare both frozen supplemental behavioral fits')
+        for target, name in config['secondary_fits'].items():
+            path = safe_path(root, name)
+            value = read_json(path)
+            if files.get(name) != file_hash(path) or set(value['fit_splits']) != {'pilot', 'train'}:
+                raise Blocked(f'Secondary fit differs from the freeze: {target}')
+            if target == 'utility_curve' and value.get('spec', {}).get('family') not in {'crra', 'rdu', 'cpt'}:
+                raise Blocked('Utility-curve comparison needs a fitted utility family')
+            if target == 'ev_plus_chance' and (value.get('family'), value.get('status')) != ('ev_plus_chance', 'FIT'):
+                raise Blocked('EV + chance comparison needs the identified supplementary fit')
+            fits[target] = value
+            fit_paths.append(path)
     encoded, tokenizer = job2.encode_collected(root, config, spec, [*train, *selected, *(span if span is not train else [])],
                                                 allowed_splits={'train', 'validation'}, exploratory=lambda _: True)
     train_count, validation_count = len(train), len(selected)
@@ -315,11 +376,13 @@ def _boundless_plan(root, spec, config, scope, bindings, originals, branch, pre_
     return grid, midpoint, eligible, excluded
 
 
-def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None, time_first_fit=False):
+def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None, time_first_fit=False,
+        gpu_pool=None, borrow_devices=()):
     root, output = Path(root).resolve(), Path(output).resolve()
     required = {'purpose', 'job2'}
     optional = {'exploratory_authority', 'span_authority', 'historical_policy', 'confirmation_manifest',
-                'execution', 'boundless_window_seconds', 'followup_control_authority'}
+                'execution', 'boundless_window_seconds', 'followup_control_authority', 'secondary_fits',
+                'transfer_pairs'}
     if config.get('purpose') != 'study' or not required <= set(config) <= required | optional:
         raise Blocked('Use the declared Step 7 study config')
     inherited = parse_data(safe_path(root, config['job2']).read_bytes())
@@ -373,9 +436,10 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
                 or (not pre_freeze and any(s.role == 'b_final' for s in sites))):
             raise Blocked('Invalid Step 7 site inventory')
         devices = devices or [sub['device']]
-        if len(set(devices)) != len(devices):
+        slots = [*devices, *borrow_devices]
+        if len(set(slots)) != len(slots) or (borrow_devices and not gpu_pool):
             raise Blocked('Select distinct GPU devices for Step 7 workers')
-        for device in devices:
+        for device in slots:
             _runtime({**sub, 'device': device}, receipt)
         if boundless:
             if not policy['analysis']['step7'].get('boundless'):
@@ -384,8 +448,14 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
                 root, spec, config, scope, bindings, sites_raw, entry['target_branch'], pre_freeze)
             sites = list(eligible)
         methods = {**methods, **policy['analysis']['step7']}
+        if config.get('secondary_fits') and (pre_freeze or boundless
+                or FOUR_JOB_AUTHORITY not in files):
+            raise Blocked('Supplemental values require the registered frozen fixed-rank route')
+        if bool(config.get('secondary_fits')) != bool(config.get('transfer_pairs')):
+            raise Blocked('The Step 7 secondary suite runs the three fitted values and the transfer test together')
         pools, counts, validation, fits, tokenizer, inputs = _development_data(
-            root, sub | {'span_authority': config.get('span_authority')}, spec, entry, gates, methods, sites,
+            root, sub | {key: config.get(key) for key in ('span_authority', 'secondary_fits')},
+            spec, entry, gates, methods, sites,
             files, scope, pre_freeze, exclusions=excluded if boundless else None)
         if boundless:
             eligible = {site: reason for site, reason in eligible.items() if site not in excluded}
@@ -398,6 +468,15 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
                         'inventory': inventory,
                     })
                 return {'decision': 'BLOCKED_NO_ELIGIBLE_BOUNDLESS_SITE'}
+        multiplicity = transfer_rule = None
+        named = {}
+        if config.get('secondary_fits'):
+            multiplicity, _ = freeze_rule(root, files, 'job3_secondary_multiplicity')
+            bindings.append(safe_path(root, FREEZE_RULES))
+            transfer_rule, transfer_approved = freeze_rule(root, files, 'job3_transfer_pass', allow_pending=True)
+            named, paths = transfer_pools(root, {**sub, 'transfer_pairs': config['transfer_pairs']}, spec, files,
+                                          fits, gates, sites, transfer_rule)
+            inputs.extend(paths)
         by_site = {f'{site.module}/{site.role}': counts[site] for site in sites}
         print(f'{model} Step 7 site pool audit: {by_site}', flush=True)
         freeze = safe_path(root, early.snapshot_path(model) if pre_freeze else 'prereg/frozen.json')
@@ -406,8 +485,21 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
         from econ_mechanistic.shared.job3_acceptance import resolve
         requested = config.get('execution', {'method': 'serial', 'microbatch': 4})
         family = 'boundless' if boundless else 'fixed'
+        own_choice = not pre_freeze and not boundless and FOUR_JOB_AUTHORITY in files
+        if own_choice:
+            authority, rule = user_rule(root, FOUR_JOB_AUTHORITY, 'R1_batched_training')
+            _, ceiling = user_rule(root, FOUR_JOB_AUTHORITY, 'R7_own_choice')
+            if (files[FOUR_JOB_AUTHORITY] != file_hash(authority)
+                    or (rule['optimizer_batch_size'], rule['scoring_batch_size']) != (32, 1)
+                    or policy['analysis']['das']['batch_size'] != 32 or ceiling['device'] != 'B300'
+                    or (ceiling['rank'], ceiling['site_grid'], ceiling['extra_seeds'], ceiling['shuffled_fits'])
+                    != (1, depth, 2, gates['das']['permuted_fits'])):
+                raise Blocked('Frozen Step 7 batching or own-choice authority differs from the scheduler')
+            bindings.append(authority)
+            requested = config.get('execution', {'method': 'cached_batched', 'microbatch': 32})
         execution, execution_path, accepted = resolve(root, spec, {site.role for site in sites},
-                                                       requested, policy['analysis'], pad, receipt_path, family=family)
+                                                       requested, policy['analysis'], pad, receipt_path, family=family,
+                                                       approved_batching=own_choice)
         split_path = safe_path(root, sub['split_manifest'])
         bindings += [freeze, receipt_path, execution_path, split_path, policy_path, gates_path,
                      safe_path(root, config['job2']), *inputs]
@@ -422,7 +514,10 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
         full_sites = [s for s in sites if s.role != 'b_final']
         diagnostic = [s for s in sites if s.role == 'b_final']
         name = 'exploratory-step07.json' if pre_freeze else 'step07.json'
-        with _serial_lock(output):
+        with _serial_lock(output), (gpu_lease(gpu_pool, devices[0]) or nullcontext(False)
+                                    if gpu_pool else nullcontext(True)) as acquired:
+            if acquired is False:
+                raise Blocked(f'{devices[0]} already belongs to another run in this GPU pool')
             payload = {'run_id': digest(identity), 'configuration': {'common': {'gates': gates}, 'step7': identity}}
             snapshot = {'payload': payload, 'snapshot_sha256': digest(payload)}
             immutable_json(output/'run-config.json', snapshot)
@@ -437,9 +532,27 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
                 cache_identity['development_view_sha256'] = file_hash(inputs[0])
                 arguments = (spec, assignments, output, digest(identity), settings, seed, fits, gates, execution, cache_identity)
                 runner = _runner(devices[0], *arguments)
-                with replicas(devices[1:], _runner, arguments, pools, validation) as executor:
+                secondary = config.get('secondary_fits')
+                if own_choice:
+                    from econ_mechanistic.stage2a import own_choice as ceiling
+
+                    control_seeds = [stable_seed(seed, 'permuted', i) for i in range(gates['das']['permuted_fits'])]
+                    ceiling.run(runner, full_sites, pools, validation, seeds, control_seeds, plan_only=True)
+                    pools, validation = ceiling.attach_targets(runner, {**pools, **named}, validation)
+                if secondary:
+                    from econ_mechanistic.stage2a import secondary_values
+
+                    random_rank1 = [stable_seed(seed, 'secondary-random', i)
+                                    for i in range(gates['das']['random_subspaces_per_rank'])]
+                    secondary_values.run(runner, full_sites, pools, validation, seeds, control_seeds,
+                                         random_rank1, result=None, plan_only=True)
+                workers = (ElasticReplicas(gpu_pool, devices[1:], borrow_devices, _runner, arguments, pools, validation)
+                           if gpu_pool else replicas(devices[1:], _runner, arguments, pools, validation))
+                with workers as executor:
                     runner.queue = FitQueue(output/('exploratory-fit-queue' if identity['analysis'] == 'exploratory'
-                                                   else 'fit-queue'), executor, executor_slots=len(devices)-1)
+                                                   else 'fit-queue'), executor if not gpu_pool else None,
+                                            executor_slots=0 if gpu_pool else len(devices)-1,
+                                            elastic=executor if gpu_pool else None)
                     if boundless:
                         from econ_mechanistic.stage2a.step7_boundless import run as compare
                         import math
@@ -467,10 +580,29 @@ def run(root, config, output, *, pre_freeze=False, boundless=False, devices=None
                         control_seeds = [stable_seed(seed, 'permuted', i) for i in range(gates['das']['permuted_fits'])]
                         random_seeds = {r: [stable_seed(seed, 'random', r, i)
                                            for i in range(gates['das']['random_subspaces_per_rank'])] for r in ranks}
-                        result = run_grid(runner, entry['target_branch'], full_sites, diagnostic, pools, validation,
+                        result = run_grid(runner, entry['target_branch'], full_sites, diagnostic,
+                                          {site: pools[site] for site in sites}, validation,
                                           seeds, ranks, control_seeds=control_seeds, random_seeds=random_seeds,
                                           exploratory=pre_freeze, grid_only=scope.get('procedure') == 'grid_only',
-                                          followup_controls=followup_controls, time_first_fit=time_first_fit)
+                                          followup_controls=followup_controls, time_first_fit=time_first_fit,
+                                          report_exploratory_chance=not secondary)
+                        if secondary:
+                            evidence = secondary_values.run(
+                                runner, full_sites, pools, validation, seeds, control_seeds, random_rank1,
+                                result=result)
+                        if own_choice:
+                            primary_site = (result['selection']['site'] if result['decision'] == 'PASS' else None)
+                            ceiling_report = ceiling.run(runner, full_sites, pools, validation, seeds, control_seeds,
+                                                         primary_site=primary_site)
+                        if secondary:
+                            if transfer_rule:
+                                from econ_mechanistic.stage2a import transfer
+
+                                evidence['transfer'] = transfer.run(
+                                    runner, Site(**(primary_site or ceiling_report['fit']['job']['site'])), pools,
+                                    seeds[0], control_seeds, random_rank1, transfer_rule, approved=transfer_approved)
+                            immutable_json(output/'step07-secondary-validation.json', {
+                                **secondary_values.adjust(evidence, multiplicity), 'run_sha256': runner.identity})
                 if any(file_hash(safe_path(root, name)) != sha for name, sha in identity['inputs'].items()):
                     raise Blocked('Step 7 inputs changed during execution')
                 if boundless:

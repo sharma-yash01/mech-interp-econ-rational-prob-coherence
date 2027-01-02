@@ -19,6 +19,7 @@ def main():
     mode.add_argument('--rehearse', action='store_true')
     parser.add_argument('--config', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--devices', help='Comma-separated GPUs for the sealed step')
     args = parser.parse_args()
     if not (args.compile or args.study or args.rehearse):
         return fixture_main(8)
@@ -35,7 +36,8 @@ def main():
             parser.error('Compile the manifest inside the project package')
         immutable_json(output, manifest)
     else:
-        print(run(root, config, args.output, rehearsal=args.rehearse))
+        print(run(root, config, args.output, rehearsal=args.rehearse,
+                  devices=args.devices.split(',') if args.devices else None))
     return 0
 
 

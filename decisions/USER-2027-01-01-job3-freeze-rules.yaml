@@ -1,0 +1,84 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2027-01-01'
+source: >-
+  Chat. The user approved items 2 to 7 of the seven-item approval list and asked a question about item 1, the transfer
+  test. After the answer the user wrote: "For 1: Then lets include this transfer test as a part of the suite in Step 7".
+  Full rule text is in plans/job3-4/CHAT_A_RULES.md.
+checkpoint_approval: false
+instructions:
+  job3_transfer_pass:
+    decision: approved
+    suite: step7_secondary
+    whole_site_fraction_min: 0.60
+    confidence_level: 0.95
+    require_both_directions: true
+    orientation: observed_a_minus_b_input_swap
+    controls: {shuffled_fits: 10, random_subspaces: 50, percentile: 95}
+    shared_direction: larger_validation_whole_site_fraction_then_payoff
+    matching: {prediction: ev_plus_chance, absolute_change_bin_logits: 0.25}
+    counts: {train: 5000, validation: 200, test: 200}
+  job3_secondary_multiplicity:
+    decision: approved
+    method: holm
+    familywise_alpha: 0.05
+    family: [chance_of_winning, utility_curve, ev_plus_chance, transfer]
+    scope: per_model_and_split
+    unavailable_p: 1.0
+    comparator_with_main_winner: primary_winner
+    comparator_without_main_winner: ev_rank1_first_seed_grid_fit_at_the_same_site
+  job3_ev_plus_chance_fit:
+    decision: approved
+    likelihood: bernoulli_logit
+    fit_splits: [pilot, train]
+    # EV and chance weights use the inverse of the registered contextual noise-scale minimum (0.01) and zero.
+    # Position, label and sure-option limits are the registered logit bounds.
+    bounds:
+      without_certainty: [[0.0, 100.0], [0.0, 100.0], [-4.0, 4.0], [-4.0, 4.0]]
+      with_certainty: [[0.0, 100.0], [0.0, 100.0], [-4.0, 4.0], [-4.0, 4.0], [-4.0, 4.0]]
+  job3_whole_line_degradation:
+    decision: approved
+    role: additional
+    replaces_existing_placements: false
+    models:
+      exploratory-qwen2.5-72b-instruct: declared_ood_positions
+      exploratory-qwen3-32b: declared_ood_positions
+      gemma-2-9b-it: declared_ood_positions
+    added_placement: equal_length_spans_from_disjoint_donors
+    unsupported_alignment: unresolved
+    limits_ref: degradation
+  job3_followup_controls:
+    decision: approved
+    models:
+      exploratory-qwen2.5-72b-instruct: [max_payoff, chance_of_winning]
+      exploratory-qwen3-32b: [max_payoff, chance_of_winning]
+      gemma-2-9b-it: [max_payoff, chance_of_winning]
+    shuffled_fits: 10
+    random_subspaces: 50
+    own_choice_shuffle: within_presentation_grouped_by_problem
+  job3_k15:
+    decision: approved
+    amends: K9_ev_cell3
+    primary: patch_minus_ev_prediction_equivalence
+    also_report: [zero_centered_equivalence, original_input_swap_reference]
+    equivalence_ref: cells.cell2
+    orientation: observed_input_swap
+    reuse_same_measurements: true
+  job4_secondary_trace_without_main_winner:
+    decision: approved
+    resolves: The R12 and J25b wording conflict. Steps 11 to 13 may trace the R12 secondary value without a main winner.
+    label: exploratory
+    main_result: unchanged
+assistant_interpretation:
+  item_1: >-
+    Read as approval of the drafted pass rule, pair counts and shared-direction choice, and as making the test a
+    required part of the Step 7 secondary suite. It stays secondary. It cannot change or rescue the main result.
+    Claim limit: a PASS shows that one direction moves the choice for payoff changes and for chance changes. It does
+    not separate a stored shared value from a direction that both cues write to on the way to the answer.
+  item_4: >-
+    The user said the whole-line check must not replace other patches. The existing text and answer-position
+    placements still run. A whole-line trace passes the damage check only when both placements pass.
+  item_6: The user approved the unconditional form for all three models. It replaces rule 6 in CHAT_A_RULES.md.
+  equal_length: >-
+    D40 uses equal-length pairs only and reports drops. The sealed inventory applies that recorded rule to
+    whole-line sites, because the test pairs were not part of the equal-length rebuild.

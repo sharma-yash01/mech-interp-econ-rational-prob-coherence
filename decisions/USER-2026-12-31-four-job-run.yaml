@@ -1,0 +1,66 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-31'
+source: plans/decisions.md#four-job-run-decisions-december-31-2026
+checkpoint_approval: false
+instructions:
+  R1_batched_training:
+    decision: approved
+    optimizer_batch_size: 32
+    scoring_batch_size: 1
+    common_execution_per_model: true
+    report_training_difference_without_fallback: true
+  R2_added_models:
+    decision: approved
+    secondary: [olmo-3-7b-instruct, gemma-3-27b-it]
+    cohort: one_per_model
+    c7_failure_headline: unresolved
+  R3_step4_reuse:
+    decision: approved
+    require_matching_pair_files: true
+    require_matching_model_tokenizer_templates_and_sites: true
+    label: measured before the freeze
+    rerun_step5: true
+  R4_step6_ec2:
+    decision: approved
+    label: captured before the freeze
+    capture_source: verified_existing_packs
+    publish_and_restore: per_site
+  R5_step15:
+    decision: approved
+    if_ev_wins_secondary: [ev_plus_chance, chance_of_winning, utility_curve]
+  R6_heuristic_menus:
+    decision: approved
+    source_splits: [pilot, train, validation]
+    payoff_step: 5
+    payoff_max: 100
+    probability_percent_step: 5
+    replacements_per_prompt: 3
+    tag: ev_plus_chance
+    secondary_value_pairs_per_split: 200
+    secondary_prediction_gap_min: 0.4
+  R7_own_choice:
+    decision: approved
+    rank: 1
+    site_grid: 7
+    extra_seeds: 2
+    shuffled_fits: 10
+    device: B300
+    role: ceiling
+  R8_probe_targets:
+    decision: approved
+    targets: [ev_plus_chance, own_choice]
+    report_own_choice_by: listing_order
+  R9_secondary_confirmation:
+    decision: approved
+    primary_report: unchanged
+    required: [validation_shuffled_control, sealed_full_site_floor]
+    inventory: one_per_model
+  R10_build_groups:
+    decision: approved
+    groups: [A, B, C]
+    git_mutations: operator_only
+  R11_venue:
+    decision: approved
+    role: guidance
+    venue_selection: operator

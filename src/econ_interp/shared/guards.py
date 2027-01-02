@@ -40,6 +40,18 @@ def c7_continuation(root):
     return frozenset(rule['models'])
 
 
+FOUR_JOB_RUN = 'decisions/USER-2026-12-31-four-job-run.yaml'
+
+
+def secondary_continuation(root):
+    """R9 lets secondary targets have their sealed test after a C1 stop. The stop and main result stay."""
+    path = Path(root)/FOUR_JOB_RUN
+    if not path.is_file():
+        return False
+    rule = ((yaml.safe_load(path.read_text()) or {}).get('instructions') or {}).get('R9_secondary_confirmation') or {}
+    return rule.get('decision') == 'approved' and rule.get('primary_report') == 'unchanged'
+
+
 @contextmanager
 def execution_scope(operation, model=None):
     token = _SCOPE.set((operation, model))
@@ -70,6 +82,9 @@ def no_go(root):
                     and record['model'] in c7_continuation(root)):
                 continue
             if later_model_stop and scope and scope[0] in {'HUMAN-1', 'HUMAN-2'}:
+                continue
+            if (step7_stop and later_model_stop and scope and scope == ('job3.secondary', record['model'])
+                    and secondary_continuation(root)):
                 continue
             if step7_stop and later_model_stop and scope and scope[0] in {'HUMAN-3', 'job2.step04', 'job2.step05', 'job2.step06'}:
                 continue

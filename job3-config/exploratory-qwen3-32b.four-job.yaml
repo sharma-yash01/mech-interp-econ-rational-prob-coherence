@@ -1,0 +1,10 @@
+purpose: study
+job2: job2-config/exploratory-qwen3-32b.yaml
+execution:
+  method: cached_batched
+  microbatch: 32
+secondary_fits:
+  utility_curve: artifacts/job1/exploratory-qwen3-32b/train-fit/selected.fit.json
+  ev_plus_chance: artifacts/job3/exploratory-qwen3-32b/pre-freeze/ev-plus-chance.json
+transfer_pairs: artifacts/job3/exploratory-qwen3-32b/pre-freeze/transfer/manifest.json
+followup_control_authority: decisions/USER-2027-01-01-job3-freeze-rules.yaml

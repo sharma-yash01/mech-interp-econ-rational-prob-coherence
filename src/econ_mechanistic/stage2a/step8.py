@@ -11,6 +11,7 @@ from econ_mechanistic.shared.causal_reporting import summarize
 from econ_mechanistic.shared.interventions import Site
 from econ_mechanistic.stage2a.confirmation_audit import content_audit, rank_identity
 from econ_mechanistic.stage2a.scoring import effects, ev_cell3_equivalence, recovery, swap_oriented
+from econ_mechanistic.stage2a.secondary_plan import is_secondary
 
 
 def row_metadata(pair, target, revision):
@@ -27,7 +28,7 @@ class Confirmation:
     def __init__(self, runner, kernel, units, *, load_pairs, instrument, audit_projection,
                  target, site, last_layer, gates, seed, degradation, on_floor=None, ev_cell3=False):
         self.runner, self.kernel = runner, kernel
-        self.units = [u for u in units if u['step'] == 8]
+        self.units = [u for u in units if u['step'] == 8 and not is_secondary(u)]
         self.load_pairs, self.instrument = load_pairs, instrument
         self.audit_projection = audit_projection
         self.target, self.site, self.gates = target, site, gates
@@ -82,12 +83,38 @@ class Confirmation:
                              'no_patch_ia': int((base > 0) == (prediction['p_a'] > .5))})
         return rows
 
-    def execute(self):
+    def groups(self):
         groups = defaultdict(list)
         for unit in self.units:
             groups[tuple(unit['condition'][k] for k in ('template', 'frame', 'a_first_sign'))].append(unit)
+        return list(groups.values())
+
+    def open_floors(self):
+        limit = self.gates['bottleneck']['full_site_floor']['pass_min']
+        for first, *_ in self.groups():
+            rows = self.runner.execute(first, lambda: self._measure(first, None))
+            value = recovery(rows, repetitions=self.repetitions, seed=self.seed)['estimate']
+            if first['analysis'] == 'primary' and (value is None or value < limit):
+                return
+
+    def prepare(self, *, index=0, count=1):
+        """Measure this worker's share after each floor. `execute` then reads the committed results."""
+        limit = self.gates['bottleneck']['full_site_floor']['pass_min']
+        for first, *rest in self.groups():
+            floor = self.runner.execute(first, lambda: self._measure(first, None))
+            value = recovery(floor, repetitions=self.repetitions, seed=self.seed)['estimate']
+            if value is None or value < limit:
+                if first['analysis'] == 'primary':
+                    return
+                continue
+            by_pair = {row['pair_id']: row for row in floor}
+            for position, unit in enumerate(rest):
+                if position % count == index:
+                    self.runner.execute(unit, lambda: self._measure(unit, by_pair))
+
+    def execute(self):
         results = []
-        for units in groups.values():
+        for units in self.groups():
             first, *rest = units
             if first['measurement'] != 'floor':
                 raise Blocked('Full-site floor must precede rank access')

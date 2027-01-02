@@ -130,6 +130,22 @@ def analyze(replayed, train, validation, bundle, gates, settings, *, seed, publi
             view = digest([role, [[positions(row, role) for row in group] for group in (train, validation)]])
         report = archive_probe.analyze(train, validation, features, layer0, settings, seed=seed,
                                        baseline_fits=baseline_fits, baseline_view=view)
+        if bundle.get('own_choice_by_listing_order'):
+            by_order = {}
+            for option in ('a', 'b'):
+                masks = [np.array([row['listing_order'][0] == option for row in group], dtype=bool)
+                         for group in (train, validation)]
+                groups = [[{**row, 'targets': {'own_choice': row['job1_gap']}}
+                           for row, keep in zip(group, mask, strict=True) if keep]
+                          for group, mask in zip((train, validation), masks, strict=True)]
+                if any(not rows or any(row['job1_gap'] is None or not np.isfinite(row['job1_gap']) for row in rows)
+                       for rows in groups):
+                    raise Blocked('Own-choice probe needs saved development A-minus-B logit gaps in both orders')
+                by_order[f'{option}_first'] = archive_probe.analyze(
+                    *groups, tuple(matrix[mask] for matrix, mask in zip(features, masks, strict=True)),
+                    tuple(matrix[mask] for matrix, mask in zip(layer0, masks, strict=True)),
+                    settings, seed=seed, baseline_fits=baseline_fits, baseline_view=view)
+            report['own_choice_by_listing_order'] = by_order
         span = publish_span(site, features) if site['role'] == 'a_span' else None
         profiles = {}
         for kind in sorted(bundle['profiles']):

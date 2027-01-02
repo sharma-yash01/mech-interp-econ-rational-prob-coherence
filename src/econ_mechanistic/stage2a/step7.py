@@ -175,11 +175,16 @@ class SerialFits:
         return options
 
     def evaluate(self, site, instrument, target, validation, baselines, whole):
+        options = self.options(site, validation)
+        if self.execution.get('serial_scoring'):
+            options['microbatch_size'] = 1
         return list(_score_rows(self.kernel, site, instrument, target, validation, baselines, whole,
-                                **self.options(site, validation)))
+                                **options))
 
     def whole(self, site, validation):
         options = self.options(site, validation)
+        if self.execution.get('serial_scoring'):
+            options['microbatch_size'] = 1
         size = options['microbatch_size']
         return [float(result['gap']) for i in range(0, len(validation), size)
                 for result in patched(self.kernel, site, validation[i:i+size], **options)]
@@ -245,7 +250,7 @@ class SerialFits:
 
 def run_grid(runner, branch, sites, exploratory_sites, pools, validation, seeds, ranks, *,
              control_seeds, random_seeds, support_targets=True, exploratory=False, grid_only=False,
-             followup_controls=(), time_first_fit=False):
+             followup_controls=(), time_first_fit=False, report_exploratory_chance=True):
     """Run a predeclared grid and conditional control stages in one serial process."""
     kernel, gates, output = runner.kernel, runner.gates, runner.output
     target_names = rivals(branch)
@@ -267,7 +272,7 @@ def run_grid(runner, branch, sites, exploratory_sites, pools, validation, seeds,
              for site in exploratory_sites for target in (*target_names, 'chance_of_winning')
              for rank in ((1,) if target == 'chance_of_winning' else ranks)] if support_targets else []
     chance_grid = [job('chance_of_winning', site, 1, seeds[0], 'diagnostic', 'exploratory')
-                   for site in sites] if support_targets else []
+                   for site in sites] if support_targets and report_exploratory_chance else []
     manifest = {'run_sha256': runner.identity, 'grid': grid, 'exploratory_grid': [*extra, *chance_grid],
                 'batch_seed': runner.batch_seed,
                 'train_inventories': [{'site': vars(site), 'ordered_pair_ids': [p['id'] for p in pair_pool]}

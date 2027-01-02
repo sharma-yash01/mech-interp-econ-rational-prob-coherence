@@ -168,10 +168,10 @@ def accept(root, model, size, *, device='cuda:0', boundless=False):
                         settings=fit_settings, donor_sources=donors, microbatch_size=execution['microbatch_size'],
                         pad_token_id=pad))
                     trained.eval()
-                    def score(instrument):
-                        step = execution['microbatch_size']
+                    def score(instrument, *, sources=donors):
+                        step = execution['microbatch_size'] if boundless else 1
                         return [out for i in range(0, len(pairs), step) for out in patched(
-                            kernel, site, pairs[i:i+step], instrument=instrument, donor_sources=donors,
+                            kernel, site, pairs[i:i+step], instrument=instrument, donor_sources=sources,
                             microbatch_size=step, pad_token_id=pad, label_logits=True)]
                     updated, scoring = _performance(device, lambda: score(trained))
                     values_after_update = torch.stack([torch.cat([row['gap'].view(1), row['label_logits']])
@@ -181,6 +181,12 @@ def accept(root, model, size, *, device='cuda:0', boundless=False):
                     update_error = (values_after_update-updated_reference).abs().max().item()
                     measured['update_logit_error'] = update_error if math.isfinite(update_error) else None
                     measured['passed'] = math.isfinite(update_error) and update_error <= limit
+                    if not boundless:
+                        live = score(trained, sources=None) if donors is not None else updated
+                        scoring_error = max(
+                            (left['label_logits']-right['label_logits']).abs().max().item()
+                            for left, right in zip(updated, live, strict=True))
+                        measured['serial_scoring_logit_error'] = scoring_error if math.isfinite(scoring_error) else None
                     measured.update(timing=timing, scoring=scoring, cold_capture_seconds=cache.capture_seconds,
                                     optimizer_updates=2, scoring_pairs=len(pairs))
                     if boundless and measured['passed']:
@@ -207,7 +213,7 @@ def receipt_path(root, model, family, identity):
                  f'-{commit[:12]}-{identity["source_sha256"][:12]}.json')
 
 
-def resolve(root, spec, routes, config, policy, pad, job2_receipt, *, family='fixed'):
+def resolve(root, spec, routes, config, policy, pad, job2_receipt, *, family='fixed', approved_batching=False):
     size, method = config['microbatch'], config['method']
     execution = options(method, size, pad)
     expected = _identity(root, spec, policy, pad, size)
@@ -226,6 +232,19 @@ def resolve(root, spec, routes, config, policy, pad, job2_receipt, *, family='fi
         for evidence in reports[role].values():
             if evidence.get('passed') and not verified_metrics(evidence, limit, grad):
                 raise Blocked('Job 3 execution receipt lacks qualifying numerical evidence')
+    if approved_batching:
+        if family != 'fixed' or method not in {'batched', 'cached_batched'}:
+            raise Blocked('R1 requires one batched fixed-rank training method for the model')
+        drift = {}
+        for role in sorted(routes):
+            evidence = reports[role][method]
+            scoring_error = evidence.get('serial_scoring_logit_error')
+            if (type(scoring_error) not in (int, float) or not 0 <= scoring_error <= limit
+                    or not verified_metrics(evidence, limit, grad, update_limit=math.inf)):
+                raise Blocked('R1 needs measured finite training drift and passing serial scoring')
+            drift[role] = evidence['update_logit_error']
+        return {**execution, 'serial_scoring': True, 'scoring_batch_size': 1,
+                'optimizer_batch_size': policy['das']['batch_size'], 'training_update_logit_error': drift}, path, value
     selected = accepted_method(reports, routes, execution['method'], family=family)
     if selected != execution['method']:
         execution = options('serial', size, pad)
@@ -233,12 +252,13 @@ def resolve(root, spec, routes, config, policy, pad, job2_receipt, *, family='fi
     return execution, path, value
 
 
-def verified_metrics(evidence, limit, gradient_limit):
-    quantities = {'gap_error': limit, 'label_logit_error': limit, 'update_logit_error': limit,
+def verified_metrics(evidence, limit, gradient_limit, *, update_limit=None):
+    quantities = {'gap_error': limit, 'label_logit_error': limit,
+                  'update_logit_error': limit if update_limit is None else update_limit,
                   'gradient_relative': gradient_limit}
     for key, maximum in quantities.items():
         candidate = evidence.get(key)
-        if type(candidate) not in (int, float) or not 0 <= candidate <= maximum:
+        if type(candidate) not in (int, float) or not math.isfinite(candidate) or not 0 <= candidate <= maximum:
             return False
     for role in ('timing', 'scoring'):
         record = evidence.get(role, {})

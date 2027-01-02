@@ -1,0 +1,16 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: >-
+  The user directed that rejections should stop execution only when a later launch requires
+  successful output from the affected step as a hard prerequisite.
+checkpoint_approval: false
+instructions:
+  D71_dependency_scoped_stops:
+    rejection: Record the outcome and continue eligible work.
+    hard_prerequisite: Block the dependent branch and name the required output and its downstream consumer.
+    independent_work: Continue eligible branches using their own validated evidence.
+scope: Execution and reporting before and after the cohort freeze.
+preserved:
+  - Declared scientific eligibility, required controls, and frozen gates and inputs.
+  - Evidence-bound transitions and human resolution of recorded NO-GOs.

@@ -1,6 +1,6 @@
 import unittest
 
-from econ_interp.stage0.stimuli.pairs import DAS_POOL, select
+from econ_interp.stage0.stimuli.pairs import DAS_POOL, digit_pattern, select
 from econ_mechanistic.stage1.screen import deepest_span_block
 from econ_mechanistic.stage2a.scoring import ev_cell3_equivalence, recovery
 from test_job1_handoffs import GATES, fitted
@@ -37,3 +37,10 @@ class Amendments(unittest.TestCase):
         self.assertEqual(result['status'], 'CONSTRUCTED')
         self.assertEqual(sorted(pair['recipient']['a_label_sign'] for pair in result['pairs']), [-1, -1, 1, 1])
         self.assertTrue(all(pair['donor_problem_id'] != '1' for pair in result['pairs']))
+
+    def test_whole_line_pool_matches_payoff_digits_and_lets_the_chance_change(self):
+        def option(chance, high):
+            return {'outcomes': [[chance, str(high)], ['1/4' if chance == '3/4' else '1/2', '5']]}
+
+        self.assertEqual(digit_pattern(option('1/2', 40)), digit_pattern(option('3/4', 25)))
+        self.assertNotEqual(digit_pattern(option('1/2', 40)), digit_pattern(option('1/2', 100)))

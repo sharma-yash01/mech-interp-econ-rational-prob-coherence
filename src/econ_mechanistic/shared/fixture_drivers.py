@@ -294,6 +294,8 @@ def main(step):
     if step == 7:
         parser.add_argument("--boundless", action="store_true", help="Run the separate exploratory D52 queue")
         parser.add_argument("--devices", help="Comma-separated visible CUDA devices for fit workers")
+        parser.add_argument("--gpu-pool", help="Shared host-local GPU lock directory")
+        parser.add_argument("--borrow-devices", help="Additional CUDA devices to lease when idle")
         parser.add_argument("--time-first-fit", action="store_true")
     args = parser.parse_args()
     root = package_root()
@@ -313,7 +315,8 @@ def main(step):
         try:
             result = run(root, config, output, pre_freeze=args.pre_freeze, boundless=args.boundless,
                          devices=args.devices.split(',') if args.devices else None,
-                         time_first_fit=args.time_first_fit)
+                         time_first_fit=args.time_first_fit, gpu_pool=args.gpu_pool,
+                         borrow_devices=args.borrow_devices.split(',') if args.borrow_devices else ())
         except (Blocked, OSError, ValueError, KeyError) as exc:
             print(f'BLOCKED: {exc}', file=sys.stderr)
             return 2
@@ -330,7 +333,7 @@ def main(step):
         return 2 if result['decision'] == 'UNRESOLVED' and not result.get('completed') else 0
     if getattr(args, 'pre_freeze', False):
         parser.error('--pre-freeze needs a study config')
-    if step == 7 and (args.boundless or args.devices or args.time_first_fit):
+    if step == 7 and (args.boundless or args.devices or args.time_first_fit or args.gpu_pool or args.borrow_devices):
         parser.error('--boundless, --devices and --time-first-fit need a study config')
     context = Fixture(config, output, root)
     from econ_mechanistic.shared import fixture_followup

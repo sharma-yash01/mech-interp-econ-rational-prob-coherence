@@ -16,6 +16,7 @@ from econ_interp.shared.io import digest, file_hash, read_json, write_json, writ
 from econ_interp.stage0 import runner
 from econ_interp.stage0.profile.power import check_families
 from econ_interp.stage0.stimuli import fixed_chance
+from econ_interp.stage0.stimuli.pairs import DIGIT_RULE
 from econ_mechanistic.shared.policy import REQUIRED, produce_transition
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,7 @@ SELECTIONS = yaml.safe_load((ROOT/"job1-config/shared/freeze-selections.yaml").r
 SPEC = yaml.safe_load((ROOT/"config/scientific-spec.yaml").read_text())
 GATES = yaml.safe_load((ROOT/"config/gates.yaml").read_text())
 MODELS = SPEC["coverage"]["models"]
+RULES = "decisions/USER-2027-01-01-job3-freeze-rules.yaml"
 PRIMARY, SECONDARY, GEMMA = MODELS
 STEPS = ("pilot-fit", "train-fit", "evaluate", "mixture", "certainty", "pair-inputs", "pairs", "analysis-clusters", "power", "fit-recovery",
          "split", "profile-evaluate", "close-call-repair")
@@ -46,10 +48,15 @@ def afriat_acceptance(policy=SPEC):
     return {**result, "families": families}
 
 
-def isolated(root, *, failed=()):
+def isolated(root, *, failed=(), withdraw_transfer=False):
     """Every file the shipped config names, holding synthetic contents. `failed` lists (model, gate) outcomes."""
     for name in ("config", "decisions", "prereg", "job1-config"):
         shutil.copytree(ROOT/name, root/name)
+    if withdraw_transfer:
+        path = root/RULES
+        record = yaml.safe_load(path.read_text())
+        record["instructions"]["job3_transfer_pass"]["decision"] = "pending"
+        path.write_text(yaml.safe_dump(record))
     for name in ("PLAN.md", "STAGE0_IMPLEMENTATION.md", "AGENTS.md", "requirements.lock"):
         if (ROOT/name).exists():
             shutil.copy(ROOT/name, root/name)
@@ -76,7 +83,7 @@ def isolated(root, *, failed=()):
         k1 = f'artifacts/job1/{model}/pairs/whole-line'
         write_parquet(root/k1/'pairs.parquet', [{'id': 'K1-fixture', 'fixture': 'K1 train pair'}])
         authority = policy['analysis']['step7']['whole_line_sites']['authority']
-        write_json(root/k1/'manifest.json', {'model': model, 'status': 'CONSTRUCTED',
+        write_json(root/k1/'manifest.json', {'model': model, 'status': 'CONSTRUCTED', 'digit_rule': DIGIT_RULE,
                    'sha256': file_hash(root/k1/'pairs.parquet'), 'inputs': {authority: file_hash(root/authority)}})
         fit = {"id": "crra-contextual", "fit_splits": ["pilot", "train"], "spec": {"family": "crra", "noise": {"kind": "contextual"}}}
         evidence = {"C2.family": {"selected_id": fit["id"], "model": model}}
@@ -217,6 +224,15 @@ class FreezeFlow(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
+
+    def test_a_pending_transfer_rule_blocks_the_freeze(self):
+        isolated(self.root, withdraw_transfer=True)
+        self.assertEqual(freeze(self.root, "selections", "job1-config/shared/freeze-selections.yaml"), (0, ""))
+        code, error = freeze(self.root, "prepare", "job1-config/cohort-freeze.yaml")
+        self.assertEqual(code, 2)
+        self.assertIn("awaits approval of: job3_transfer_pass", error)
+        self.assertNotIn("job3_k15", error)
+        self.assertFalse((self.root/"prereg/frozen_candidate.json").exists())
 
     def test_selections_prepare_and_finalize_from_the_shipped_configs(self):
         isolated(self.root, failed={(SECONDARY, "C3.confounds")})

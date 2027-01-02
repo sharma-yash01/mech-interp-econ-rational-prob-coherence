@@ -139,8 +139,12 @@ def presentation(row):
     return tuple(row[k] for k in ("split", "template", "frame", "a_first_sign", "a_label_sign"))
 
 
+DIGIT_RULE = 'payoff_digit_counts'
+
+
 def digit_pattern(option):
-    return sorted((p, len(str(abs(int(x))))) for p, x in Lottery.from_dict(option).outcomes)
+    """Digit counts of the payoffs (K1). Chances stay free, so the training pairs can change them."""
+    return sorted(len(str(abs(int(x)))) for _, x in Lottery.from_dict(option).outcomes)
 
 
 def select(recipients, donors, fitted, gates, *, cell, count, seed, iso_tolerance, iso_metric='raw', constructed=None,

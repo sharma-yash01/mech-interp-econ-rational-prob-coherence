@@ -1,0 +1,32 @@
+decision_id: USER-2026-12-31-job4-r12-selection
+status: approved
+rule: R12
+source: plans/decisions.md#r12-what-job-4-traces
+approval: User approved R12 as written, including the When Job 4 stops table, in the Chat A build instruction.
+scope: per_model
+selection:
+  stage: HUMAN-4
+  source_split: validation
+  main: step7_primary_winner
+  secondary:
+    publication_label: exploratory
+    order_by: prediction_error_on_measured_logit_changes
+    require_shuffled_and_random_controls: true
+    require_paired_95_percent_interval_above_zero_against_main_if_present: true
+    transfer_pass: shared_direction
+    transfer_fail: separate_payoff_and_chance_directions
+  tied_secondary_with_main: omit_second_trace
+  tied_without_main: simplest_tied_value
+  no_candidate_beats_controls: report_step5_route_only
+sealed_results: continue_or_stop_only
+stops:
+  full_site_floor_failed: stop_steps_9_10_and_circuit
+  incomplete_steps_8_10: wait
+  shuffled_control_failed: skip_affected_trace
+  damage_failed: skip_affected_trace
+  removal_failed: continue_without_necessity_claim
+  rank_content_cell_or_cue_gate_failed: continue_with_claim_limits
+  c6_failed_after_step11: skip_steps_12_13_report_distributed
+  step13_partial: continue
+  step14: finished_model_reports
+  step15: stated_value_agreement_gate

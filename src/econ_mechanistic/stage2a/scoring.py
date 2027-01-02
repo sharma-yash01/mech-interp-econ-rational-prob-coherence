@@ -32,16 +32,26 @@ def swap_oriented(rows):
 
 
 def ev_cell3_equivalence(rows, thresholds, *, repetitions, seed):
+    """K15 decides on patch minus EV prediction. The older test against zero stays beside it."""
+    def judge(values):
+        result = {'decision': 'UNRESOLVED', 'mean': None, 'ci': None, 'bound': thresholds['bound'],
+                  'confidence_level': thresholds['tost_ci_level'], 'n': len(rows)}
+        if len({row['cluster_id'] for row in rows}) >= 2:
+            stats = interval(values, rows, repetitions=repetitions, seed=seed,
+                             level=thresholds['tost_ci_level'], stratify=True)
+            result.update(mean=stats['mean'], ci=stats['ci'])
+            low, high = stats['ci']
+            bound = thresholds['bound']
+            result['decision'] = ('PASS' if -bound < low <= high < bound else
+                                  'FAIL' if low >= bound or high <= -bound else 'UNRESOLVED')
+        return result
+
+    if any(not np.isfinite(row.get('predicted_change', np.nan)) for row in rows):
+        raise Blocked('K15 requires the frozen EV prediction for every Cell 3 pair')
     oriented = swap_oriented(rows)
-    result = {'decision': 'UNRESOLVED', 'mean': None, 'ci': None, 'bound': thresholds['bound'],
-              'confidence_level': thresholds['tost_ci_level'], 'n': len(rows)}
-    if len({row['cluster_id'] for row in rows}) >= 2:
-        patch, _ = effects(oriented)
-        stats = interval(patch, rows, repetitions=repetitions, seed=seed,
-                         level=thresholds['tost_ci_level'], stratify=True)
-        result.update(mean=stats['mean'], ci=stats['ci'])
-        low, high = stats['ci']
-        bound = thresholds['bound']
-        result['decision'] = ('PASS' if -bound < low <= high < bound else
-                              'FAIL' if low >= bound or high <= -bound else 'UNRESOLVED')
-    return result
+    patch, _ = effects(oriented)
+    predicted = np.asarray([row['predicted_change']*side['predicted_change']
+                            for row, side in zip(rows, oriented, strict=True)])
+    return {**judge(patch-predicted), 'test': 'patch_minus_ev_prediction',
+            'predicted_mean': float(predicted.mean()) if len(rows) else None,
+            'zero_centered': judge(patch)}

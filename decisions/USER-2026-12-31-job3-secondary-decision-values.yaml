@@ -1,0 +1,31 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-31'
+source: >-
+  Chat. The assistant asked for approval of K11 and K14 with chance of winning, the utility curve and EV + chance as
+  registered secondary targets, plus one shared transfer test. The user answered: "Lets include the decisions to cover
+  them all other than the thurstonian fit."
+checkpoint_approval: false
+instructions:
+  K11_decision_value_extension:
+    decision: approved
+    secondary_targets: [chance_of_winning, utility_curve, ev_plus_chance]
+    transfer_test: payoff_to_chance_and_back
+    excluded: [thurstonian_fit]
+  K14_registered_secondary:
+    decision: approved
+    register_before: HUMAN-2
+    role: secondary
+    may_change_primary_winner: false
+    may_change_behavioral_branch: false
+    may_rescue_primary: false
+assistant_interpretation:
+  design: >-
+    Rank 1 at the seven frozen sites for each secondary target. The transfer test trains on the model's own choices, one
+    direction per pair pool, and applies each direction unchanged to the other pool. Planned extra fits are 79 per model.
+    This design was proposed by the assistant and is not a separate user approval of each count.
+open_before_use:
+  - Transfer test pass rule. The 0.60 whole-state fraction is only proposed.
+  - Multiple-testing correction across the secondary targets.
+  - EV + chance fit specification, including the certainty term, bounds and recovery check.
+  - Supply of pairs where only a payoff changes and pairs where only the chance changes.

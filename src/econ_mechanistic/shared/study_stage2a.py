@@ -1,6 +1,7 @@
 """Stage 2a orchestration and publication over the frozen confirmation ledger."""
 from copy import deepcopy
 from datetime import datetime, timezone
+from functools import partial
 
 from econ_interp.shared.config_data import parse_data
 from econ_interp.shared.guards import Blocked
@@ -9,11 +10,13 @@ from econ_interp.shared.reports.gate_report import GateReport
 from econ_interp.stage0.freeze import safe_path
 from econ_interp.stage0.stimuli.job3_inputs import CUES, degradation_bindings
 from econ_mechanistic.stage2a import followup, supplemental
-from econ_mechanistic.stage2a.degradation import Degradation, judge, load_assets
+from econ_mechanistic.stage2a.degradation import Degradation, combine, judge, load_assets
 from econ_mechanistic.stage2a.followup_plan import primary_condition
 from econ_mechanistic.stage2a.readouts import load_records
 from econ_mechanistic.stage2a.replay import control_bundle, load_rotation
 from econ_mechanistic.stage2a.scoring import recovery
+from econ_mechanistic.stage2a.secondary_confirmation import damage_units, with_damage
+from econ_mechanistic.stage2a.secondary_plan import is_secondary
 from econ_mechanistic.stage2a.step7 import _rotation, immutable_json
 
 
@@ -130,8 +133,10 @@ def _reports(root, output, spec, manifest, evidence, steps9, steps10, cue_result
         label = 'family_contradicted' if report.get('contradicts_family') else 'cell_check'
         limits = gates['cells']['cell2'] if cell == '3' and manifest.get('ev_cell3') else gates['cells'][key]
         name, ref = gate(f'C5.{key}', 9, _with_degradation(report['decision'], causal.get('degradation', {})),
-                         label, statistic=causal.get('choice_logit_gap_change'),
-                         ci95=causal.get('cluster_bootstrap_95_ci'), threshold=limits,
+                         label, statistic=report['mean'] if report.get('zero_centered') else
+                         causal.get('choice_logit_gap_change'),
+                         ci95=None if report.get('zero_centered') else causal.get('cluster_bootstrap_95_ci'),
+                         threshold=limits,
                          permuted_p95=causal.get('permuted_DAS_p95'))
         results[name] = ref
     ratio = cell_group['ratio']
@@ -309,7 +314,8 @@ def _supplements(root, output, prefix, procedure, spec, runtime, winner, templat
 
 
 def run_followup(root, output, manifest, procedure, step, *, runner, kernel, load_pairs, instrument, apparatus,
-                 templates, winner, spec, sub, site, fits, gates, assignments, clusters, behavioral_target):
+                 templates, winner, spec, sub, site, fits, gates, assignments, clusters, behavioral_target,
+                 secondary=None, shards=None):
     rehearsal = manifest['split'] == 'validation'
     prefix = 'exploratory-' if rehearsal else ''
     seed = sub['seed']
@@ -323,6 +329,8 @@ def run_followup(root, output, manifest, procedure, step, *, runner, kernel, loa
     units9 = [unit for unit in manifest['units'] if unit['step'] == 9]
     path9 = output/f'{prefix}step09.evidence.json'
     if step == 9:
+        if shards and shards.split(lambda: executor.behavior(units9), partial(executor.prepare, units9)):
+            return {'worker': shards.shard[0]}
         measured, skipped, behavior = executor.execute(units9)
         immutable_json(path9, {'manifest': manifest, 'measured': sorted(measured), 'skipped': skipped,
                               'behavior': behavior})
@@ -345,38 +353,29 @@ def run_followup(root, output, manifest, procedure, step, *, runner, kernel, loa
         raise Blocked('Step 9 follow-up dispositions do not match committed evidence')
 
     units10 = [unit for unit in manifest['units'] if unit['step'] == 10]
-    measured10, _, _ = executor.execute(units10)
     frozen = read_json(root/'prereg/frozen.json')
-    method = parse_data((root/'config/scientific-spec.yaml').read_bytes())['analysis']['degradation']
-    live, tokenizer = apparatus()
-    assets = load_assets(root, settings['degradation'], method, tokenizer, spec, frozen['files'])
-    bench = Degradation(live.model, assets, method, gates['degradation'], seed, output/f'{prefix}degradation',
-                        {'model': spec.name, 'revision': spec.revision, 'tokenizer': spec.tokenizer_revision,
-                         'procedure_sha256': manifest['procedure_sha256'], 'split': manifest['split']})
-    checks = {}
-    clean = bench.corpus_check('clean', (), None)
+    damage = DamageCheck(root, output, manifest, procedure, spec, gates, seed, apparatus, instrument, site)
+    checked = [u for u in manifest['units'] if not is_secondary(u) and (
+        u['measurement'] == 'floor' or u['measurement'] == 'rank' and u['control'].startswith('rank:')
+        or u['control'] == 'winner' and u['measurement'] not in {'rank_identity', 'content_audit'})]
+    if secondary is not None:
+        checked += damage_units(manifest['units'], secondary.entries)
 
-    def check(unit, observed):
-        kind = unit['measurement']
-        layers = [site.module]
-        if kind == 'reverse_span':
-            layer_path, start = site.module.rsplit('.', 1)
-            layers = [f'{layer_path}.{i}' for i in range(int(start), spec.n_layers)]
-        key = unit['instrument_sha256']
-        module = None if kind == 'floor' else instrument(unit)
-        altered = bench.corpus_check(key, layers, module)
-        masses = [row['valid_label_mass'] for row in observed]
-        if kind == 'cross_frame':
-            masses.extend(row['within_valid_label_mass'] for row in observed)
-        result = judge(clean, altered, masses, gates['degradation'])
-        checks[digest([unit, [row['pair_id'] for row in observed] if kind == 'cue_tests' else None])] = {
-            'unit': unit, 'result': result,
-        }
-        return result
+    def prepare(**share):
+        executor.prepare(units10, **share)
+        damage.prepare(checked, **share)
+
+    if shards and shards.split(damage.open, prepare):
+        return {'worker': shards.shard[0]}
+    measured10, _, _ = executor.execute(units10)
+    checks, check = damage.checks, damage.check
+    secondary_results = None
+    if secondary is not None:
+        secondary_results = _secondary_evidence(output, prefix, manifest, secondary)
 
     finalized8, skipped8 = _step8_results(output, manifest, runner, gates, seed, check, *step8_options)
     status = runner.completeness()
-    skipped = {**skipped8, **expected_skips}
+    skipped = {**skipped8, **expected_skips, **(secondary_results['skipped'] if secondary_results else {})}
     if status['ambiguous'] or set(status['unexecuted']) != set(skipped):
         raise Blocked('Stage 2a ledger includes unaccounted or ambiguous measurement units')
     steps9 = followup.summarize(units9, measured9, behavior, check, gates, seed,
@@ -428,4 +427,124 @@ def run_followup(root, output, manifest, procedure, step, *, runner, kernel, loa
                                 'manifest': manifest, 'measured': status['complete'], 'skipped': skipped,
                                 'omissions': manifest['omissions'], 'reports': reports,
                                 'evidence': reference(root, path10)})
-    return {'evidence': reference(root, path10), 'completion': reference(root, completion)}
+    final = {'evidence': reference(root, path10), 'completion': reference(root, completion)}
+    if secondary_results is not None:
+        final['secondary'] = _finish_secondary(root, output, prefix, manifest, secondary, secondary_results, damage, status)
+    return final
+
+
+class DamageCheck:
+    """Run the pinned corpora once per instrument. Whole-line sites also get the equal-length span placement."""
+
+    def __init__(self, root, output, manifest, procedure, spec, gates, seed, apparatus, instrument, site):
+        self.root, self.output, self.manifest, self.procedure = root, output, manifest, procedure
+        self.spec, self.gates, self.seed = spec, gates, seed
+        self.apparatus, self.instrument, self.site = apparatus, instrument, site
+        self.checks, self.bench = {}, None
+        design = read_json(safe_path(root, procedure['design'])) if procedure.get('design') else {}
+        self.span = design.get('damage_span_tokens')
+
+    def open(self):
+        if self.bench is None:
+            frozen = read_json(self.root/'prereg/frozen.json')
+            method = parse_data((self.root/'config/scientific-spec.yaml').read_bytes())['analysis']['degradation']
+            settings = self.procedure.get('stage2a') or self.procedure['secondary']
+            live, tokenizer = self.apparatus()
+            assets = load_assets(self.root, settings['degradation'], method, tokenizer, self.spec, frozen['files'])
+            prefix = 'exploratory-' if self.manifest['split'] == 'validation' else ''
+            self.bench = Degradation(live.model, assets, method, self.gates['degradation'], self.seed,
+                                     self.output/f'{prefix}degradation',
+                                     {'model': self.spec.name, 'revision': self.spec.revision,
+                                      'tokenizer': self.spec.tokenizer_revision,
+                                      'procedure_sha256': self.manifest['procedure_sha256'],
+                                      'split': self.manifest['split']})
+        self.bench.corpus_check('clean', (), None)
+        if self.span is not None:
+            self.bench.corpus_check('clean', (), None, span=self.span)
+        return self.bench
+
+    def _site(self, unit):
+        from econ_mechanistic.shared.interventions import Site
+
+        return Site(**unit['site']) if 'site' in unit else self.site
+
+    def _layers(self, unit):
+        site = self._site(unit)
+        if unit['measurement'] != 'reverse_span':
+            return [site.module]
+        layer_path, start = site.module.rsplit('.', 1)
+        return [f'{layer_path}.{i}' for i in range(int(start), self.spec.n_layers)]
+
+    def _corpus(self, unit, span):
+        module = None if unit['measurement'] == 'floor' else self.instrument(unit)
+        return self.open().corpus_check(unit['instrument_sha256'], self._layers(unit), module,
+                                        **({'span': span} if span is not None else {}))
+
+    def _spans(self, unit):
+        return (None, self.span) if self._site(unit).role == 'a_span' and self.span is not None else (None,)
+
+    def prepare(self, units, *, index=0, count=1):
+        unique = {(unit['instrument_sha256'], *self._layers(unit), span): (unit, span)
+                  for unit in units for span in self._spans(unit)}
+        for unit, span in list(unique.values())[index::count]:
+            self._corpus(unit, span)
+
+    def check(self, unit, observed):
+        kind, limits = unit['measurement'], self.gates['degradation']
+        masses = [row['valid_label_mass'] for row in observed]
+        if kind == 'cross_frame':
+            masses.extend(row['within_valid_label_mass'] for row in observed)
+        altered = self._corpus(unit, None)
+        result = judge(self.bench.corpus_check('clean', (), None), altered, masses, limits)
+        if self._site(unit).role == 'a_span':
+            added = {'decision': 'UNRESOLVED', 'reason': 'missing_frozen_span_length'}
+            if self.span is not None:
+                try:
+                    added = judge(self.bench.corpus_check('clean', (), None, span=self.span),
+                                  self._corpus(unit, self.span), masses, limits)
+                except Blocked as exc:
+                    added = {'decision': 'UNRESOLVED', 'reason': str(exc)}
+            result = combine(result, added)
+        self.checks[digest([unit, [row['pair_id'] for row in observed] if kind == 'cue_tests' else None])] = {
+            'unit': unit, 'result': result}
+        return result
+
+
+def _secondary_evidence(output, prefix, manifest, secondary):
+    saved = read_json(output/f'{prefix}step08.secondary.json')
+    if saved['manifest_sha256'] != digest(manifest) or saved['results'] != secondary.execute():
+        raise Blocked('Secondary Step 8 report differs from its committed measurements')
+    return saved['results']
+
+
+def _finish_secondary(root, output, prefix, manifest, secondary, results, damage, ledger):
+    """Attach the damage checks and close the secondary part. It writes no main gate report."""
+    checks = []
+    for unit in damage_units(manifest['units'], secondary.entries):
+        if digest(unit) in results['skipped']:
+            continue
+        checks.append({'entry': unit['control'].split(':')[0], 'condition': unit['condition'],
+                       'result': damage.check(unit, secondary.runner.committed(unit))})
+    path = output/f'{prefix}secondary-completion.json'
+    immutable_json(path, {
+        'schema_version': 1, 'status': 'COMPLETE', 'model': manifest['model'],
+        'analysis': 'exploratory' if prefix else 'secondary', 'main_winner': not manifest.get('secondary_only', False),
+        'manifest_sha256': digest(manifest), 'secondary_selection_sha256': manifest['secondary_sha256'],
+        'results': with_damage(results, checks), 'span_drops': manifest.get('span_drops', {}),
+        'empty_pools': manifest['secondary_empty_pools'],
+        'measured': len(ledger['complete']), 'limits': ['no_necessity_claim', 'cannot_change_or_rescue_the_main_result']})
+    return reference(root, path)
+
+
+def run_secondary_damage(root, output, manifest, procedure, *, secondary, instrument, apparatus, spec, sub, gates, shards):
+    """Step 10 for a model without a main winner."""
+    prefix = 'exploratory-' if manifest['split'] == 'validation' else ''
+    damage = DamageCheck(root, output, manifest, procedure, spec, gates, sub['seed'], apparatus, instrument, None)
+    units = damage_units(manifest['units'], secondary.entries)
+    if shards.split(damage.open, partial(damage.prepare, units)):
+        return {'worker': shards.shard[0]}
+    results = _secondary_evidence(output, prefix, manifest, secondary)
+    status = secondary.runner.completeness()
+    if status['ambiguous'] or set(status['unexecuted']) != set(results['skipped']):
+        raise Blocked('The secondary ledger includes unaccounted or ambiguous measurement units')
+    return {'secondary': _finish_secondary(root, output, prefix, manifest, secondary, results, damage, status)}

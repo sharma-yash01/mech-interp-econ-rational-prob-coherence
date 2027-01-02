@@ -1,0 +1,28 @@
+schema_version: 1
+record_type: user_instruction_amendment
+recorded_date: '2026-12-29'
+source: User approval of D74 option F1 recorded in plans/FIT_RECOVERY_REPAIR.md and confirmed in the v2.8 build request.
+checkpoint_approval: false
+instructions:
+  D74_fit_recovery:
+    option: F1
+    models: [exploratory-qwen2.5-72b-instruct, exploratory-qwen3-32b, gemma-2-9b-it]
+    geometric_midpoint: [alpha, gamma, alpha_gain, alpha_loss, gamma_gain, gamma_loss, loss_aversion, noise_scale, parameter_scale, sensitivity]
+    arithmetic_midpoint: [position, label, lapse]
+    tolerances: behavior.recovery_numerical_tolerances
+    required_agents: [midpoint, observed_pilot, observed_pilot_train]
+    full_recovery: [selected_fit, ev]
+    refitted_rivals: prediction_tolerance_only
+    unused_random_parameter: retain_numerical_failures_and_check_pilot_family_selection
+    family_selection: original_pilot_cv_folds_and_primary_gain_rows
+    verification_nodes: 64
+    changed_family_winner: STOP_F2
+    boundary_review: operator_signed_and_bound_to_observed_fits
+amends: >-
+  The configured quadrature disagreement action stops on disagreement. D74 retains the numerical FAIL
+  as diagnostic evidence for unused random-parameter fits when the 64-node evaluation preserves
+  the registered family winners. It does not revise any likelihood, tolerance or fitted selection.
+disclosure: >-
+  The rule changed after all three models failed the original check and after pilot, train and validation
+  answers and C7 results had been seen. Synthetic choices use pilot menus. The observed-parameter
+  checks use the saved pilot and pilot-plus-train fits. The test split remains sealed.

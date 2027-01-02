@@ -1,0 +1,23 @@
+purpose: study
+model: exploratory-qwen2.5-32b-instruct
+model_config: config/models/exploratory-qwen2.5-32b-instruct.yaml
+device: cuda:0
+seed: 1227047271881326137
+target_receipt: reports/validation/job2-target-qwen2.json
+pairs: artifacts/job1/exploratory-qwen2.5-32b-instruct/pairs/pairs.parquet
+clusters: artifacts/job1/exploratory-qwen2.5-32b-instruct/pairs/clusters.json
+split_manifest: artifacts/full-sweep-grid-v2/exploratory-qwen2.5-32b-instruct/pairs/splits.json
+stimuli: artifacts/stimuli
+swapped_stimuli: artifacts/stimuli-label-swap
+score_directories:
+- artifacts/job1-train-validation/exploratory-qwen2.5-32b-instruct/independent
+- artifacts/label-swap/exploratory-qwen2.5-32b-instruct/train-validation-independent
+expansion_freeze: prereg/expansion/exploratory-qwen2.5-32b-instruct.json
+probe:
+  design: artifacts/job1/exploratory-qwen2.5-32b-instruct/probe-inputs/probe-design.json
+  archive:
+    shard_bytes: 67108864
+    metadata_bytes: 67108864
+    temporary_bytes: 268435456
+    io_bytes_per_second: 104857600.0
+    dtype: bfloat16

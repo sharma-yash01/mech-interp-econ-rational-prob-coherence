@@ -20,7 +20,7 @@ from econ_mechanistic.shared.pre_freeze import snapshot_path
 def whole_line_pool(root, model, policy):
     from econ_interp.shared.config import ModelConfig, StimuliConfig, load
     from econ_interp.shared.models.adapters import load_tokenizer
-    from econ_interp.stage0.stimuli.pairs import DAS_POOL, select
+    from econ_interp.stage0.stimuli.pairs import DAS_POOL, DIGIT_RULE, select
     from econ_mechanistic.shared.encoding import encode_pair
     from econ_mechanistic.shared.study_job3 import user_rule
 
@@ -83,7 +83,7 @@ def whole_line_pool(root, model, policy):
                     seed=stage0['seed'], iso_tolerance=stage0['iso_tolerance'],
                     iso_metric=stage0.get('iso_metric', 'raw'), validate_whole_line=equal_rendered)
     output = root/f'artifacts/job1/{model}/pairs/whole-line'
-    record = {**{k: v for k, v in result.items() if k != 'pairs'}, 'model': model,
+    record = {**{k: v for k, v in result.items() if k != 'pairs'}, 'model': model, 'digit_rule': DIGIT_RULE,
               'inputs': {str(p.relative_to(root)): file_hash(p) for p in
                          (authority, stage0_path, manifest_path, split_path, clusters_path)}}
     if result['status'] != 'CONSTRUCTED':
@@ -108,6 +108,66 @@ def whole_line_pool(root, model, policy):
     return saved
 
 
+def four_job_configs(root, model, cohort):
+    """Every public per-model config for the two-command route. Paths only; the scripts verify the hashes."""
+    from econ_mechanistic.shared.study_job3 import FREEZE_RULES
+
+    job2 = f'job2-config/{model}.yaml'
+    before = f'artifacts/job3/{model}/pre-freeze'
+    job3 = cohort['job3_inputs'][model]
+    return {
+        f'job3-config/{model}.four-job.yaml': {
+            'purpose': 'study', 'job2': job2, 'execution': {'method': 'cached_batched', 'microbatch': 32},
+            'secondary_fits': {'utility_curve': f'artifacts/job1/{model}/train-fit/selected.fit.json',
+                               'ev_plus_chance': f'{before}/ev-plus-chance.json'},
+            'transfer_pairs': f'{before}/transfer/manifest.json', 'followup_control_authority': FREEZE_RULES},
+        f'job3-config/{model}.freeze-assets.yaml': {
+            'job2': job2, 'train_fit': f'job1-config/{model}/train-fit.yaml', 'rules': FREEZE_RULES},
+        f'job3-config/{model}.stage2a.yaml': {
+            **{name: job3[name] for name in ('design', 'heuristics', 'degradation')},
+            'profile_scores': cohort['models'][model]['artifacts']['profile_scores'],
+            'whole_line_degradation_authority': FREEZE_RULES},
+    }
+
+
+def private_inputs(root, model, ledger_root, storage_policy):
+    """The pre-freeze input config names the private ledger bucket, so it stays under the ignored artifacts folder."""
+    from econ_interp.shared.storage import StoragePolicy
+
+    policy = parse_data(safe_path(root, storage_policy).read_bytes())
+    allowed = StoragePolicy.model_validate(policy)
+    if allowed.backend != 's3' or not f'{ledger_root}/'.startswith(f's3://{allowed.bucket}/{allowed.prefix}/'):
+        raise Blocked('The ledger must sit under the S3 bucket and prefix named by the storage policy')
+    before = f'artifacts/job3/{model}/pre-freeze'
+    pools = f'{before}/sources/pairs'
+    config = {'job2': f'job2-config/{model}.yaml', 'heuristic_authority': k4_record(model),
+              'dissociation_pair_ids': f'{before}/sources/audit-pair-ids.json',
+              'degradation': 'job3-config/degradation-pins.json',
+              'ledger': f"{ledger_root.rstrip('/')}/{model}", 'storage_policy': policy,
+              'value_separating': {'recipients': {split: f'{pools}/{split}.json' for split in ('validation', 'test')},
+                                   'ev_plus_chance_fit': f'{before}/ev-plus-chance.json'},
+              'transfer': {split: f'{pools}/{split}.json' for split in ('train', 'validation', 'test')}}
+    path = root/before/'inputs.yaml'
+    publish_config(path, config, check=False)
+    return path
+
+
+def k4_record(model):
+    return f'decisions/USER-job3-k4-{model}.yaml'
+
+
+def publish_config(path, config, *, check):
+    if check:
+        if not path.is_file() or parse_data(path.read_bytes()) != config:
+            raise Blocked(f'Configuration drift: {path}')
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and parse_data(path.read_bytes()) != config:
+        raise Blocked(f'Refusing to replace an edited configuration: {path}')
+    if not path.exists():
+        path.write_text(yaml.safe_dump(config, sort_keys=False))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_mutually_exclusive_group(required=True)
@@ -115,10 +175,26 @@ def main():
     actions.add_argument('--write', action='store_true')
     actions.add_argument('--development-view', metavar='MODEL')
     actions.add_argument('--whole-line-pool', metavar='MODEL')
+    actions.add_argument('--status', action='store_true')
+    actions.add_argument('--freeze-inputs', metavar='MODEL', help='Write the private pre-freeze input config')
+    parser.add_argument('--four-job', action='store_true', help='Resolve every public config for the four-job route')
+    parser.add_argument('--ledger-root', help='Private s3:// prefix for the one-time ledgers')
+    parser.add_argument('--storage-policy', help='Package path of the private storage policy')
     args = parser.parse_args()
     root = package_root()
     policy = parse_data(safe_path(root, 'config/scientific-spec.yaml').read_bytes())
     models = policy['coverage']['models']
+    if args.status:
+        for model in models:
+            print(status(root, model))
+        return 0
+    if args.freeze_inputs:
+        if args.freeze_inputs not in models or (root/'prereg/frozen.json').exists():
+            raise Blocked('Write the pre-freeze input config for a cohort model before the freeze')
+        if not args.ledger_root or not args.storage_policy:
+            raise Blocked('--freeze-inputs needs --ledger-root and --storage-policy')
+        print(private_inputs(root, args.freeze_inputs, args.ledger_root, args.storage_policy).relative_to(root))
+        return 0
     if args.whole_line_pool:
         if args.whole_line_pool not in models or (root/'prereg/frozen.json').exists():
             raise Blocked('K1 pool construction must precede the cohort freeze')
@@ -140,24 +216,57 @@ def main():
         print(publish_view(source, model))
         return 0
 
+    cohort = parse_data(safe_path(root, 'job1-config/cohort-freeze.yaml').read_bytes()) if args.four_job else None
     for model in models:
         job2 = f'job2-config/{model}.yaml'
         if parse_data(safe_path(root, job2).read_bytes())['model'] != model:
             raise Blocked('Inherited Job 2 configuration model mismatch')
-        path = root/f'job3-config/{model}.yaml'
-        config = {'purpose': 'study', 'job2': job2}
-        config['execution'] = {'method': 'serial', 'microbatch': 4}
-        if args.check:
-            if parse_data(safe_path(root, path.relative_to(root)).read_bytes()) != config:
-                raise Blocked(f'Step 7 configuration drift: {path}')
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            if path.exists() and parse_data(path.read_bytes()) != config:
-                raise Blocked(f'Refusing to replace an edited Step 7 configuration: {path}')
-            if not path.exists():
-                path.write_text(yaml.safe_dump(config, sort_keys=False))
-        print(path.relative_to(root))
+        configs = (four_job_configs(root, model, cohort) if args.four_job else
+                   {f'job3-config/{model}.yaml': {'purpose': 'study', 'job2': job2,
+                                                 'execution': {'method': 'serial', 'microbatch': 4}}})
+        for name, config in configs.items():
+            publish_config(root/name, config, check=args.check)
+            print(name)
     return 0
+
+
+def status(root, model):
+    """Name the next step and every missing file. Reads paths and decisions only."""
+    from econ_mechanistic.shared.study_job3 import FREEZE_RULES
+
+    job1 = f'artifacts/job1/{model}'
+    job2 = f'artifacts/job2/{model}/frozen'
+    job3 = f'artifacts/job3/{model}'
+    before = f'{job3}/pre-freeze'
+    record = root/f'{job3}/step07.evidence.json'
+    primary = read_json(record)['result']['decision'] if record.is_file() else None
+    alone = primary not in (None, 'PASS')
+    family = 'secondary' if alone else 'stage2a'
+    stages = {
+        'freeze-assets': [f'{job1}/fit-recovery.json', f'{job1}/pairs/whole-line/manifest.json',
+                          'job3-config/degradation-pins.json', f'{before}/ev-plus-chance.json',
+                          f'{before}/k4-inputs/draft-K4.yaml'],
+        'freeze-inputs': [k4_record(model), f'{before}/inputs.yaml', f'{before}/design.json', f'{before}/heuristics.json',
+                          f'{before}/transfer/manifest.json'],
+        'freeze': [f'job3-config/{model}.four-job.yaml', f'job3-config/{model}.stage2a.yaml', FREEZE_RULES,
+                   'prereg/frozen.json', 'decisions/HUMAN-2.json'],
+        'through-step7': [f'{job2}/step04.json', f'{job2}/step05.json', f'decisions/HUMAN-3.{model}.json',
+                          f'{job3}/step07.evidence.json', f'{job3}/step07-own-choice.json',
+                          f'{job3}/step07-secondary-validation.json', f'prereg/secondary-selection/{model}.json'],
+        'after-step7': [f'prereg/job4-selection/{model}.json',
+                        *([] if alone else [f'decisions/HUMAN-4.{model}.json',
+                                            f'{job3}/exploratory-validation-rehearsal/readiness.json']),
+                        f'{job3}/confirmation/{family}-completion.json'],
+    }
+    missing = {step: [name for name in names if not (root/name).is_file()] for step, names in stages.items()}
+    rules = root/FREEZE_RULES
+    pending = [name for name, rule in parse_data(rules.read_bytes())['instructions'].items()
+               if rule['decision'] != 'approved'] if rules.is_file() else []
+    step6 = sorted(str(path.relative_to(root)) for path in
+                   (root/f'artifacts/job2/{model}').glob('frozen-capture-replay-*/step06-partial.json'))
+    return {'model': model, 'next': next((step for step in stages if missing[step]), 'finished'),
+            'primary_step7': primary, 'main_winner': None if primary is None else not alone,
+            'rules_awaiting_approval': pending, 'step06_progress_files': step6, 'missing_paths': missing}
 
 
 if __name__ == '__main__':

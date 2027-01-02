@@ -15,20 +15,58 @@ from econ_interp.stage0.freeze import safe_path
 from econ_interp.stage0.gate_scope import bound_gate
 from econ_interp.stage0.stimuli.confounds import UndefinedAudit, audit
 from econ_interp.shared.lotteries import Lottery
-from econ_interp.stage0.stimuli.job3_inputs import arc_prompts, cross_frame_pairs, cues, dataset_files, degradation_bindings, heuristic_menus, max_payoff_pairs, text_blocks
+from econ_interp.stage0.stimuli.job3_inputs import (arc_prompts, cross_frame_pairs, cues, dataset_files,
+                                                   degradation_bindings, heuristic_menus, max_payoff_pairs,
+                                                   text_blocks, value_separating_pairs)
 from econ_interp.stage0.stimuli.label_swap import verify_supplement
 from econ_interp.stage0.stimuli.pair_inputs import dissociation, exact_span_rule
 from econ_mechanistic.shared.encoding import encode_pair
 from econ_mechanistic.shared.study_confirmation import publish_design
-from econ_mechanistic.shared.study_job3 import _fits, user_rule
+from econ_mechanistic.shared.study_job3 import FOUR_JOB_AUTHORITY, FREEZE_RULES, _fits, user_rule
 from econ_mechanistic.stage2a.step7 import immutable_json
+
+
+def transfer_inputs(root, directory, config, model, predict, grid, assignments, files, aligned):
+    """Write the transfer pools and return the validation and test pairs for the one sealed inventory."""
+    from econ_interp.stage0.stimuli import transfer_pairs
+
+    rules = parse_data(safe_path(root, FREEZE_RULES).read_bytes())['instructions']['job3_transfer_pass']
+    sources = config.get('transfer')
+    if not sources or set(sources) != set(transfer_pairs.SPLITS):
+        raise Blocked('The transfer test needs formal train, validation and test recipients')
+    recipients = []
+    for split, name in sources.items():
+        path = safe_path(root, name)
+        rows = read_json(path)
+        if any(row['split'] != split or assignments.get(row['problem_id']) != split for row in rows):
+            raise Blocked('Transfer recipients differ from their frozen split assignment')
+        if split == 'train' and any((row['frame'], row['a_first_sign']) != ('canonical', 1) for row in rows):
+            raise Blocked('Transfer training uses the canonical frame with option A first')
+        files[name] = file_hash(path)
+        recipients.extend(rows)
+    built = transfer_pairs.construct(recipients, predict, grid=grid, counts=rules['counts'],
+                                     bin_width=rules['matching']['absolute_change_bin_logits'], aligned=aligned)
+    record = {'model': model, 'construction': {key: rules[key] for key in ('matching', 'counts')}, 'files': {},
+              'reports': {split: item['report'] for split, item in built.items()}}
+    for split, item in built.items():
+        if not item['report']['selected_per_pool']:
+            raise Blocked(f'No matched {split} transfer pairs were found')
+        transfer_pairs.check(item['rows'], split)
+        path = directory/f'transfer/{split}.json'
+        immutable_json(path, item['rows'])
+        record['files'][split] = {'path': str(path.relative_to(root)), 'sha256': file_hash(path)}
+        files[record['files'][split]['path']] = file_hash(path)
+    manifest = directory/'transfer/manifest.json'
+    immutable_json(manifest, record)
+    files[str(manifest.relative_to(root))] = file_hash(manifest)
+    return [*built['validation']['rows'], *built['test']['rows']]
 
 
 def prepare(root, config):
     from econ_interp.shared.models.adapters import label_ids, wrap
 
     required = {'job2', 'heuristic_authority', 'dissociation_pair_ids', 'degradation', 'ledger', 'storage_policy'}
-    if not required <= config.keys() <= required | {'followup_pairs'}:
+    if not required <= config.keys() <= required | {'followup_pairs', 'value_separating', 'transfer'}:
         raise Blocked('Declare Job 3 design, authority, dataset pins, and storage inputs')
 
     sub = parse_data(safe_path(root, config['job2']).read_bytes())
@@ -77,21 +115,78 @@ def prepare(root, config):
     exact_splits = span_rule['splits'] if span_rule else ()
     length_limit = gates['stimuli']['confounds']['donor_recipient_token_len_diff_max']
 
-    def pair_length(recipient, donor, allowed_splits):
-        row = encode_pair({'id': recipient['id'], 'recipient': recipient, 'donor_a': donor}, prompts,
-                          templates, tokenizer, spec, revision=spec.revision, assignments=assignments,
+    # D40 uses equal-length pairs on whole-line sites, so every newly built four-job pair must be equal.
+    four_job = (root/FOUR_JOB_AUTHORITY).is_file()
+
+    def spans(pair, allowed_splits=frozenset({'validation', 'test'})):
+        row = encode_pair(pair, prompts, templates, tokenizer, spec, revision=spec.revision, assignments=assignments,
                           clusters=clusters, allowed_splits=allowed_splits)
-        before, after = (len(row[role]['sites']['a']['span']) for role in ('recipient', 'donor'))
-        difference = abs(before-after)
-        return after if difference <= (0 if recipient['split'] in exact_splits else length_limit) else None
+        return tuple(len(row[role]['sites']['a']['span']) for role in ('recipient', 'donor'))
+
+    def pair_length(recipient, donor, allowed_splits):
+        before, after = spans({'id': recipient['id'], 'recipient': recipient, 'donor_a': donor}, allowed_splits)
+        equal = four_job or recipient['split'] in exact_splits
+        return after if abs(before-after) <= (0 if equal else length_limit) else None
 
     def check_pair(recipient, donor):
         return pair_length(recipient, donor, set(authority['splits'])) is not None
 
-    heuristic = heuristic_menus(read_json(safe_path(root, recipients_file)), read_json(safe_path(root, grid_file)),
+    cap = None
+    ev_plus_chance = None
+    value_rows, transfer_rows = [], []
+    donor_grid = read_json(safe_path(root, grid_file))
+    if four_job:
+        from econ_interp.stage0.behavior.decision_values import logit
+        from econ_interp.stage0.stimuli.pairs import predicted_gap
+
+        _, approval = user_rule(root, FOUR_JOB_AUTHORITY, 'R6_heuristic_menus')
+        if set(authority['splits']) != set(approval['source_splits']):
+            raise Blocked('R6 requires the approved non-test source splits for K4')
+        cap = approval['replacements_per_prompt']
+        spec_values = config.get('value_separating')
+        if not spec_values or set(spec_values['recipients']) != {'validation', 'test'}:
+            raise Blocked('R6 requires formal value-separating input pools in both confirmation splits')
+        ev_fit_path = safe_path(root, spec_values['ev_plus_chance_fit'])
+        combined = read_json(ev_fit_path)
+        utility_path = selection_path.with_name('selected.fit.json')
+        utility = read_json(utility_path)
+        if (combined.get('model') != model or set(combined['fit_splits']) != {'pilot', 'train'}
+                or utility['spec']['family'] not in {'crra', 'rdu', 'cpt'}
+                or set(utility['fit_splits']) != {'pilot', 'train'}):
+            raise Blocked('R6 needs model-specific pilot/train EV + chance and utility-curve fits')
+
+        def ev_plus_chance(menu):
+            return logit(menu, combined)
+
+        predictions = {'ev': lambda menu: predicted_gap(menu, fits['ev'], gates),
+                       'chance_of_winning': lambda menu: predicted_gap(menu, fits['chance_of_winning'], gates),
+                       'utility_curve': lambda menu: predicted_gap(menu, utility, gates),
+                       'ev_plus_chance': ev_plus_chance}
+        for part, name in spec_values['recipients'].items():
+            path = safe_path(root, name)
+            menus = read_json(path)
+            if any(assignments.get(row['problem_id']) != part for row in menus):
+                raise Blocked('Value-separating recipients differ from their frozen split assignment')
+            values = value_separating_pairs(menus, donor_grid, predictions, split=part,
+                                            minimum_gap=approval['secondary_prediction_gap_min'],
+                                            count=approval['secondary_value_pairs_per_split'],
+                                            aligned=lambda menu, donor: pair_length(menu, donor, {part}) is not None)
+            supply_path = directory/f'value-separating-{part}-supply.json'
+            immutable_json(supply_path, {key: value for key, value in values.items() if key != 'rows'})
+            if values['shortfall']:
+                raise Blocked(f'R6 does not supply the registered number of {part} value-separating pairs')
+            value_rows.extend(values['rows'])
+            files[name] = file_hash(path)
+            files[str(supply_path.relative_to(root))] = file_hash(supply_path)
+        for path in (ev_fit_path, utility_path):
+            files[str(path.relative_to(root))] = file_hash(path)
+        transfer_rows = transfer_inputs(root, directory, config, model, ev_plus_chance, approval, assignments, files,
+                                        lambda menu, donor: pair_length(menu, donor, {menu['split']}) is not None)
+    heuristic = heuristic_menus(read_json(safe_path(root, recipients_file)), donor_grid,
                                assignments=assignments, value_fit=fits[branch], priority_fit=priority_fit,
                                gates=gates, check_pair=check_pair, source_splits=authority['splits'],
-                               risky_only=cert['risky_only'])
+                               risky_only=cert['risky_only'], replacements_per_prompt=cap,
+                               ev_plus_chance=ev_plus_chance)
     unique = {row['recipient']['id']: row['recipient'] for row in heuristic['rows']}
     features, template_terms = dissociation(unique.values(), fits[branch], clusters, gates)
     limits = policy['pairs']['confounds']
@@ -171,8 +266,9 @@ def prepare(root, config):
     framed = cross_frame_pairs([row for row in pairs if row['recipient']['split'] in {'test', 'validation'}])
     audit_path = safe_path(root, config['dissociation_pair_ids'])
     design = publish_design(root, directory, model=model, split_manifest=sub['split_manifest'],
-                            rows=[*pairs, *framed, *followup], prompts=prompts, audit_pair_ids=read_json(audit_path),
-                            ledger=config['ledger'], storage_policy=config['storage_policy'], job2=config['job2'])
+                            rows=[*pairs, *framed, *followup, *value_rows, *transfer_rows], prompts=prompts, audit_pair_ids=read_json(audit_path),
+                            ledger=config['ledger'], storage_policy=config['storage_policy'], job2=config['job2'],
+                            spans=spans if four_job else None)
     for name in (sub['pairs'], sub['split_manifest'], sub['clusters'], sub['model_config'], config['dissociation_pair_ids'],
                  config['heuristic_authority'], recipients_file, grid_file,
                  *(str(path.relative_to(root)) for path in fit_paths)):
